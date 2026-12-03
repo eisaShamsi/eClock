@@ -16,6 +16,8 @@
 
 النسخة الأولى المخططة تشمل ساعة تعتمد على وقت الجهاز مع اختيار المنطقة الزمنية، وتقويمًا ميلاديًا وتقويمًا هجريًا محسوبًا، وثلاثة تخطيطات وثلاثة أنماط لونية، وتفضيلات محلية قابلة للتخصيص. تُصمَّم للتثبيت عبر الشاشة الرئيسية والعمل دون اتصال، مع حفظ التفضيلات محليًا ودون جمع معلومات شخصية. يحدد SRS معايير القبول لكل وظيفة. [المتطلبات المعتمدة](docs/SRS.md)
 
+يتيح تصميم الإعدادات اختيار الأرقام العربية الغربية (`0–9`) أو العربية الهندية (`٠–٩`) للساعة والتقويم بصورة مستقلة عن لغة الواجهة. [تصميم اختيار الأرقام](docs/design/INTERFACE-DESIGN.md#numeral-settings)
+
 ### وثائق المشروع
 
 | الوثيقة | المحتوى |
@@ -59,6 +61,8 @@ eClock is an open-source project designed to turn older and newer iPads into des
 The engineering foundation documents have been merged, and the proposed detailed clock and interface designs are now available for review. The requirements specification defines 23 approved V1 requirements, and the foundation documents describe the overall architecture and verification plan. The current phase focuses on design review before implementation. The first test target is an iPad Pro running iPadOS 17.7.11 with Safari/WebKit. Compatibility must be verified on physical hardware before any support claim.
 
 The planned first release includes a device-time clock with a selectable time zone, Gregorian and calculated Hijri calendars, three layouts, three color themes, and customizable preferences. It is designed for Home Screen installation and offline operation, with local preference storage and no personal information collection. The SRS defines the acceptance criteria for each feature. [Approved requirements](docs/SRS.md)
+
+The settings design lets users choose Western Arabic (`0–9`) or Arabic-Indic (`٠–٩`) numerals for the clock and calendar independently of the interface language. [Numeral setting design](docs/design/INTERFACE-DESIGN.md#numeral-settings)
 
 ### Project documentation
 

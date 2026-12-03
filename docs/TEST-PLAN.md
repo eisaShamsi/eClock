@@ -102,11 +102,15 @@ Install from the same-origin HTTPS release under `/eClock/`. Launch from the Hom
 
 ### T-SYS-002
 
-Change every supported preference, then reload and close and relaunch the app. Compare persisted preferences and rendered state, including after offline relaunch, in Safari and the Home Screen app. With integration fixtures, verify recovery from missing, malformed, out-of-range, and older-schema settings. Confirm the app migrates valid older values, fills invalid fields from defaults, and retains an unknown newer-schema record when opened by an older build. Simulate denied storage and a failed write. Verify the app remains usable for the session and reports the unsaved state. In two clients sharing storage, submit successive changes to distinct preferences and verify that both changes survive while both clients converge on the saved record.
+Change every supported preference, then reload and close and relaunch the app. Compare persisted preferences and rendered state, including after offline relaunch, in Safari and the Home Screen app. With integration fixtures, verify recovery from missing, malformed, out-of-range, and older-schema settings. Confirm the app migrates valid older values and fills invalid fields from defaults.
+
+Open a newer-schema record in an older build. Verify that the build starts with defaults and shows that changes are session-only. Edit a preference and check that the new value is used during the session. Check that the raw stored value exactly matches the original string after opening, editing, and reloading. Reopen with the newer build and verify that it restores the original saved preferences.
+
+Simulate denied storage and a failed write. Verify the app remains usable for the session and reports the unsaved state. In two clients sharing storage, submit successive changes to distinct preferences and verify that both changes survive while both clients converge on the saved record.
 
 ### T-SYS-003
 
-Change every supported preference and activate Restore Defaults once. Compare the resulting preferences and UI with the approved current default set, and check that the result survives reload offline. Verify the reset is scoped to settings, with the installed app and essential cached resources intact. Exercise recovery from a storage write failure in the automated environment.
+Change every supported preference and activate Restore Defaults once. Compare the resulting preferences and UI with the approved current default set, and check that the result survives reload offline. Repeat the explicit reset from the older build with a newer-schema fixture. Verify that the reset replaces the record with the running build's default settings and restores normal saving for that build. Verify that the installed app and essential cached resources remain usable offline. Exercise recovery from a storage write failure in the automated environment.
 
 ### T-SYS-004
 

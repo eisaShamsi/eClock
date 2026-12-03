@@ -1,0 +1,122 @@
+# eClock — Software Design Description
+
+**Status** — Foundation design proposal for owner review. Implementation and device verification are pending.
+
+طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
+
+Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
+
+This design serves the 23 approved requirements in the [SRS](SRS.md) and follows [AGENTS.md](../AGENTS.md), the [language policy](LANGUAGE-POLICY.md), and the [official identity](IDENTITY.md). The first acceptance target is an iPad Pro running iPadOS 17.7.11 in Safari and from the Home Screen. The [traceability matrix](REQUIREMENTS-TRACEABILITY.md) links the requirements to design areas and the [test plan](TEST-PLAN.md).
+
+<a id="architecture"></a>
+
+## Architecture and proposed directory structure
+
+Use a static Progressive Web App with semantic HTML, CSS, and native JavaScript modules. Use browser APIs for the device clock, time-zone formatting, and local storage. Keep the domain model independent of the DOM and browser storage so that fixed timestamps, civil dates, and settings can be exercised in automated tests. Use the system font stack and package any font found essential during script coverage testing.
+
+```text
+app/
+  index.html                 Application entry point
+  manifest.webmanifest       Install metadata and Home Screen entry point
+  sw.js                      Service worker registered at the application base
+  assets/                    Icons, flag and essential local media
+  css/                       Responsive layout, component and theme styles
+  locales/                   UTF-8 message packs and reviewed locale registry
+  js/
+    main.js                  Bootstrap and application composition
+    clock/                   System clock, scheduling and time-zone adapter
+    calendar/                Gregorian/Hijri dates, grid and navigation
+    i18n/                    Locale loading, messages, formatters and preferences
+    settings/                Defaults, validation, migration and storage
+    ui/                      Clock, calendar, settings and About views
+tests/
+  unit/                      Deterministic domain and adapter tests
+  browser/                   Browser, installation and offline regression tests
+  fixtures/                  Source-documented reference dates and test data
+```
+
+`app/` is the proposed source for the static deployment artifact. The release process generates a versioned asset list and a release identifier from these sources. On GitHub Pages the artifact root maps to `/eClock/`. Keep tests and project documents outside the deployed runtime.
+
+On startup, the application loads validated preferences and a bundled locale, resolves the display time zone, and samples the system clock. The clock and calendar use the same sample for a consistent display at midnight. The UI renders the resulting view state and forwards user actions to the corresponding module. View state such as the month currently being browsed is distinct from the saved preferences. Browser-facing dependencies enter through the clock, settings, locale, and caching boundaries.
+
+<a id="clock-and-calendar"></a>
+
+## Clock and calendar
+
+### Device clock and time zone
+
+The clock samples the device's current timestamp at each update. Schedule the next update at the displayed second boundary when seconds are enabled and at the displayed minute boundary when they are hidden. Re-read the timestamp after any delayed callback, when the document returns to view, on `pageshow`, and after clock preferences change. Refresh the selected zone's civil date from the same timestamp. A clock adjustment, suspension, or tab return is therefore reflected on the next refresh without accumulated timer error.
+
+Format time through `Intl.DateTimeFormat` with an explicit IANA zone, display locale, and numbering system. Use `hourCycle` values `h12` and `h23` to distinguish 12-hour and 00–23-hour displays. Show the locale's day-period marker for 12-hour time and include the seconds field only when enabled. Validate the displayed options against the target browser, including non-whole-hour offsets, upcoming and historical daylight-saving transitions within the supported range, and the midnight rendering. Propose a device-zone choice alongside a bundled list of supported IANA options. The browser's bundled time-zone data determines the result offline, so the V1 zone coverage and the policy for obsolete OS time-zone rules need review.
+
+### Civil dates and navigation
+
+Maintain a date-only model. To resolve today, derive numerical Gregorian year, month, and day from the current timestamp in the selected zone using an explicitly configured Gregorian/Latin-digit formatter and `formatToParts`. Convert that civil date to a day ordinal for arithmetic and comparisons. Each calendar adapter converts between its date fields and the day ordinal and supplies month lengths and weekdays. Use proleptic Gregorian rules within the agreed navigation bounds, including the century and 400-year leap rules. Calendar steps, leap rules, and grid offsets work on civil dates. Daylight-saving gaps, repeated local times, and host-zone changes leave that arithmetic independent of the length of a day.
+
+The viewer takes a calendar, a year and month, today's ordinal, and a first weekday. It computes the grid and headers together and marks the cell whose ordinal equals today. When browsing another month, a clock refresh updates today's marker where applicable and preserves the browsed month. A following-today view tracks the selected zone across midnight. “Today” samples the current time and returns to the month containing that date. Previous/next month and year operate on the selected calendar, including year boundaries. A calendar change proposes preserving the browsed month's first civil day as the view anchor, or today's date while following today.
+
+### Calculated Hijri calendar
+
+Propose tabular Islamic civil (`islamic-civil`) with the Friday civil epoch, 16 July 622 in the Julian calendar. Its 30-year cycle uses leap years 2, 5, 7, 10, 13, 16, 18, 21, 24, 26 and 29. Month lengths alternate between 30 and 29 days, with a 30-day final month in a leap year. Use local, deterministic integer conversion and validate forward and reverse conversions against independently sourced dates, including epoch, month, and cycle boundaries. The release will document the selected algorithm and supported date range. [Unicode CLDR Islamic calendar types](https://cldr.unicode.org/development/development-process/design-proposals/islamic-calendar-types)
+
+The design uses the selected zone's civil midnight for the display day. The view identifies Hijri dates as calculated and explains that community or authority moon-sighting dates can differ. The chosen arithmetic owns the grid and navigation. Use `Intl` for localized Hijri labels only where the browser passes calendar identification and reference checks, and supply approved local month names and localized numbers when those checks fail.
+
+<a id="localization"></a>
+
+## Internationalization
+
+- Use UTF-8 throughout and canonical BCP 47 tags in the locale registry. Arabic is the default. Each shipped pack supplies a locale tag, default script direction, the same set of message keys, and any required local fallback strings. Validate reviewed packs against the Arabic key set at release time. Use synthetic fixtures for other scripts during development. The language picker lists reviewed, complete packs included in the release.
+- Keep language tag, direction preference, numbering system, calendar, display zone, and first weekday in distinct settings. Direction can follow the locale's default or be explicitly set to RTL or LTR. Setting an override changes `dir` while preserving `lang` and other preferences. Use the complete Arabic pack as the recovery path for an invalid or unavailable locale, respecting any explicit direction override. Provide script coverage for RTL including Arabic, Persian, Urdu and Hebrew, plus Latin, Cyrillic, CJK and other scripts as the approved roster expands.
+- Set `lang` and `dir` on the document and tag separately attributed text with its own language and direction. Use CSS logical properties throughout layout. Isolate mixed-direction fragments such as IANA identifiers, versions, and interpolated text with semantic BiDi markup such as `bdi`. Keep labels as whole translatable messages with named placeholders and insert the result as text. Prefer locale-aware date and number formatting with explicit options. Layer script-appropriate system fonts with a vetted bundled fallback when needed.
+- Use `arab` for Arabic-Indic digits and `latn` for Western digits, independently of language or date system. Apply the selection to clock fields, calendar headings and cells, and localized numeric setting values. Technical identifiers, such as the packaged SemVer string, preserve their literal spelling and use direction isolation. Test the target browser's resolved Intl capabilities and document any local fallback.
+- Precache all shipped packs, direction metadata, local names, and any required fonts with the same version as the shell. Load and switch between them offline using application-local URLs. Validate key coverage, native-speaker review, shaping, calendar labels, direction, numeral switching, and offline loading before declaring a language supported.
+
+<a id="interface-and-identity"></a>
+
+## Interface, accessibility, and identity
+
+Propose three selectable layout variants with balanced, clock-emphasis, and calendar-emphasis compositions. Each keeps clock and calendar access in portrait and landscape and reflows as space changes. CSS custom properties provide light, dark, and amber tokens. Size typography and spacing with scalable units and support a user-controlled scale within a target-tested range. Read safe-area insets where appropriate, allow ordinary browser zoom, and prioritize readable wrapping in long translations.
+
+Use native controls, visible focus, accessible names, keyboard navigation, and a calendar table with associated weekday headers. Identify today through a visible shape or label and accessible current-date semantics. Preserve sensible source and focus order through reflow and orientation changes. Clock ticks update the display without becoming continuous screen-reader announcements. Test VoiceOver, zoom, contrast, and controls in both directions and orientations on the target device.
+
+About shows the app name, the packaged SemVer version, and both exact attribution lines. Place the locally bundled UAE flag between branding and attribution. Center it horizontally, preserve its 2:1 width-to-height ratio, and prevent layout, theme, or direction changes from transforming it. The visual left quarter is the full-height red hoist, and the remaining area has equal green, white, and black bands from top to bottom. Use the Cabinet's digital colors (`#C8102E`, `#00843D`, `#FFFFFF`, `#000000`) and an accessible description. Keep founder and contributor recognition distinct as defined by [AUTHORS.md](../AUTHORS.md). [UAE Cabinet flag guidelines](https://uaecabinet.ae/en/download-publication/the-uae-flag-usage-guideline#page=11)
+
+<a id="preferences"></a>
+
+## Preferences and local data
+
+Persist a small versioned JSON record under an eClock-specific `localStorage` key. It includes the display locale and direction, numeral and calendar systems, time zone, first weekday, hour cycle, seconds visibility, layout, theme, and font scale. Each field has a validated type and domain. Provide a single source of defaults shared by first launch, validation, and the restore action. Reset writes the complete default preferences as one operation and refreshes all affected views. Storage holds display preferences only, with no accounts, analytics, device identifiers, permission prompts for personal data, or outbound reporting.
+
+Separate the settings schema version from the app release. Migrate recognized older versions in memory and persist the validated result as one record. Recover missing and invalid fields with per-field defaults.
+
+When an older app encounters a newer schema it cannot read, start the session with defaults and show that changes apply to the current session only. Preserve the newer record. The explicit Restore Defaults action can replace it with defaults in the running app's schema. Where storage is blocked or a write fails, keep the session usable and indicate that the changes are unsaved.
+
+In clients sharing storage, apply validated `storage` event updates and define the last successful write as authoritative. Re-read the stored record before applying a partial edit. This lets the app detect an unsupported schema or incorporate changes saved by another tab.
+
+Verify reload and relaunch in each browser context. Safari and Home Screen app storage may be separate, so include an initial online launch and offline verification in the installed context. [WebKit Home Screen storage behavior](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)
+
+<a id="offline-and-release"></a>
+
+## Offline, installation, and release lifecycle
+
+- **Install metadata and scope.** Serve the app over HTTPS and derive URLs from the deployment base. Set manifest `id`, `start_url`, and `scope` to the same stable application location even when the manifest bytes come from a release copy. Use standalone display mode and bundle the manifest icons and the Apple touch icon. Register `sw.js` at the app base, giving it scope over `/eClock/` on GitHub Pages. The installed app opens the same clock/calendar entry point. Exercise Add to Home Screen and the initial online start from the installed icon on the actual iPad. [WebKit Safari 17 Home Screen behavior](https://webkit.org/blog/14445/webkit-features-in-safari-17-0/)
+- **One asset set per release.** Generate an exact precache list from the deployable artifact and assign it an immutable build identity in addition to the user-facing SemVer version. Keep runtime assets at versioned or content-addressed paths, including release copies of the HTML shell and manifest. Bundle CSS, modules, icons, flag, locale resources, and required fonts and data. Derive About's version and the service worker's asset set from the same build. The release pipeline checks URL resolution under `/eClock/` and detects absent, invalid, or mismatched assets.
+- **Complete installation before activation.** On worker installation, fetch the exact same-origin set for its build into a release-specific eClock cache. Check expected status, resource type, and release integrity against the generated digests. Mark the set complete after every required file is verified. A failed installation discards its incomplete cache and leaves the active worker and cache usable. After the initial worker activates, a normal reload or launch brings the page under its control. Report offline readiness after that controller confirms a complete cache for the running shell's build. An interrupted first install needs another online attempt.
+- **Keep active clients on a consistent release.** Let the browser's waiting-worker lifecycle handle upgrades. Existing controlled clients continue with their current shell and assets until they close or navigate out of scope, and the next launch uses the newly active set. Omit automatic `skipWaiting` and blanket `clients.claim` on upgrade. Cache cleanup targets only eClock's own known caches and retains asset sets still needed by live clients. Confirm behavior with concurrent tabs, standalone app windows, interrupted refresh, and an offline relaunch after activation.
+- **Serve and recover a release.** Resolve eClock's app entry navigation and allowlisted assets using the active worker's cache. A cache miss for an essential asset triggers release repair on the next online launch. Repair retrieves the exact immutable URLs for the controller's build and verifies a complete replacement set before publishing it. If that build is unavailable on the host, serve the current online shell with its own versioned runtime URLs. Its assets go directly to the host, outside the old worker's cache allowlist, while its worker completes the standard waiting and activation lifecycle. Confirm readiness after the shell and its controlling worker agree on a verified build. Safari storage eviction or manual clearing can require reconnecting and can also remove saved preferences. [WebKit storage policy](https://webkit.org/blog/14403/updates-to-storage-policy/)
+- **Release workflow.** Develop locally against a static server using the production base path. Run deterministic domain tests and scripted browser checks against the static artifact. Record the candidate commit and packaged version for device acceptance, including the 72-hour foreground session. Release a reviewed immutable artifact after the checks in the [test plan](TEST-PLAN.md) pass. If a release needs replacement, publish a newly versioned, complete artifact so update handling follows the tested lifecycle.
+
+The runtime network surface is the same-origin app shell, packaged assets, and service worker checks during installation, recovery, and updates. Clock ticks, calendar navigation, language changes, and preferences use local resources. Verify the origin, paths, methods, and payloads in browser network tests. Keep reused asset sources and licenses with the project and retain the [MIT notice](../LICENSE) in distributions.
+
+<a id="decisions"></a>
+
+## Decisions for owner review
+
+| Decision | Proposed direction and evidence needed |
+| --- | --- |
+| V1 locale roster and Arabic tag | Ship Arabic as default. Approve the canonical Arabic locale tag and any additional translations after completeness and native-speaker review. |
+| Direction control | Use a locale default plus explicit RTL/LTR override to satisfy the SRS. Agree on the wording and placement of the control. |
+| Hijri algorithm and supported dates | Review tabular Islamic civil, the midnight convention, documented Gregorian and Hijri navigation limits, and independent reference data before implementation. |
+| Initial preferences and controls | Review default hour format, seconds, time zone, calendar, numbering, first weekday, theme, layout, and font scale. Approve the layout compositions and font-scale range after target-device readability review. |
+| Time-zone support | Agree on IANA list coverage and handling of unsupported or outdated zone data on legacy WebKit. Verify selected-zone date boundaries and DST against fixtures. |
+| Install and offline behavior | Verify the first Home Screen launch, persistent and denied storage, multiple clients, updates, recovery after eviction, and a 72-hour foreground session on the specified iPadOS release. |

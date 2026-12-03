@@ -1,0 +1,21 @@
+# Changelog
+
+## Unreleased
+
+### Added
+
+- Foundation review with the repository assessment, technical risks, and open decisions.
+- Proposed software design, requirements traceability matrix, and test plan for the 23 approved V1.0 requirements.
+- Contribution and security policies.
+
+### Changed
+
+- Expanded the README with project status, documentation links, and founding identity.
+- Documented milestone outcomes and verification gates in the roadmap.
+- Added bilingual founding attribution to the language policy and roadmap.
+
+## Founding attribution
+
+طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
+
+Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.

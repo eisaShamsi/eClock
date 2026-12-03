@@ -1,0 +1,47 @@
+# eClock Requirements Traceability
+
+**Status** — Foundation baseline. All 23 rows below are approved requirements from the [SRS](SRS.md). The design mappings and tests are proposed. Implementation and verification evidence are pending for every row.
+
+طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
+
+Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
+
+## Approved V1.0 requirements
+
+The requirement and acceptance criterion columns reproduce the SRS wording. Each test link leads to the planned procedure and expected result. Record evidence against the implementation commit or release artifact in its pull request and release checklist, per the [test plan](TEST-PLAN.md#evidence-and-release-workflow).
+
+| ID | Requirement | Acceptance criterion | Proposed design | Planned verification evidence |
+| --- | --- | --- | --- | --- |
+| CLK-001 | 12/24-hour display | Switching format updates time correctly | [Clock formatting](SDD.md#clock-and-calendar) | [T-CLK-001](TEST-PLAN.md#t-clk-001) — formatter fixtures and UI toggle |
+| CLK-002 | Optional seconds | Toggle changes displayed seconds without changing clock | [Clock rendering](SDD.md#clock-and-calendar) | [T-CLK-002](TEST-PLAN.md#t-clk-002) — seconds visibility and minute rollover |
+| CLK-003 | Time-zone selection | IANA zone renders local date/time including DST | [Clock and civil time](SDD.md#clock-and-calendar) | [T-CLK-003](TEST-PLAN.md#t-clk-003) — DST and cross-zone date fixtures, target WebKit reproduction |
+| CLK-004 | Device clock | Display derives from system clock, not a required server | [Time source and refresh](SDD.md#clock-and-calendar) | [T-CLK-004](TEST-PLAN.md#t-clk-004) — injected time jumps and target offline resumption |
+| CAL-001 | Full Gregorian month | Correct weekday grid and leap-year handling | [Gregorian calendar](SDD.md#clock-and-calendar) | [T-CAL-001](TEST-PLAN.md#t-cal-001) — civil-date fixtures and rendered grids |
+| CAL-002 | Calculated Hijri calendar | Named, offline-capable algorithm is tested against reference fixtures, with observational caveat | [Calculated Hijri calendar](SDD.md#clock-and-calendar) | [T-CAL-002](TEST-PLAN.md#t-cal-002) — independent method-specific fixtures, target rendering, caveat |
+| CAL-003 | Highlight today | Correct day highlighted in selected time zone across midnight | [Civil date and calendar view](SDD.md#clock-and-calendar) | [T-CAL-003](TEST-PLAN.md#t-cal-003) — zoned midnight and foreground return in both calendars |
+| CAL-004 | Month and year navigation | Previous/next operations work at year boundaries | [Calendar navigation](SDD.md#clock-and-calendar) | [T-CAL-004](TEST-PLAN.md#t-cal-004) — reversible month/year grid navigation |
+| CAL-005 | One-tap today | Returns to current month and today | [Calendar navigation](SDD.md#clock-and-calendar) | [T-CAL-005](TEST-PLAN.md#t-cal-005) — single activation and correct selected-zone marker |
+| CAL-006 | First weekday | Headers and grid shift with selected starting weekday | [Calendar grid](SDD.md#clock-and-calendar) | [T-CAL-006](TEST-PLAN.md#t-cal-006) — header and cell alignment in both calendars |
+| UI-001 | Arabic-first multilingual RTL/LTR | Arabic defaults; validated locale packs render in proper direction | [Locale packs, direction, and typography](SDD.md#localization) | [T-UI-001](TEST-PLAN.md#t-ui-001) — fresh start, released pack review, RTL/LTR rendering |
+| UI-002 | Three layouts | All three selectable and responsive | [Responsive layouts](SDD.md#interface-and-identity) | [T-UI-002](TEST-PLAN.md#t-ui-002) — selection and usability of each layout at target sizes |
+| UI-003 | Light, dark, amber themes | Themes work and persist | [Themes](SDD.md#interface-and-identity), [preferences](SDD.md#preferences) | [T-UI-003](TEST-PLAN.md#t-ui-003) — theme rendering and persistence |
+| UI-004 | Arabic-Indic/Western numerals | Independent digit preference applied consistently | [Independent number formatting](SDD.md#localization) | [T-UI-004](TEST-PLAN.md#t-ui-004) — Arabic-Indic and Western digits across locales and calendars |
+| UI-005 | Font-size control | Readability and no clipping within supported range | [Typography and scaling](SDD.md#interface-and-identity) | [T-UI-005](TEST-PLAN.md#t-ui-005) — font-size endpoints and stressed layouts |
+| UI-006 | Landscape | Works on target iPad landscape | [Responsive layouts](SDD.md#interface-and-identity) | [T-UI-006](TEST-PLAN.md#t-ui-006) — landscape interaction on the target iPad |
+| UI-007 | Portrait | Works on target iPad portrait | [Responsive layouts](SDD.md#interface-and-identity) | [T-UI-007](TEST-PLAN.md#t-ui-007) — portrait interaction on the target iPad |
+| SYS-001 | Offline after first install | Clock/calendar/settings work with network disconnected after caching | [Versioned service worker and app assets](SDD.md#offline-and-release) | [T-SYS-001](TEST-PLAN.md#t-sys-001) — disconnected launch and all essential views and packs |
+| SYS-002 | Save preferences | Preferences survive reload and relaunch | [Versioned local settings](SDD.md#preferences) | [T-SYS-002](TEST-PLAN.md#t-sys-002) — reload, relaunch, migration, and downgrade preservation |
+| SYS-003 | Restore defaults | One action safely resets settings | [Defaults and persistence](SDD.md#preferences) | [T-SYS-003](TEST-PLAN.md#t-sys-003) — single-action reset and unaffected offline assets |
+| SYS-004 | Home-screen installation | Safari Add to Home Screen launches intended app | [Web app manifest and release path](SDD.md#offline-and-release) | [T-SYS-004](TEST-PLAN.md#t-sys-004) — install and standalone scope on the target iPad |
+| SYS-005 | Display version | About shows actual packaged release | [About](SDD.md#interface-and-identity), [packaged version](SDD.md#offline-and-release) | [T-SYS-005](TEST-PLAN.md#t-sys-005) — comparison against release version across offline use and update |
+| SYS-006 | No personal data collection | No tracking, analytics or personal-data export | [Application boundary](SDD.md#architecture), [local settings](SDD.md#preferences) | [T-SYS-006](TEST-PLAN.md#t-sys-006) — network, source, assets, and storage audit |
+
+## Cross-cutting SRS and policy checks
+
+| Baseline provision | Proposed design | Planned verification evidence |
+| --- | --- | --- |
+| [SRS localization policy](SRS.md#foundational-localization-policy) and [language policy](LANGUAGE-POLICY.md) | [Localization and independent fields](SDD.md#localization), [preferences](SDD.md#preferences) | [T-FND-001](TEST-PLAN.md#t-fnd-001) — independent language, direction, numerals, calendar, time zone, and first weekday |
+| [SRS identity](SRS.md#foundational-identity), [identity policy](IDENTITY.md), and [MIT License](../LICENSE) | [About and identity](SDD.md#interface-and-identity) | [T-FND-002](TEST-PLAN.md#t-fnd-002) — attribution, flag geometry, placement and colors, contributor distinction, MIT notice |
+| [SRS constraints](SRS.md#implementation-constraints-and-tests) — accessibility | [Interface accessibility](SDD.md#interface-and-identity) | [T-FND-003](TEST-PLAN.md#t-fnd-003) — automated checks, keyboard and VoiceOver evidence |
+| [SRS constraints](SRS.md#implementation-constraints-and-tests) — versioned service worker under GitHub Pages `/eClock/` | [Cache and update lifecycle](SDD.md#offline-and-release) | [T-FND-004](TEST-PLAN.md#t-fnd-004) — interrupted updates, multiple clients, and cache recovery |
+| [SRS constraints](SRS.md#implementation-constraints-and-tests) — 72-hour foreground reliability | [Time source](SDD.md#clock-and-calendar), [offline release](SDD.md#offline-and-release) | [T-FND-005](TEST-PLAN.md#t-fnd-005) — continuous target-hardware run with recorded checkpoints |

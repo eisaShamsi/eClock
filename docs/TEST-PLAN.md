@@ -1,0 +1,156 @@
+# eClock Software Test Plan
+
+**Status** — Proposed for foundation review. The test cases describe future verification. The application, its test suite, and any iPadOS compatibility evidence are pending.
+
+طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
+
+Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
+
+## Scope and environments
+
+The [SRS](SRS.md) defines the required behavior. The [traceability matrix](REQUIREMENTS-TRACEABILITY.md) maps all 23 approved requirements to the cases below. The [design description](SDD.md) proposes implementation details, and the [roadmap](ROADMAP.md) sequences the work. Values, limits, and translation packs awaiting owner decisions use the approved choices when tests are implemented. Test scripts, tools, and proposed evidence formats can evolve with the implementation.
+
+| Environment | Use | Evidence |
+| --- | --- | --- |
+| Unit tests in a pinned Node.js LTS version | Inject clock instants and use versioned fixtures for civil dates, Hijri conversion, number formatting, and settings validation. Use the built-in `node:test` runner for pure modules. | CI job or local run output with commit, runtime, fixture version, and pass/fail per case. |
+| Automated browser tests with Playwright WebKit and a Chromium smoke run | Serve the release candidate from a static HTTPS test origin under `/eClock/`. Use isolated browser profiles and separate versions. Simulate asset failures at the test origin so requests made by service workers observe the same faults. Use origin logs and Chromium instrumentation where WebKit lacks visibility into worker requests. | Browser version, test results, relevant request logs, and failure traces. |
+| Real iPad Pro running iPadOS 17.7.11 | In Safari and the Home Screen app, cover launch, touch, VoiceOver, rotation, persistence, offline relaunch, updates, and clock recovery. Follow the 72-hour procedure in the installed app. | Exact iPad Pro model and iPadOS build, mode, orientation, app version, starting storage and network conditions, expected and observed outcomes. |
+
+WebKit browser automation supplies regression evidence. The iPadOS compatibility claim requires hardware evidence on the specified device and software version. Record a blocked target run when that environment is unavailable. Apple lists the 10.5-inch iPad Pro and second-generation 12.9-inch iPad Pro for iPadOS 17.7.11. [Apple release information](https://support.apple.com/en-us/127112)
+
+## Clock tests
+
+### T-CLK-001
+
+With injected local times of midnight, noon, and 23:59, toggle between 12- and 24-hour formats. Check hour and minute values, day-period labels in 12-hour mode, and their removal in 24-hour mode. The instant and selected zone are preserved. Use unit formatting assertions and a browser control check.
+
+### T-CLK-002
+
+Toggle seconds on and off at an injected value of 59 seconds, then cross the minute boundary. Verify second visibility and correct hour/minute progression through both settings, with the same clock source. Use unit formatting and browser checks.
+
+### T-CLK-003
+
+Keep the clock instant and device zone constant while selecting different IANA zones. Check date and time in a DST-observing zone, a fixed-offset example such as `Asia/Dubai`, and a zone with a fractional offset such as `Asia/Kathmandu` where selectable. For `America/New_York`, assert the spring jump from 01:59 to 03:00 on March 8, 2026, at 07:00 UTC and the fall repetition from 01:59 to 01:00 on November 1, 2026, at 06:00 UTC. Check the date when the selected zone and device zone fall on different civil days. Use fixed UTC fixtures keyed to published zone data and repeat representative results on the target WebKit.
+
+### T-CLK-004
+
+Change the injected system clock forward and backward while the app is running. Check that display updates track the current system time instead of an accumulated tick count. On the iPad, disable network access, revisit the app after sleep or foreground return, and verify immediate resynchronization according to the displayed precision. Confirm the runtime has no time-server dependency.
+
+## Calendar tests
+
+### T-CAL-001
+
+Verify every day appears once in the Gregorian month grid with the expected weekday, leading and trailing positions, and 28-, 29-, 30-, and 31-day month lengths. Include a leap February and a common February, plus Gregorian century rules within the supported range. February 29, 2024 is Thursday. The year 2000 is leap, and 1900 and 2100 are common. Cover pure grid generation and at least one browser-rendered month.
+
+### T-CAL-002
+
+For the approved calculated Hijri method, verify conversion of fixed civil dates and month starts against independent reference fixtures for that exact algorithm, epoch, and supported range. Version fixtures with the reference citation or revision, algorithm identifier, epoch/day boundary, and expected values. Include 29- and 30-day month transitions, the end of the year, leap-year behavior, two-way conversion where applicable, and the approved range edges. Check the implementation on target Safari, including offline rendering and navigation. Verify that the method is named and the moon-sighting caveat is available offline in each shipped language. Confirm that fixture expectations were obtained independently of the code under test.
+
+If the proposed Friday-epoch Islamic civil method is approved, ICU4J 77.1 contains a fixed civil-method Julian Day fixture table derived primarily from *Calendrical Calculations*. Select entries inside the approved range and supplement them with independently sourced adjacent-day boundary fixtures. [ICU4J 77.1 civil reference tests](https://github.com/unicode-org/icu/blob/release-77-1/icu4j/main/core/src/test/java/com/ibm/icu/dev/test/calendar/IslamicTest.java#L84-L134)
+
+### T-CAL-003
+
+Open the month containing today and advance the clock from `2026-01-01T19:59:59Z` to `2026-01-01T20:00:00Z` with `Asia/Dubai` selected and the device zone set to `America/Los_Angeles`. Today moves from January 1 to January 2 in Dubai while the device remains on January 1. Repeat using calculated Hijri and verify exactly one current-day marker when today is in the visible month. Check the update after foreground return and repeat the date change at a month boundary.
+
+### T-CAL-004
+
+In both calendars, navigate forward and backward one month and one year, including the last-to-first month boundary in each direction. Check the month and year labels and grid contents, then reverse the sequence to confirm the original month is recovered. Add DST-adjacent Gregorian fixtures and exercise the approved navigation bounds.
+
+### T-CAL-005
+
+Browse to a different month and year, then activate Today once. Verify that the view returns to the selected zone's current month with today highlighted. Repeat in both calendars with a selected zone whose date differs from the device zone. Confirm that locale, numeral system, and first weekday are preserved.
+
+### T-CAL-006
+
+Select each supported first weekday and verify that both weekday headers and matching day cells shift together. Exercise a month whose first day lies away from the first column, both supported calendars, and representative RTL and LTR directions. Confirm that changing the first weekday preserves the selected calendar and zone.
+
+## Interface tests
+
+### T-UI-001
+
+Start with fresh settings and verify that the display language is Arabic, `lang` carries the resolved BCP 47 tag, and the default direction is RTL. Verify that the shipped locale registry lists only approved packs and that each has all message keys. Inspect translation, Arabic shaping or applicable typography, mixed-direction text isolation, and logical reading order for every shipped pack. Simulate an invalid saved locale and confirm that the bundled Arabic pack supplies complete messages while preserving other valid independent preferences. Exercise representative RTL and LTR directions even if a test-only pack is needed during development. Use test-only Persian, Urdu, Hebrew, Latin, Cyrillic, CJK, and other-script samples as applicable to verify infrastructure without listing those samples as supported translations. Run [T-FND-001](#t-fnd-001) for preference independence.
+
+### T-UI-002
+
+Select each of the three layout variants defined for the release. At the target portrait and landscape sizes, check that each layout changes arrangement as designed, renders the intended sections, and keeps its controls usable. Run responsive browser checks and repeat with touch on the target iPad.
+
+### T-UI-003
+
+Select light, dark, and amber. Check each palette in the app views, including settings, About, and the marker for today. Reload and relaunch to confirm the selected theme persists. Include representative screenshots for both directions and apply the accessibility checks in [T-FND-003](#t-fnd-003).
+
+### T-UI-004
+
+Switch independently between Arabic-Indic (`arab`) and Western (`latn`) numerals under Arabic and a representative LTR locale or test fixture. Verify the time, dates, grid, and other user-facing locale-formatted numbers use the selected digits. Check both calendars and preserve the selected language, direction, and time zone.
+
+### T-UI-005
+
+Exercise the minimum, normal, and maximum supported font settings and any intermediate boundary needed to reproduce layout regressions. Check clock, calendar, settings, and About in both orientations, with long translations and formatted dates. Verify readable content and that clipping or overlap cannot hide labels, values, or controls.
+
+### T-UI-006
+
+On the target iPad in landscape, operate clock settings, both calendars and their controls, and About by touch in Safari and the Home Screen app. Repeat with the three layouts and representative text sizes. Rotate into landscape mid-session and confirm that settings and the visible calendar context survive.
+
+### T-UI-007
+
+Repeat the full target-device interaction check in portrait. Verify representative long labels and larger fonts, access to controls in all three layouts, and readable content when rotating back to portrait in Safari and the Home Screen app.
+
+## System tests
+
+### T-SYS-001
+
+Install from the same-origin HTTPS release under `/eClock/`. Launch from the Home Screen while online and wait until the staged cache is ready and the service worker controls the page. Reload or relaunch online once if activation completes before the first page comes under service-worker control. Disable Wi-Fi and cellular access as applicable, verify disconnection, then close and cold-launch the installed app. Use the clock, both calendars, settings, each shipped locale, and About with required assets present. Repeat offline reload in Safari after it has independently satisfied the caching prerequisite. Exercise [T-FND-004](#t-fnd-004) for subsequent releases and cache failure. Establish readiness and collect results in each context.
+
+### T-SYS-002
+
+Change every supported preference, then reload and close and relaunch the app. Compare persisted preferences and rendered state, including after offline relaunch, in Safari and the Home Screen app. With integration fixtures, verify recovery from missing, malformed, out-of-range, and older-schema settings. Confirm the app migrates valid older values and fills invalid fields from defaults.
+
+Open a newer-schema record in an older build. Verify that the build starts with defaults and shows that changes are session-only. Edit a preference and check that the new value is used during the session. Check that the raw stored value exactly matches the original string after opening, editing, and reloading. Reopen with the newer build and verify that it restores the original saved preferences.
+
+Simulate denied storage and a failed write. Verify the app remains usable for the session and reports the unsaved state. In two clients sharing storage, submit successive changes to distinct preferences and verify that both changes survive while both clients converge on the saved record.
+
+### T-SYS-003
+
+Change every supported preference and activate Restore Defaults once. Compare the resulting preferences and UI with the approved current default set, and check that the result survives reload offline. Repeat the explicit reset from the older build with a newer-schema fixture. Verify that the reset replaces the record with the running build's default settings and restores normal saving for that build. Verify that the installed app and essential cached resources remain usable offline. Exercise recovery from a storage write failure in the automated environment.
+
+### T-SYS-004
+
+On the real target iPad, use Safari's Add to Home Screen action from the release at `/eClock/`. Verify the icon and display name, the intended scoped launch URL, Home Screen presentation mode, and a successful reload and relaunch. Capture device evidence and use [T-SYS-001](#t-sys-001) for disconnected launches.
+
+### T-SYS-005
+
+Compare About against the exact version of the packaged release artifact. During a staged update, compare each running version to its own package, then verify the new version after activation and relaunch. Check that About shows the same exact release version offline.
+
+### T-SYS-006
+
+Inspect source, runtime assets, local storage, and request logs from a clean installation, normal use, an update, and offline use. Expect static first-party resource requests within the documented scope. Verify the app has no trackers or analytics, collects no personal information, and neither transmits nor exports settings or personal data. Audit network calls, form submissions, and service-worker behavior even if a tested path produced no outgoing traffic. Store test evidence without personal identifiers or unrelated traffic.
+
+## Foundational verification
+
+The following cases verify constraints already present in the SRS or foundational project policies. They have no additional SRS requirement IDs.
+
+### T-FND-001
+
+Change language, direction, numeral system, calendar, time zone, and first weekday one at a time from a baseline with distinct choices. Assert that each intentional change affects only its own setting and that bundled resources still work offline. Where the design provides a locale-derived automatic direction, exercise automatic behavior and separately verify that explicit direction selections persist across language changes. Keep the SRS direction provision visible if its interaction design is under owner review.
+
+### T-FND-002
+
+Verify the official About screen includes both exact founding attribution lines and shows the UAE national flag between branding and developer attribution. Check that the flag remains horizontally centered with an official 2:1 width-to-height ratio, a red vertical hoist band in the left quarter, and equal green, white, and black horizontal bands from top to bottom in both directions and orientations. Compare red `#C8102E`, green `#00843D`, white `#FFFFFF`, and black `#000000` and the geometry against the official reference. Verify that project documentation distinguishes the founder from contributors and that the official release preserves the MIT notice. [UAE flag guideline](https://vig.gmo.gov.ae/en/guideline/the-uae-flag) · [UAE Cabinet flag usage guide](https://uaecabinet.ae/en/download-publication/the-uae-flag-usage-guideline#page=11)
+
+### T-FND-003
+
+On the target iPad, operate settings, calendar navigation, and About with VoiceOver and a connected keyboard. Check labels, control states, focus order and visibility, today semantics, meaningful reading order under RTL and LTR, text scaling, and contrast in the three themes. Verify that clock ticks leave focus intact and avoid repeated screen-reader announcements. Pair the manual review with browser accessibility checks for relevant states and document the criteria and device evidence.
+
+### T-FND-004
+
+Serve two distinct versioned release artifacts at the same scoped URL. Interrupt the newer release's essential asset fetches or respond with invalid content. Verify the existing installed release can still cold-launch offline. Retry with a complete release while two controlled clients are open, check that each client's shell and assets stay on its original version until the intended lifecycle boundary, then verify activation and a coherent offline relaunch. Include a first installation with interrupted precaching, a stale deployment response, a deliberately deleted essential cache entry, and cleared website data. Check that storage stays within scope, locales and icons match the active release, settings follow their migration rules, and the app signals offline readiness only when all essentials are cached and usable. Verify the documented online recovery with the same build available and with the host serving only a newer build. Record what the platform displays when no cached shell can start.
+
+### T-FND-005
+
+Run the exact release candidate in the foreground as the installed Home Screen app for 72 continuous hours on the target iPad. Keep the device powered and prevent auto-lock for this test, establish caching readiness, select a documented time zone, and keep the app disconnected. Record build, hardware, OS, setup, and checkpoint times. At startup, at scheduled checkpoints no more than 12 hours apart, across a selected-zone date rollover, and at completion, compare the visible time to the device system clock projected into the selected zone at the app's displayed precision. Confirm date and calendar markers update correctly, the app responds to touch, and there are no hangs, unexplained reloads, blank screens, or unusable rendering. Use continuous observation evidence such as an external time-lapse or test-only instrumentation to document the foreground run without introducing telemetry into the release. An interruption to the required foreground run invalidates that continuous run. Verify lock, sleep, and resume in a separate [T-CLK-004](#t-clk-004) session.
+
+## Evidence and release workflow
+
+1. Use the requirement and case IDs in implementation pull requests. Attach unit and browser evidence for changed behavior and keep fixtures deterministic by injecting time and constraining test origins.
+2. Test the candidate under the GitHub Pages base path. Archive an artifact identifier and checksum with the tested commit, test run references, browser versions, and fixture provenance.
+3. Record each case as passed, failed, or blocked against that artifact. For failures, record observed behavior and link the corrective change and subsequent run. Record the exact reason for blocked tests, including unavailable hardware or a pending decision.
+4. Release V1.0 only after the approved requirements and SRS-required checks pass, including the target iPad results and 72-hour run. Use the reviewed artifact and preserve its evidence with the release record.

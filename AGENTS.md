@@ -1,0 +1,31 @@
+# eClock — Codex Instructions
+
+## Purpose
+Build eClock as an Arabic-first, globally multilingual, offline-first open-source clock/calendar Progressive Web App (PWA). The first target is a legacy iPad Pro running iPadOS 17.7.11 (Safari/WebKit).
+
+## Foundational identity
+طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
+
+Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
+
+Keep the UAE national flag centered in the About screen, with the official 2:1 aspect ratio and correct orientation across RTL and LTR.
+
+## Approved v1 functional baseline
+- CLK-001: 12/24h formats; CLK-002: optional seconds; CLK-003: selectable time zone; CLK-004: use device system time.
+- CAL-001: full Gregorian month; CAL-002: documented calculated Hijri calendar; CAL-003: highlight today; CAL-004: navigate months and years; CAL-005: return to today; CAL-006: first weekday selection.
+- UI-001: Arabic-first, multilingual RTL/LTR; UI-002: three layouts; UI-003: light/dark/amber themes; UI-004: Arabic-Indic/Western numerals; UI-005: font scaling; UI-006: landscape; UI-007: portrait.
+- SYS-001: offline after initial install; SYS-002: persistent settings; SYS-003: restore defaults; SYS-004: home-screen install; SYS-005: version display; SYS-006: no personal data collection.
+
+## Internationalization
+Use UTF-8, BCP 47 locale tags, RTL/LTR bidirectional isolation, CSS logical properties and Intl-based date/number formatting where validated. Plan for Arabic, other RTL scripts, Latin, Cyrillic, CJK and further scripts. Keep locale, numerals, calendar, zone and first weekday independent. Do not claim a translation is supported until reviewed.
+
+## Development principles
+- Preserve the official founder identity while respecting the MIT license and contributors.
+- Prefer modular HTML/CSS/JavaScript with minimal dependencies.
+- Keep essential resources available offline and avoid unnecessary third-party requests or tracking.
+- Use time-zone-aware calendar-day logic and test DST boundaries.
+- Explicitly document Hijri algorithm and observational differences.
+- Test on real iPadOS 17.7.11 before asserting compatibility.
+- Do not implement extra features without owner approval.
+- Work in reviewable changes and maintain documentation, test coverage and requirements traceability.
+- Never claim a feature is complete without test evidence.

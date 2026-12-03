@@ -1,0 +1,53 @@
+# eClock — Software Requirements Specification (SRS)
+
+**Status:** Approved functional baseline; implementation not yet started. **Target:** iPad Pro, iPadOS 17.7.11, Safari/WebKit. **Architecture:** Arabic-first, globally multilingual, offline-first PWA.
+
+## Foundational attribution
+
+طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
+
+Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
+
+## Approved requirements and acceptance criteria
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| CLK-001 | 12/24-hour display | Switching format updates time correctly |
+| CLK-002 | Optional seconds | Toggle changes displayed seconds without changing clock |
+| CLK-003 | Time-zone selection | IANA zone renders local date/time including DST |
+| CLK-004 | Device clock | Display derives from system clock, not a required server |
+| CAL-001 | Full Gregorian month | Correct weekday grid and leap-year handling |
+| CAL-002 | Calculated Hijri calendar | Named, offline-capable algorithm is tested against reference fixtures, with observational caveat |
+| CAL-003 | Highlight today | Correct day highlighted in selected time zone across midnight |
+| CAL-004 | Month and year navigation | Previous/next operations work at year boundaries |
+| CAL-005 | One-tap today | Returns to current month and today |
+| CAL-006 | First weekday | Headers and grid shift with selected starting weekday |
+| UI-001 | Arabic-first multilingual RTL/LTR | Arabic defaults; validated locale packs render in proper direction |
+| UI-002 | Three layouts | All three selectable and responsive |
+| UI-003 | Light, dark, amber themes | Themes work and persist |
+| UI-004 | Arabic-Indic/Western numerals | Independent digit preference applied consistently |
+| UI-005 | Font-size control | Readability and no clipping within supported range |
+| UI-006 | Landscape | Works on target iPad landscape |
+| UI-007 | Portrait | Works on target iPad portrait |
+| SYS-001 | Offline after first install | Clock/calendar/settings work with network disconnected after caching |
+| SYS-002 | Save preferences | Preferences survive reload and relaunch |
+| SYS-003 | Restore defaults | One action safely resets settings |
+| SYS-004 | Home-screen installation | Safari Add to Home Screen launches intended app |
+| SYS-005 | Display version | About shows actual packaged release |
+| SYS-006 | No personal data collection | No tracking, analytics or personal-data export |
+
+## Foundational localization policy
+
+Arabic is the primary language; additional RTL, Latin, Cyrillic, East/South Asian and other scripts are supported architecturally via Unicode, BCP 47, external translation resources, CSS logical properties and BiDi isolation. Language, direction, numerals, calendar, time zone and first weekday must be configurable independently. Languages must be validated before advertised as shipped. Offline resources must be cached. The exact V1 translation roster is not yet approved.
+
+## Foundational identity
+
+The official About screen must place the UAE flag centrally with its correct 2:1 proportions and unchanged orientation in RTL and LTR. Preserve the exact founding attribution in official project documentation, and distinguish subsequent contributors. Respect the MIT license; do not imply additional binding UI-attribution terms for third-party forks.
+
+## Implementation constraints and tests
+
+Use the device system time; calculate the *selected time-zone* civil date independently of device zone. Avoid adding fixed 24-hour durations for calendar-day navigation across DST. Validate browser support for the selected Hijri calculation and document moon-sighting differences. Use a versioned offline service worker compatible with GitHub Pages' `/eClock/` base path; never assume background clock timers continue. Store validated versioned settings locally. Test leap years, DST, midnight, localization, portrait/landscape, themes, offline launch, reset, font scaling, accessibility, and 72-hour foreground reliability on real hardware. No production release before tests pass.
+
+## Deferred scope
+
+Weather, environmental sensors, prayer times, calendars integration and cloud services are not part of the approved initial baseline.

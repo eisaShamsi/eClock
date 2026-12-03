@@ -4,6 +4,7 @@
 
 ### Added
 
+- Arabic-first clock display with device time, 12/24-hour format, optional seconds, selectable time zones, and locally saved clock preferences including numeral style.
 - Foundation review with the repository assessment, technical risks, and open decisions.
 - Proposed software design, requirements traceability matrix, and test plan for the 23 approved V1.0 requirements.
 - Contribution and security policies.

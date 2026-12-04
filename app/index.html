@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#131b19">
   <title>eClock</title>
   <link rel="stylesheet" href="./css/clock.css">
+  <link rel="stylesheet" href="./css/calendar.css">
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -51,18 +52,59 @@
             </label>
           </div>
         </fieldset>
+        <fieldset class="settings-group">
+          <legend>التقويم</legend>
+          <div class="calendar-options">
+            <label class="field">
+              نوع التقويم
+              <select name="calendarSystem">
+                <option value="gregory" selected>ميلادي</option>
+                <option value="hijri">هجري محسوب</option>
+              </select>
+            </label>
+            <label class="field">
+              أول أيام الأسبوع
+              <select name="firstWeekday">
+                <option value="0">الأحد</option>
+                <option value="1">الاثنين</option>
+                <option value="2">الثلاثاء</option>
+                <option value="3">الأربعاء</option>
+                <option value="4">الخميس</option>
+                <option value="5">الجمعة</option>
+                <option value="6" selected>السبت</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
         <p id="settings-status" class="status settings-status" role="status"></p>
       </form>
     </details>
   </header>
-  <main class="clock" aria-label="الساعة">
-    <div class="clock-face">
+  <main class="display">
+    <section class="clock-face" aria-label="الساعة">
       <p id="clock-zone" class="clock-zone">توقيت الجهاز</p>
       <time id="clock-time" class="clock-time"><bdi id="clock-value" dir="rtl">—</bdi></time>
       <time id="clock-date" class="clock-date"></time>
       <p id="zone-status" class="status" role="status"></p>
       <noscript><p class="status">تحتاج الساعة إلى JavaScript لعرض وقت الجهاز.</p></noscript>
-    </div>
+    </section>
+    <section id="calendar" class="calendar" aria-labelledby="calendar-heading">
+      <header class="calendar-header">
+        <h2 id="calendar-heading" aria-live="polite" aria-atomic="true">التقويم الميلادي</h2>
+        <div class="calendar-nav" role="group" aria-label="التنقل في التقويم">
+          <button type="button" data-calendar-step="-12">سنة سابقة</button>
+          <button type="button" data-calendar-step="-1">شهر سابق</button>
+          <button id="calendar-today" type="button">اليوم</button>
+          <button type="button" data-calendar-step="1">شهر تالٍ</button>
+          <button type="button" data-calendar-step="12">سنة تالية</button>
+        </div>
+      </header>
+      <table class="calendar-grid" aria-labelledby="calendar-heading">
+        <thead><tr id="calendar-weekdays"></tr></thead>
+        <tbody id="calendar-days"></tbody>
+      </table>
+      <p id="calendar-note" class="calendar-note" hidden>هجري محسوب بطريقة التوفيقات الإلهامية. قد يختلف التاريخ عن إعلان الرؤية.</p>
+    </section>
   </main>
 </body>
 </html>

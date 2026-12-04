@@ -5,6 +5,7 @@
   --color-text: #f1f4e8;
   --color-muted: #c1cdc3;
   --color-accent: #b8df9b;
+  --color-on-accent: #14221a;
   --color-border: #6a7c70;
   --page-padding: clamp(1rem, 4vw, 3.5rem);
 
@@ -95,7 +96,7 @@ body {
 
 .settings-panel {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: 1rem 1.5rem;
   max-inline-size: 64rem;
   margin: 0.875rem auto 0;
@@ -119,7 +120,8 @@ body {
 }
 
 .clock-options,
-.numeral-options {
+.numeral-options,
+.calendar-options {
   display: grid;
   gap: 0.5rem;
 }
@@ -187,17 +189,27 @@ body {
   position: absolute;
 }
 
-.clock {
+.display {
   flex: 1;
   display: grid;
-  place-items: center;
+  align-content: center;
+  align-items: center;
+  justify-items: center;
+  gap: clamp(1rem, 4vmin, 3rem);
   min-inline-size: 0;
-  padding-block: clamp(1.25rem, 5vh, 4rem);
+  padding-block: clamp(1.25rem, 4vmin, 3.5rem);
+}
+
+@media (orientation: landscape) and (min-width: 52rem) {
+  .display {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  }
 }
 
 .clock-face {
+  container-type: inline-size;
+  inline-size: 100%;
   min-inline-size: 0;
-  max-inline-size: 100%;
   text-align: center;
 }
 
@@ -216,7 +228,8 @@ body {
 .clock-time {
   display: block;
   margin-block: 0.075em 0.12em;
-  font-size: clamp(2rem, min(22vw, 30vh), 17rem);
+  font-size: 3rem;
+  font-size: clamp(2rem, min(22cqi, 25vh), 12.5rem);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
@@ -224,7 +237,7 @@ body {
 }
 
 body:has(#show-seconds:checked) .clock-time {
-  font-size: clamp(1.75rem, min(16vw, 27vh), 15rem);
+  font-size: clamp(1.75rem, min(16cqi, 23vh), 11rem);
 }
 
 #clock-value > bdi {

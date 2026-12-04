@@ -1,9 +1,6 @@
 import { arabic } from "../../locales/ar.js";
+import { convertDigits } from "../i18n/numerals.js";
 
-const DIGITS = {
-  latn: "0123456789",
-  arab: "٠١٢٣٤٥٦٧٨٩",
-};
 const MAX_FORMATTER_CONFIGURATIONS = 8;
 
 function readDeviceZone() {
@@ -55,13 +52,6 @@ function createFormatters(timeZone, { locale, numberingSystem, hourCycle, showSe
     timeOptions: time.resolvedOptions(),
     dateOptions: date.resolvedOptions(),
   };
-}
-
-function convertDigits(value, targetSystem) {
-  const to = DIGITS[targetSystem];
-  const from = targetSystem === "arab" ? DIGITS.latn : DIGITS.arab;
-  const sourcePattern = targetSystem === "arab" ? /[0-9]/g : /[٠-٩]/g;
-  return value.replace(sourcePattern, (digit) => to[from.indexOf(digit)]);
 }
 
 function formatFallbackTime({ hour, minute, second }, preferences) {

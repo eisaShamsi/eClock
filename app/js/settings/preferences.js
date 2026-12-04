@@ -1,4 +1,4 @@
-export const CLOCK_SETTINGS_KEY = "eclock.preferences";
+export const PREFERENCES_KEY = "eclock.preferences";
 const SCHEMA_VERSION = 1;
 
 export const CLOCK_TIME_ZONES = Object.freeze([
@@ -14,16 +14,23 @@ const DEFAULTS = Object.freeze({
   showSeconds: false,
   timeZoneChoice: "device",
   numberingSystem: "arab",
+  calendarSystem: "gregory",
+  firstWeekday: 6,
 });
 
-function normalize(clock = {}) {
+function normalize(values) {
   return {
-    hourCycle: clock.hourCycle === "h12" ? "h12" : DEFAULTS.hourCycle,
-    showSeconds: clock.showSeconds === true,
-    timeZoneChoice: CLOCK_TIME_ZONES.includes(clock.timeZoneChoice)
-      ? clock.timeZoneChoice
+    hourCycle: values.hourCycle === "h12" ? "h12" : DEFAULTS.hourCycle,
+    showSeconds: values.showSeconds === true,
+    timeZoneChoice: CLOCK_TIME_ZONES.includes(values.timeZoneChoice)
+      ? values.timeZoneChoice
       : DEFAULTS.timeZoneChoice,
-    numberingSystem: clock.numberingSystem === "latn" ? "latn" : DEFAULTS.numberingSystem,
+    numberingSystem: values.numberingSystem === "latn" ? "latn" : DEFAULTS.numberingSystem,
+    calendarSystem: values.calendarSystem === "hijri" ? "hijri" : DEFAULTS.calendarSystem,
+    firstWeekday: Number.isInteger(values.firstWeekday)
+      && values.firstWeekday >= 0 && values.firstWeekday <= 6
+      ? values.firstWeekday
+      : DEFAULTS.firstWeekday,
   };
 }
 
@@ -32,7 +39,7 @@ function readRecord(storage) {
 
   let raw;
   try {
-    raw = storage.getItem(CLOCK_SETTINGS_KEY);
+    raw = storage.getItem(PREFERENCES_KEY);
   } catch {
     return null;
   }
@@ -46,7 +53,7 @@ function readRecord(storage) {
   return {};
 }
 
-export function createClockSettings(storage) {
+export function createPreferences(storage) {
   let pending = {};
   let preferences = { ...DEFAULTS };
   let available;
@@ -55,8 +62,13 @@ export function createClockSettings(storage) {
     const record = readRecord(storage);
     available = record !== null
       && (record.schemaVersion === undefined || record.schemaVersion === SCHEMA_VERSION);
-    const saved = available && record.schemaVersion === SCHEMA_VERSION ? record.clock : undefined;
-    preferences = normalize({ ...saved, ...pending });
+    const saved = available && record.schemaVersion === SCHEMA_VERSION ? record : undefined;
+    preferences = normalize({
+      ...saved?.clock,
+      calendarSystem: saved?.calendar?.calendarSystem,
+      firstWeekday: saved?.calendar?.firstWeekday,
+      ...pending,
+    });
     return record;
   }
 
@@ -76,10 +88,12 @@ export function createClockSettings(storage) {
       if (!available) return;
 
       try {
-        storage.setItem(CLOCK_SETTINGS_KEY, JSON.stringify({
+        const { calendarSystem, firstWeekday, ...clock } = preferences;
+        storage.setItem(PREFERENCES_KEY, JSON.stringify({
           ...record,
           schemaVersion: SCHEMA_VERSION,
-          clock: preferences,
+          clock: { ...record.clock, ...clock },
+          calendar: { ...record.calendar, calendarSystem, firstWeekday },
         }));
         pending = {};
       } catch {

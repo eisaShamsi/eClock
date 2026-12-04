@@ -47,9 +47,10 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 | CAL-008 | Manual Hijri date correction | Saved controls advance or retard the displayed Hijri date by one day and restore the calculated date. Gregorian dates and the selected time zone remain independent. |
 | CAL-009 | Additional secondary calendars | The user can pair either primary calendar with a secondary calendar available in the browser, including Hebrew, Persian, Chinese and Japanese where supported. Both dates refer to the same civil day. |
 | CAL-010 | Optional week numbers | A saved setting displays a week number beside each row. The week starts on the selected weekday, and week 1 contains January 4 of the Gregorian week-year. |
-| CAL-011 | Optional location-based prayer times | A setting enables a daily prayer schedule below the calendar. The app requests location with browser permission, calculates times locally from Hijri Calendar, and saves only the display preference. |
-| CAL-012 | Salatuk iOS comparison | Compare the schedules at matched locations, dates, time zones, and calculation settings. Use verified Salatuk calculation behavior when resolving a discrepancy. Acceptance requires reproducible data from the iOS app. |
+| CAL-011 | Optional location-based prayer times | A setting enables a daily prayer schedule below the calendar. The app requests location with browser permission, calculates times locally using the approved Hijri Calendar model, and saves only the display preference. |
 | UI-008 | Typeface selection | At most six independently saved typeface choices include Dubai and Calibri. Available device fonts are used with a bundled fallback when unavailable. |
+
+The project owner adopted Hijri Calendar as the reference for prayer times and superseded `CAL-012`, the earlier Salatuk iOS comparison requirement.
 
 ## Foundational localization policy
 

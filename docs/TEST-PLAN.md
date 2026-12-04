@@ -1,6 +1,6 @@
 # eClock Software Test Plan
 
-**Status** — Proposed for foundation review. The test cases describe future verification. The application, its test suite, and any iPadOS compatibility evidence are pending.
+**Status** — The clock and calendar milestones have automated coverage. This plan defines the remaining verification for V1.0, including acceptance on the target iPad. [Current evidence](REQUIREMENTS-TRACEABILITY.md#clock-and-calendar-milestone-coverage)
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 

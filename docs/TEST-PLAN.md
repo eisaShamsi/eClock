@@ -22,11 +22,11 @@ WebKit browser automation supplies regression evidence. The iPadOS compatibility
 
 ### T-CLK-001
 
-With injected local times of midnight, noon, and 23:59, toggle between 12- and 24-hour formats. Check hour and minute values, day-period labels in 12-hour mode, and their removal in 24-hour mode. The instant and selected zone are preserved. Use unit formatting assertions and a browser control check.
+With injected local times of midnight, noon, and 23:59, toggle between 12- and 24-hour formats. Check the four-digit 24-hour sequence without a colon, including midnight `0000` and its Arabic-Indic equivalent. Check the colon and day-period label in 12-hour mode. Verify that the instant and selected zone are preserved.
 
 ### T-CLK-002
 
-Toggle seconds on and off at an injected value of 59 seconds, then cross the minute boundary. Verify second visibility and correct hour/minute progression through both settings, with the same clock source. Use unit formatting and browser checks.
+Toggle seconds on and off at an injected value of 59 seconds, then cross the minute boundary. Verify second visibility and correct hour/minute progression with the same clock source. In 24-hour mode, verify that the seconds appear smaller than the four main digits and are separated by a space. In 12-hour mode, verify the colon before seconds.
 
 ### T-CLK-003
 
@@ -93,6 +93,10 @@ On the target iPad in landscape, operate clock settings, both calendars and thei
 ### T-UI-007
 
 Repeat the full target-device interaction check in portrait. Verify representative long labels and larger fonts, access to controls in all three layouts, and readable content when rotating back to portrait in Safari and the Home Screen app.
+
+### T-UI-008
+
+Verify that settings offer six typeface choices at most and include Dubai and Calibri. Select each choice and verify its independent persistence after reload, the device-font fallback where applicable, and loading of bundled fonts only from the app. Inspect bold day numerals in both calendars. Repeat with Arabic-Indic and Western numerals, the largest text size, and both orientations. Record the actual typeface loaded on target Safari where the browser exposes that information.
 
 ## System tests
 

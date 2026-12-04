@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="ar-AE" dir="rtl" data-theme="dark">
+<html lang="ar-AE" dir="rtl" data-theme="dark" data-font-family="system">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#131b19">
   <title>eClock</title>
   <link rel="stylesheet" href="./css/clock.css">
+  <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/calendar.css">
   <script type="module" src="./js/main.js"></script>
 </head>
@@ -104,6 +105,18 @@
                 <option value="130">١٣٠٪</option>
               </select>
             </label>
+            <label class="field">
+              نوع الخط
+              <select name="fontFamily">
+                <option value="system" selected>خط النظام</option>
+                <option value="dubai" lang="en" dir="ltr">Dubai</option>
+                <option value="calibri" lang="en" dir="ltr">Calibri</option>
+                <option value="arial" lang="en" dir="ltr">Arial</option>
+                <option value="noto-sans-arabic" lang="en" dir="ltr">Noto Sans Arabic</option>
+                <option value="noto-naskh-arabic" lang="en" dir="ltr">Noto Naskh Arabic</option>
+              </select>
+            </label>
+            <p id="font-family-note" class="font-family-note" hidden>يعتمد عرض الخط على إتاحته للمتصفح من خطوط الجهاز. وعند تعذّر استخدامه يظهر خط عربي بديل مضمّن.</p>
           </div>
         </fieldset>
         <p id="settings-status" class="status settings-status" role="status"></p>
@@ -113,7 +126,10 @@
   <main id="display" class="display" data-layout="balanced">
     <section id="clock-face" class="clock-face" aria-label="الساعة">
       <p id="clock-zone" class="clock-zone">توقيت الجهاز</p>
-      <time id="clock-time" class="clock-time"><bdi id="clock-value" dir="rtl">—</bdi></time>
+      <time id="clock-time" class="clock-time">
+        <bdi id="clock-value" dir="rtl">—</bdi>
+        <span id="clock-spoken" class="visually-hidden" hidden></span>
+      </time>
       <time id="clock-date" class="clock-date"></time>
       <p id="zone-status" class="status" role="status"></p>
       <noscript><p class="status">تحتاج الساعة إلى JavaScript لعرض وقت الجهاز.</p></noscript>

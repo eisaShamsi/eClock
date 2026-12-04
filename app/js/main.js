@@ -36,7 +36,7 @@ zoneSelect.replaceChildren(...CLOCK_TIME_ZONES.map((id) => (
 function synchronizeControls() {
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    layout, theme, fontScale,
+    layout, theme, fontScale, fontFamily,
   } = settings.preferences;
   hourCycleSelect.value = hourCycle;
   for (const option of hourCycleSelect.options) {
@@ -50,6 +50,7 @@ function synchronizeControls() {
   form.elements.namedItem("firstWeekday").value = String(firstWeekday);
   form.elements.namedItem("layout").value = layout;
   form.elements.namedItem("theme").value = theme;
+  form.elements.namedItem("fontFamily").value = fontFamily;
   fontScaleSelect.value = String(fontScale);
   const percent = numberingSystem === "arab" ? "٪" : "%";
   for (const option of fontScaleSelect.options) {
@@ -72,13 +73,13 @@ const controller = createClockController({
   readPreferences: () => ({ ...settings.preferences, locale: arabic.locale }),
   projectClock: createClockProjector(),
   render(snapshot) {
-    const { calendarSystem, firstWeekday, numberingSystem, timeZoneChoice } = settings.preferences;
+    const { calendarSystem, firstWeekday, numberingSystem, timeZoneChoice, hourCycle } = settings.preferences;
     calendar.setToday(snapshot.gregorianDate);
     calendar.setCalendar(calendarSystem);
     const hijriDate = calendarSystem === "hijri"
       ? formatHijriDate(snapshot.gregorianDate, numberingSystem, arabic)
       : null;
-    renderClock({ ...snapshot, dateText: hijriDate ?? snapshot.dateText }, timeZoneChoice);
+    renderClock({ ...snapshot, dateText: hijriDate ?? snapshot.dateText }, timeZoneChoice, hourCycle);
     renderCalendar(calendar.getView(firstWeekday), settings.preferences);
   },
 });

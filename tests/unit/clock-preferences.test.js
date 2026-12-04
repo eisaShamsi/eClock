@@ -34,6 +34,7 @@ test("numeral selection survives a new session independently of zone and time fo
     layout: "balanced",
     theme: "dark",
     fontScale: 100,
+    fontFamily: "system",
   });
   assert.equal(restored.unsaved, false);
 });
@@ -111,7 +112,7 @@ test("T-UI-002, T-UI-003 and T-UI-005 preserve every supported display setting o
     assert.equal(restored.unsaved, false);
     const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
     assert.equal(record.schemaVersion, 1);
-    assert.deepEqual(record.display, { layout, theme, fontScale });
+    assert.deepEqual(record.display, { layout, theme, fontScale, fontFamily: "system" });
   }
 });
 
@@ -133,6 +134,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
   assert.equal(settings.preferences.layout, "balanced");
   assert.equal(settings.preferences.theme, "dark");
   assert.equal(settings.preferences.fontScale, 100);
+  assert.equal(settings.preferences.fontFamily, "system");
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), legacy);
 
   settings.update("layout", "calendar-first");
@@ -145,10 +147,11 @@ test("display defaults extend legacy preferences while display edits preserve ex
     layout: "calendar-first",
     theme: "amber",
     fontScale: 115,
+    fontFamily: "system",
   });
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
     ...legacy,
-    display: { layout: "calendar-first", theme: "amber", fontScale: 115 },
+    display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system" },
   });
 });
 
@@ -189,4 +192,24 @@ test("two clients preserve each other's display and calendar edits", () => {
   assert.equal(first.preferences.theme, "light");
   assert.equal(first.preferences.fontScale, 130);
   assert.equal(first.preferences.firstWeekday, 1);
+});
+
+test("T-UI-008 saves six supported typefaces independently and rejects unknown choices", () => {
+  const storage = storedPreferences(null);
+  const settings = createPreferences(storage);
+  settings.update("calendarSystem", "hijri");
+  settings.update("numberingSystem", "latn");
+  settings.update("fontScale", 130);
+
+  for (const family of ["system", "dubai", "calibri", "arial", "noto-sans-arabic", "noto-naskh-arabic"]) {
+    settings.update("fontFamily", family);
+    const restored = createPreferences(storage).preferences;
+    assert.equal(restored.fontFamily, family);
+    assert.equal(restored.fontScale, 130);
+    assert.equal(restored.numberingSystem, "latn");
+    assert.equal(restored.calendarSystem, "hijri");
+  }
+
+  settings.update("fontFamily", "unsupported");
+  assert.equal(createPreferences(storage).preferences.fontFamily, "system");
 });

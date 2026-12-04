@@ -4,9 +4,10 @@ export function createDisplayView(document) {
   const clock = document.getElementById("clock-face");
   const calendar = document.getElementById("calendar");
   const themeColor = document.querySelector('meta[name="theme-color"]');
+  const fontNote = document.getElementById("font-family-note");
   let previousFontScale;
 
-  return function applyDisplayPreferences({ layout, theme, fontScale }) {
+  return function applyDisplayPreferences({ layout, theme, fontScale, fontFamily }) {
     if (root.dataset.theme !== theme) {
       root.dataset.theme = theme;
       const styles = document.defaultView.getComputedStyle(root);
@@ -16,6 +17,11 @@ export function createDisplayView(document) {
     if (previousFontScale !== fontScale) {
       root.style.setProperty("--font-scale", String(fontScale / 100));
       previousFontScale = fontScale;
+    }
+
+    if (root.dataset.fontFamily !== fontFamily) {
+      root.dataset.fontFamily = fontFamily;
+      fontNote.hidden = fontFamily !== "dubai" && fontFamily !== "calibri";
     }
 
     if (display.dataset.layout !== layout) {

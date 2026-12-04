@@ -1,7 +1,7 @@
-function segmentTime(parts) {
+function segmentTime(parts, compact) {
   const segments = [];
   for (const { type, value } of parts) {
-    if (type === "dayPeriod") {
+    if (type === "dayPeriod" || (compact && type === "second")) {
       segments.push({ type, value });
     } else {
       const previous = segments.at(-1);
@@ -22,21 +22,31 @@ function updateText(element, value) {
 export function createClockView(document, messages) {
   const time = document.getElementById("clock-time");
   const clockValue = document.getElementById("clock-value");
+  const spokenTime = document.getElementById("clock-spoken");
   const date = document.getElementById("clock-date");
   const zone = document.getElementById("clock-zone");
   const zoneStatus = document.getElementById("zone-status");
   let timeNodes = [];
 
-  return function renderClock(snapshot, timeZoneChoice) {
-    const segments = segmentTime(snapshot.timeParts);
+  return function renderClock(snapshot, timeZoneChoice, hourCycle) {
+    const compact = hourCycle === "h23";
+    if (time.dataset.hourCycle !== hourCycle) {
+      time.dataset.hourCycle = hourCycle;
+      clockValue.dir = compact ? "ltr" : messages.direction;
+      spokenTime.hidden = !compact;
+      if (compact) clockValue.setAttribute("aria-hidden", "true");
+      else clockValue.removeAttribute("aria-hidden");
+    }
+    const segments = segmentTime(snapshot.timeParts, compact);
     if (segments.length !== timeNodes.length
         || segments.some(({ type }, index) => type !== timeNodes[index].type)) {
       timeNodes = segments.map(({ type }) => {
-        const element = document.createElement(type === "digits" ? "bdi" : "span");
-        if (type === "digits") {
-          element.dir = "ltr";
-        } else {
+        const element = document.createElement(type === "dayPeriod" ? "span" : "bdi");
+        if (type === "dayPeriod") {
           element.className = "clock-day-period";
+        } else {
+          element.dir = "ltr";
+          if (type === "second") element.className = "clock-seconds";
         }
         return { type, element };
       });
@@ -44,6 +54,11 @@ export function createClockView(document, messages) {
     }
 
     segments.forEach(({ value }, index) => updateText(timeNodes[index].element, value));
+    if (compact) {
+      const label = snapshot.timeParts.filter(({ type }) => type !== "literal")
+        .map(({ type, value }) => `${messages.timeUnits[type]} ${value}`).join("، ");
+      updateText(spokenTime, label);
+    }
     time.dateTime = new Date(snapshot.instantMs).toISOString();
     const { year, month, day } = snapshot.gregorianDate;
     date.dateTime = [year, month, day].map((value, index) => (

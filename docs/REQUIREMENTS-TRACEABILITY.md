@@ -1,6 +1,6 @@
 # eClock Requirements Traceability
 
-**Status** — All 23 rows below preserve the approved [SRS](SRS.md) baseline. The coverage below tracks the clock, calendar, and interface milestones. Release acceptance on the target device is pending.
+**Status** — The 23 original requirements preserve the approved [SRS](SRS.md) baseline. The owner-approved typeface refinement is tracked in milestone coverage. Release acceptance on the target device is pending.
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 
@@ -16,6 +16,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 | `CAL-003`, `CAL-004`, `CAL-005`, `CAL-006` | Both calendars use the selected-zone date marker, support month and year navigation and return to Today, and rearrange the grid with the preferred first weekday. [Calendar state](../tests/unit/calendar-state.test.js) · [Gregorian dates](../tests/unit/gregorian.test.js) · [Hijri dates](../tests/unit/hijri.test.js) |
 | `UI-002`, `UI-006`, `UI-007` | Balanced, clock-first, and calendar-first layouts retain clock and calendar access and preserve reading order across viewport orientations. Target iPad acceptance is pending. [Layout procedure](TEST-PLAN.md#t-ui-002) · [Landscape](TEST-PLAN.md#t-ui-006) · [Portrait](TEST-PLAN.md#t-ui-007) |
 | `UI-003`, `UI-005` | Light, dark, and amber themes and text sizes of 90%, 100%, 115%, and 130% are independently selectable and saved. [Preference tests](../tests/unit/clock-preferences.test.js) · [Theme procedure](TEST-PLAN.md#t-ui-003) · [Text-size procedure](TEST-PLAN.md#t-ui-005) |
+| `UI-008` | Six independently saved typefaces, including device-provided Dubai and Calibri with a bundled fallback. [Owner-approved refinement](SRS.md#owner-approved-display-refinements) · [Typeface procedure](TEST-PLAN.md#t-ui-008) · [Preference tests](../tests/unit/clock-preferences.test.js) |
 | `UI-004`, `SYS-002` | The clock, date, and calendar use the selected numerals. Clock and calendar preferences survive reload. Full release acceptance includes all remaining views and preferences. [Formatting and civil time](../tests/unit/clock.test.js) · [Preference persistence](../tests/unit/clock-preferences.test.js) |
 
 ## Approved V1.0 requirements

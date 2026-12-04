@@ -14,68 +14,78 @@
   <header class="app-header">
     <h1 class="app-name"><bdi dir="ltr">eClock</bdi></h1>
     <details class="settings">
-      <summary class="settings-toggle">الإعدادات</summary>
+      <summary class="settings-toggle" data-label="settings">الإعدادات</summary>
       <form id="clock-settings" class="settings-panel">
+        <label class="field interface-language">
+          <span data-label="language">اللغة</span>
+          <select name="locale">
+            <option value="ar-AE" selected>العربية</option>
+          </select>
+        </label>
         <fieldset class="settings-group">
-          <legend>الساعة</legend>
+          <legend data-label="clock">الساعة</legend>
           <div class="clock-options">
             <label class="field">
-              صيغة الساعة
+              <span data-label="hourCycle">صيغة الساعة</span>
               <select name="hourCycle">
                 <option value="h23" selected>٢٤ ساعة</option>
                 <option value="h12">١٢ ساعة</option>
               </select>
             </label>
             <label class="field">
-              المنطقة الزمنية
+              <span data-label="timeZone">المنطقة الزمنية</span>
               <select name="timeZoneChoice">
                 <option value="device" selected>توقيت الجهاز</option>
               </select>
             </label>
             <label class="choice seconds-option">
               <input id="show-seconds" name="showSeconds" type="checkbox">
-              إظهار الثواني
+              <span data-label="showSeconds">إظهار الثواني</span>
             </label>
           </div>
         </fieldset>
         <fieldset class="settings-group">
-          <legend>نوع الأرقام</legend>
+          <legend data-label="numerals">نوع الأرقام</legend>
           <div class="numeral-options">
             <label class="choice numeral-option">
+              <input name="numberingSystem" type="radio" value="auto" checked>
+              <span data-label="numeralsDefault">حسب اللغة</span>
+            </label>
+            <label class="choice numeral-option">
               <input name="numberingSystem" type="radio" value="latn">
-              <span>عربية غربية</span>
+              <span data-label="numeralsWestern">عربية غربية</span>
               <bdi class="numeral-sample" dir="ltr">0123456789</bdi>
             </label>
             <label class="choice numeral-option">
-              <input name="numberingSystem" type="radio" value="arab" checked>
-              <span>عربية هندية</span>
+              <input name="numberingSystem" type="radio" value="arab">
+              <span data-label="numeralsArabic">عربية هندية</span>
               <bdi class="numeral-sample" dir="ltr">٠١٢٣٤٥٦٧٨٩</bdi>
             </label>
           </div>
         </fieldset>
         <fieldset class="settings-group">
-          <legend>التقويم</legend>
+          <legend data-label="calendar">التقويم</legend>
           <div class="calendar-options">
             <label class="field">
-              نوع التقويم
+              <span data-label="calendarSystem">نوع التقويم</span>
               <select name="calendarSystem">
-                <option value="gregory" selected>ميلادي</option>
-                <option value="hijri">هجري محسوب</option>
-                <option value="gregory-hijri">ميلادي رئيسي، هجري ثانوي</option>
-                <option value="hijri-gregory">هجري رئيسي، ميلادي ثانوي</option>
+                <option value="gregory" data-label="calendarGregorian" selected>ميلادي</option>
+                <option value="hijri" data-label="calendarHijri">هجري محسوب</option>
+                <option value="gregory-hijri" data-label="calendarGregorianHijri">ميلادي رئيسي، هجري ثانوي</option>
+                <option value="hijri-gregory" data-label="calendarHijriGregorian">هجري رئيسي، ميلادي ثانوي</option>
               </select>
             </label>
             <div class="calendar-adjustment" role="group" aria-labelledby="hijri-adjustment-label">
-              <span id="hijri-adjustment-label">تصحيح التاريخ الهجري</span>
+              <span id="hijri-adjustment-label" data-label="hijriAdjustment">تصحيح التاريخ الهجري</span>
               <div class="calendar-adjustment-controls">
-                <button id="hijri-adjustment-plus" type="button" aria-label="إضافة يوم إلى التاريخ الهجري">+</button>
+                <button id="hijri-adjustment-plus" type="button" data-aria-label="hijriAdjustmentPlus" aria-label="إضافة يوم إلى التاريخ الهجري">+</button>
                 <output id="hijri-adjustment-value" dir="ltr" aria-labelledby="hijri-adjustment-label" aria-live="polite">٠</output>
-                <button id="hijri-adjustment-minus" type="button" aria-label="إنقاص يوم من التاريخ الهجري">−</button>
-                <button id="hijri-adjustment-reset" type="button" disabled>إعادة الضبط</button>
+                <button id="hijri-adjustment-minus" type="button" data-aria-label="hijriAdjustmentMinus" aria-label="إنقاص يوم من التاريخ الهجري">−</button>
+                <button id="hijri-adjustment-reset" type="button" data-label="hijriAdjustmentReset" disabled>إعادة الضبط</button>
               </div>
             </div>
             <label class="field">
-              أول أيام الأسبوع
+              <span data-label="firstWeekday">أول أيام الأسبوع</span>
               <select name="firstWeekday">
                 <option value="0">الأحد</option>
                 <option value="1">الاثنين</option>
@@ -89,26 +99,26 @@
           </div>
         </fieldset>
         <fieldset class="settings-group">
-          <legend>العرض</legend>
+          <legend data-label="display">العرض</legend>
           <div class="display-options">
             <label class="field">
-              التخطيط
+              <span data-label="layout">التخطيط</span>
               <select name="layout">
-                <option value="balanced" selected>متوازن</option>
-                <option value="clock-first">الساعة أولًا</option>
-                <option value="calendar-first">التقويم أولًا</option>
+                <option value="balanced" data-label="layoutBalanced" selected>متوازن</option>
+                <option value="clock-first" data-label="layoutClockFirst">الساعة أولًا</option>
+                <option value="calendar-first" data-label="layoutCalendarFirst">التقويم أولًا</option>
               </select>
             </label>
             <label class="field">
-              السمة
+              <span data-label="theme">السمة</span>
               <select name="theme">
-                <option value="dark" selected>داكنة</option>
-                <option value="light">فاتحة</option>
-                <option value="amber">كهرمانية</option>
+                <option value="dark" data-label="themeDark" selected>داكنة</option>
+                <option value="light" data-label="themeLight">فاتحة</option>
+                <option value="amber" data-label="themeAmber">كهرمانية</option>
               </select>
             </label>
             <label class="field">
-              حجم الخط
+              <span data-label="fontScale">حجم الخط</span>
               <select name="fontScale">
                 <option value="90">٩٠٪</option>
                 <option value="100" selected>١٠٠٪</option>
@@ -117,9 +127,9 @@
               </select>
             </label>
             <label class="field">
-              نوع الخط
+              <span data-label="fontFamily">نوع الخط</span>
               <select name="fontFamily">
-                <option value="system" selected>خط النظام</option>
+                <option value="system" data-label="fontSystem" selected>خط النظام</option>
                 <option value="dubai" lang="en" dir="ltr">Dubai</option>
                 <option value="calibri" lang="en" dir="ltr">Calibri</option>
                 <option value="arial" lang="en" dir="ltr">Arial</option>
@@ -127,7 +137,7 @@
                 <option value="noto-naskh-arabic" lang="en" dir="ltr">Noto Naskh Arabic</option>
               </select>
             </label>
-            <p id="font-family-note" class="font-family-note" hidden>يعتمد عرض الخط على إتاحته للمتصفح من خطوط الجهاز. وعند تعذّر استخدامه يظهر خط عربي بديل مضمّن.</p>
+            <p id="font-family-note" class="font-family-note" data-label="fontFamilyNote" hidden>يعتمد عرض الخط على إتاحته للمتصفح من خطوط الجهاز. وعند تعذّر استخدامه يختار المتصفح خطًا بديلًا.</p>
           </div>
         </fieldset>
         <p id="settings-status" class="status settings-status" role="status"></p>
@@ -135,7 +145,7 @@
     </details>
   </header>
   <main id="display" class="display" data-layout="balanced">
-    <section id="clock-face" class="clock-face" aria-label="الساعة">
+    <section id="clock-face" class="clock-face" data-aria-label="clock" aria-label="الساعة">
       <p id="clock-zone" class="clock-zone">توقيت الجهاز</p>
       <time id="clock-time" class="clock-time">
         <bdi id="clock-value" dir="rtl">—</bdi>
@@ -149,15 +159,15 @@
     <section id="calendar" class="calendar" aria-labelledby="calendar-heading">
       <header class="calendar-header">
         <div class="calendar-title">
-          <h2 id="calendar-heading" aria-live="polite" aria-atomic="true">التقويم الميلادي</h2>
+          <h2 id="calendar-heading" data-label="calendarHeading" aria-live="polite" aria-atomic="true">التقويم الميلادي</h2>
           <p id="calendar-secondary-heading" class="calendar-secondary-heading" hidden></p>
         </div>
-        <div class="calendar-nav" role="group" aria-label="التنقل في التقويم">
-          <button type="button" data-calendar-step="-12">سنة سابقة</button>
-          <button type="button" data-calendar-step="-1">شهر سابق</button>
-          <button id="calendar-today" type="button">اليوم</button>
-          <button type="button" data-calendar-step="1">شهر تالٍ</button>
-          <button type="button" data-calendar-step="12">سنة تالية</button>
+        <div class="calendar-nav" role="group" data-aria-label="calendarNavigation" aria-label="التنقل في التقويم">
+          <button type="button" data-calendar-step="-12" data-label="previousYear">سنة سابقة</button>
+          <button type="button" data-calendar-step="-1" data-label="previousMonth">شهر سابق</button>
+          <button id="calendar-today" type="button" data-label="today">اليوم</button>
+          <button type="button" data-calendar-step="1" data-label="nextMonth">شهر تالٍ</button>
+          <button type="button" data-calendar-step="12" data-label="nextYear">سنة تالية</button>
         </div>
       </header>
       <table class="calendar-grid" aria-labelledby="calendar-heading">
@@ -165,7 +175,7 @@
         <tbody id="calendar-days"></tbody>
       </table>
       <p id="calendar-note" class="calendar-note" hidden>
-        هجري محسوب بطريقة التوفيقات الإلهامية. قد يختلف التاريخ عن إعلان الرؤية.
+        <span data-label="hijriNote">هجري محسوب بطريقة التوفيقات الإلهامية. قد يختلف التاريخ عن إعلان الرؤية.</span>
         <span id="calendar-adjustment-note" class="calendar-adjustment-note" hidden></span>
       </p>
     </section>

@@ -27,13 +27,15 @@ export function createClockView(document, messages) {
   const secondaryDate = document.getElementById("clock-secondary-date");
   const zone = document.getElementById("clock-zone");
   const zoneStatus = document.getElementById("zone-status");
+  const unitList = new Intl.ListFormat(messages.locale, { type: "unit" });
   let timeNodes = [];
 
   return function renderClock(snapshot, timeZoneChoice, hourCycle) {
     const compact = hourCycle === "h23";
+    const timeDirection = compact ? "ltr" : messages.direction;
+    if (clockValue.dir !== timeDirection) clockValue.dir = timeDirection;
     if (time.dataset.hourCycle !== hourCycle) {
       time.dataset.hourCycle = hourCycle;
-      clockValue.dir = compact ? "ltr" : messages.direction;
       spokenTime.hidden = !compact;
       if (compact) clockValue.setAttribute("aria-hidden", "true");
       else clockValue.removeAttribute("aria-hidden");
@@ -56,9 +58,12 @@ export function createClockView(document, messages) {
 
     segments.forEach(({ value }, index) => updateText(timeNodes[index].element, value));
     if (compact) {
-      const label = snapshot.timeParts.filter(({ type }) => type !== "literal")
-        .map(({ type, value }) => `${messages.timeUnits[type]} ${value}`).join("، ");
-      updateText(spokenTime, label);
+      const units = snapshot.timeParts.filter(({ type }) => type !== "literal")
+        .map(({ type, value }) => {
+          const unit = messages.timeUnits[type];
+          return unit.includes("{value}") ? unit.replace("{value}", value) : `${unit} ${value}`;
+        });
+      updateText(spokenTime, unitList.format(units));
     }
     time.dateTime = new Date(snapshot.instantMs).toISOString();
     const { year, month, day } = snapshot.gregorianDate;

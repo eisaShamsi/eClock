@@ -34,6 +34,8 @@ Keep the clock instant and device zone constant while selecting different IANA z
 
 Verify that device time and UTC precede the geographical groups, that new selections resolve in the browser, and that a saved IANA zone unavailable on an older browser remains recorded while the app shows device time and a fallback message.
 
+Select Abu Dhabi and Dubai at the same instant. Verify their distinct localized labels and saved values, and assert identical local time and civil date across midnight because both resolve to `Asia/Dubai`.
+
 ### T-CLK-004
 
 Change the injected system clock forward and backward while the app is running. Check that display updates track the current system time instead of an accumulated tick count. On the iPad, disable network access, revisit the app after sleep or foreground return, and verify immediate resynchronization according to the displayed precision. Confirm the runtime has no time-server dependency.
@@ -80,7 +82,7 @@ At 2026-02-18 in the selected time zone, verify that the tabular Hijri date is 1
 
 ### T-UI-001
 
-Start with fresh settings and verify that the display language is Arabic, `lang` carries the resolved BCP 47 tag, and the default direction is RTL. Verify that the shipped locale registry lists only approved packs and that each has all message keys. Inspect translation, Arabic shaping or applicable typography, mixed-direction text isolation, and logical reading order for every shipped pack. Simulate an invalid saved locale and confirm that the bundled Arabic pack supplies complete messages while preserving other valid independent preferences. Exercise representative RTL and LTR directions even if a test-only pack is needed during development. Use test-only Persian, Urdu, Hebrew, Latin, Cyrillic, CJK, and other-script samples as applicable to verify infrastructure without listing those samples as supported translations. Run [T-FND-001](#t-fnd-001) for preference independence.
+Start with fresh settings and verify `ar-AE` and RTL. Switch through `en-US`, `fr-FR`, `es-ES`, `ru-RU`, and `zh-CN`, checking the resolved `lang`, the expected LTR direction, and preservation of the browsed calendar month. Verify that each pack has the Arabic pack's message keys. Review texts for native usage, Arabic shaping, Latin accents, Cyrillic and Chinese glyph coverage, mixed-direction isolation, and logical reading order. Check selected-zone date and weekday names, 12-hour day periods, and localized labels in both calendar views. Verify the compact RTL time layout and inspect long labels in both orientations at the largest font scale, with VoiceOver and the target Safari controls. Simulate an invalid saved locale and confirm that Arabic returns while valid independent preferences persist. [Language policy](LANGUAGE-POLICY.md) · [Preference independence](#t-fnd-001)
 
 ### T-UI-002
 
@@ -92,7 +94,7 @@ Select light, dark, and amber. Check each palette in the app views, including se
 
 ### T-UI-004
 
-Switch independently between Arabic-Indic (`arab`) and Western (`latn`) numerals under Arabic and a representative LTR locale or test fixture. Verify the time, dates, grid, and other user-facing locale-formatted numbers use the selected digits. Check both calendars and preserve the selected language, direction, and time zone.
+Verify that automatic numerals select `arab` in Arabic and `latn` for the other five packs. Choose Arabic-Indic (`arab`) or Western (`latn`) digits explicitly, switch languages in both directions, and reload. The override must persist. Verify time, dates, the calendar grid, adjustment values, and size labels in both calendar systems. Keep the selected calendar and time zone, and restore automatic numbering to check that it resumes following the language.
 
 ### T-UI-005
 
@@ -146,7 +148,7 @@ The following cases verify constraints already present in the SRS or foundationa
 
 ### T-FND-001
 
-Change language, direction, numeral system, calendar, time zone, and first weekday one at a time from a baseline with distinct choices. Assert that each intentional change affects only its own setting and that bundled resources still work offline. Where the design provides a locale-derived automatic direction, exercise automatic behavior and separately verify that explicit direction selections persist across language changes. Keep the SRS direction provision visible if its interaction design is under owner review.
+Set explicit numeral, calendar, time zone, first weekday, and 12-hour choices, then switch between Arabic and an LTR language. Assert that the UI language and its automatic direction update and that the independently selected values persist. Change the numeral policy back to automatic and verify that only the effective digits now follow the language. The separate SRS direction-control check remains pending. After caching has been implemented and verified, repeat with the network disconnected.
 
 ### T-FND-002
 

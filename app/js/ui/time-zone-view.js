@@ -1,3 +1,5 @@
+import { timeZoneForChoice } from "../clock/time-zones.js";
+
 function isolateIdentifier(id) {
   return `\u2066${id}\u2069`;
 }
@@ -18,13 +20,14 @@ export function createTimeZoneSelect(select, ids, messages) {
       option.lang = "en";
     }
 
-    const slash = id.indexOf("/");
+    const zone = timeZoneForChoice(id);
+    const slash = zone.indexOf("/");
     if (slash === -1) {
       options.append(option);
       continue;
     }
 
-    const region = id.slice(0, slash);
+    const region = zone.slice(0, slash);
     let group = groups.get(region);
     if (!group) {
       group = document.createElement("optgroup");
@@ -47,7 +50,8 @@ export function createTimeZoneSelect(select, ids, messages) {
       unavailableOption?.remove();
       unavailableOption = document.createElement("option");
       unavailableOption.value = id;
-      unavailableOption.textContent = `${messages.unavailableTimeZone} (${isolateIdentifier(id)})`;
+      const label = messages.zones[id] ?? isolateIdentifier(id);
+      unavailableOption.textContent = `${messages.unavailableTimeZone} (${label})`;
       unavailableOption.disabled = true;
       select.insertBefore(unavailableOption, firstGroup);
     }

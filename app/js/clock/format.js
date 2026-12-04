@@ -1,7 +1,9 @@
 import { arabic } from "../../locales/ar.js";
 import { convertDigits } from "../i18n/numerals.js";
+import { timeZoneForChoice } from "./time-zones.js";
 
 const MAX_FORMATTER_CONFIGURATIONS = 8;
+const TIME_FIELDS = new Set(["hour", "minute", "second"]);
 
 function readDeviceZone() {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -30,13 +32,19 @@ function createFormatters(timeZone, { locale, numberingSystem, hourCycle, showSe
   }
 
   const displayOptions = { ...zoneOptions, numberingSystem };
-  const time = hourCycle === "h12" ? new Intl.DateTimeFormat(locale, {
+  const clockOptions = {
     ...displayOptions,
-    hourCycle,
     hour: "numeric",
     minute: "2-digit",
     second: showSeconds ? "2-digit" : undefined,
-  }) : null;
+  };
+  let time = hourCycle === "h12"
+    ? new Intl.DateTimeFormat(locale, { ...clockOptions, hourCycle })
+    : null;
+  if (time && time.resolvedOptions().hourCycle !== "h12") {
+    // Older Intl data can provide a localized period even when it chooses h11.
+    time = new Intl.DateTimeFormat(locale, { ...clockOptions, hour12: true });
+  }
   const date = new Intl.DateTimeFormat(locale, {
     ...displayOptions,
     weekday: "long",
@@ -54,8 +62,8 @@ function createFormatters(timeZone, { locale, numberingSystem, hourCycle, showSe
   };
 }
 
-function formatNumericTime({ hour, minute, second }, preferences) {
-  const { hourCycle, showSeconds, numberingSystem, locale } = preferences;
+function formatNumericTime({ hour, minute, second }, preferences, localizedParts) {
+  const { hourCycle, showSeconds, numberingSystem, locale, dayPeriods } = preferences;
   const isTwelveHour = hourCycle === "h12";
   const displayHour = isTwelveHour ? hour % 12 || 12 : hour;
   const formatNumber = (number, width = 2) =>
@@ -72,14 +80,34 @@ function formatNumericTime({ hour, minute, second }, preferences) {
   }
 
   if (isTwelveHour) {
-    const periods = locale.split("-")[0] === "ar" ? arabic.dayPeriods : { am: "AM", pm: "PM" };
-    parts.push(
-      { type: "literal", value: " " },
-      { type: "dayPeriod", value: hour < 12 ? periods.am : periods.pm },
-    );
+    const periods = dayPeriods ?? (locale.split("-")[0] === "ar" ? arabic.dayPeriods
+      : { am: "AM", pm: "PM" });
+    const periodIndex = localizedParts.findIndex(({ type }) => type === "dayPeriod");
+    const period = localizedParts[periodIndex]
+      ?? { type: "dayPeriod", value: hour < 12 ? periods.am : periods.pm };
+    const hourIndex = localizedParts.findIndex(({ type }) => type === "hour");
+    if (periodIndex >= 0 && periodIndex < hourIndex) {
+      const separator = localizedParts[periodIndex + 1];
+      if (separator?.type === "literal") parts.unshift(separator);
+      parts.unshift(period);
+    } else {
+      const separator = localizedParts[periodIndex - 1];
+      parts.push(separator?.type === "literal" ? separator : { type: "literal", value: " " }, period);
+    }
   }
 
   return parts;
+}
+
+function useTimeColons(parts) {
+  return parts.map((part, index) => {
+    if (part.type === "literal"
+        && TIME_FIELDS.has(parts[index - 1]?.type)
+        && TIME_FIELDS.has(parts[index + 1]?.type)) {
+      return { type: "literal", value: ":" };
+    }
+    return part;
+  });
 }
 
 // Use the native local fields when the device's IANA identifier is unavailable.
@@ -109,7 +137,7 @@ export function createClockProjector({ resolveDeviceZone = readDeviceZone } = {}
   return function projectClock(instantMs, preferences) {
     const { timeZoneChoice, hourCycle, numberingSystem } = preferences;
     const useDeviceZone = timeZoneChoice === "device";
-    let effectiveTimeZone = useDeviceZone ? resolveDeviceZone() : timeZoneChoice;
+    let effectiveTimeZone = useDeviceZone ? resolveDeviceZone() : timeZoneForChoice(timeZoneChoice);
     let formatters = effectiveTimeZone ? getFormatters(effectiveTimeZone, preferences) : null;
     const timeZoneFallback = !useDeviceZone && !formatters;
 
@@ -135,15 +163,16 @@ export function createClockProjector({ resolveDeviceZone = readDeviceZone } = {}
     };
     const localSecond = Number(numeric.second);
 
+    const localizedParts = time?.formatToParts(displayInstant) ?? [];
     let timeParts;
     if (timeOptions?.hourCycle !== hourCycle) {
       timeParts = formatNumericTime({
         hour: Number(numeric.hour) % 24,
         minute: Number(numeric.minute),
         second: localSecond,
-      }, preferences);
+      }, preferences, localizedParts);
     } else {
-      timeParts = time.formatToParts(displayInstant);
+      timeParts = useTimeColons(localizedParts);
       if (timeOptions.numberingSystem !== numberingSystem) {
         timeParts = timeParts.map(({ type, value }) => ({ type, value: convertDigits(value, numberingSystem) }));
       }

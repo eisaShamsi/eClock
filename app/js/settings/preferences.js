@@ -1,5 +1,6 @@
 import { CALENDAR_MODES, isHijriAdjustment } from "../calendar/modes.js";
 import { CLOCK_TIME_ZONES } from "../clock/time-zones.js";
+import { getLocale } from "../i18n/locales.js";
 
 export const PREFERENCES_KEY = "eclock.preferences";
 const SCHEMA_VERSION = 1;
@@ -12,10 +13,11 @@ const FONT_SCALES = [90, 100, 115, 130];
 const FONT_FAMILIES = ["system", "dubai", "calibri", "arial", "noto-sans-arabic", "noto-naskh-arabic"];
 
 const DEFAULTS = Object.freeze({
+  locale: getLocale().locale,
   hourCycle: "h23",
   showSeconds: false,
   timeZoneChoice: "device",
-  numberingSystem: "arab",
+  numberingSystem: "auto",
   calendarSystem: "gregory",
   hijriAdjustment: 0,
   firstWeekday: 6,
@@ -27,12 +29,14 @@ const DEFAULTS = Object.freeze({
 
 function normalize(values) {
   return {
+    locale: getLocale(values.locale).locale,
     hourCycle: values.hourCycle === "h12" ? "h12" : DEFAULTS.hourCycle,
     showSeconds: values.showSeconds === true,
     timeZoneChoice: CLOCK_TIME_ZONES.includes(values.timeZoneChoice)
       ? values.timeZoneChoice
       : DEFAULTS.timeZoneChoice,
-    numberingSystem: values.numberingSystem === "latn" ? "latn" : DEFAULTS.numberingSystem,
+    numberingSystem: ["arab", "latn"].includes(values.numberingSystem)
+      ? values.numberingSystem : DEFAULTS.numberingSystem,
     calendarSystem: Object.hasOwn(CALENDAR_MODES, values.calendarSystem)
       ? values.calendarSystem
       : DEFAULTS.calendarSystem,
@@ -81,6 +85,7 @@ export function createPreferences(storage) {
     const saved = available && record.schemaVersion === SCHEMA_VERSION ? record : undefined;
     preferences = normalize({
       ...saved?.clock,
+      locale: saved?.locale,
       calendarSystem: saved?.calendar?.calendarSystem,
       hijriAdjustment: saved?.calendar?.hijriAdjustment,
       firstWeekday: saved?.calendar?.firstWeekday,
@@ -110,11 +115,13 @@ export function createPreferences(storage) {
 
       try {
         const {
-          calendarSystem, hijriAdjustment, firstWeekday, layout, theme, fontScale, fontFamily, ...clock
+          locale, calendarSystem, hijriAdjustment, firstWeekday,
+          layout, theme, fontScale, fontFamily, ...clock
         } = preferences;
         storage.setItem(PREFERENCES_KEY, JSON.stringify({
           ...record,
           schemaVersion: SCHEMA_VERSION,
+          locale: Object.hasOwn(pending, "locale") ? locale : record.locale,
           clock: { ...record.clock, ...clock },
           calendar: { ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday },
           display: { ...record.display, layout, theme, fontScale, fontFamily },

@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { getLocale, LOCALES } from "../../app/js/i18n/locales.js";
+
+test("each bundled locale supplies the interface labels and calendar names", () => {
+  const markup = readFileSync(new URL("../../app/index.html", import.meta.url), "utf8");
+  const labelKeys = new Set(Array.from(markup.matchAll(/data-(?:aria-)?label="(\w+)"/g), ([, key]) => key));
+  const arabic = getLocale();
+
+  assert.equal(LOCALES.length, 6);
+  assert.equal(new Set(LOCALES.map(({ locale }) => locale)).size, LOCALES.length);
+  for (const pack of LOCALES) {
+    assert.equal(Intl.getCanonicalLocales(pack.locale)[0], pack.locale);
+    for (const key of Object.keys(arabic)) assert.ok(Object.hasOwn(pack, key), `${pack.locale}: ${key}`);
+    for (const key of labelKeys) {
+      assert.ok(pack.ui[key]?.trim(), `${pack.locale}: ${key}`);
+    }
+    for (const key of ["months", "hijriMonths", "weekdays", "weekdayShort"]) {
+      assert.equal(pack[key].length, arabic[key].length, `${pack.locale}: ${key}`);
+      assert.ok(pack[key].every((name) => name.trim()), `${pack.locale}: ${key}`);
+    }
+    assert.ok(pack.zones["abu-dhabi"], pack.locale);
+  }
+});

@@ -5,6 +5,7 @@ function updateText(element, text) {
 export function createPrayerView(document, { searchCities, cityLabel, onSelectCity }) {
   const section = document.getElementById("prayer-times");
   const option = document.getElementById("show-prayer-times");
+  const controls = document.getElementById("prayer-settings-controls");
   const schedule = document.getElementById("prayer-schedule");
   const statusMessage = document.getElementById("prayer-status");
   const refresh = document.getElementById("prayer-refresh-location");
@@ -14,6 +15,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const cityResults = document.getElementById("prayer-city-results");
   const citySearchStatus = document.getElementById("prayer-city-search-status");
   const labels = [
+    [document.getElementById("prayer-settings-heading"), "title"],
     [document.getElementById("prayer-settings-label"), "settingsLabel"],
     [document.getElementById("prayer-heading"), "title"],
     [document.getElementById("prayer-location-note"), "locationNote"],
@@ -67,7 +69,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     showIdleChoices = false;
     synchronizeCities();
     onSelectCity(city);
-    (cityNameOutput.hidden ? refresh : cityNameOutput).focus({ preventScroll: true });
+    option.focus({ preventScroll: true });
   });
 
   // Keep a saved city's schedule visible while a replacement location is being requested.
@@ -81,13 +83,14 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     }
 
     option.checked = enabled;
+    controls.hidden = !enabled;
     section.hidden = !enabled;
     cityNameOutput.hidden = !cityName;
     updateText(cityNameOutput, cityName);
     refresh.disabled = status === "locating";
     schedule.hidden = !times;
-    const statusText = enabled && status !== "idle" && status !== "ready" ? messages[status] : "";
-    updateText(statusMessage, statusText);
+    const statusText = status === "ready" ? cityName : messages[status] ?? "";
+    updateText(statusMessage, enabled ? statusText : "");
 
     if (!schedule.hidden) {
       for (const { name, value } of entries) {

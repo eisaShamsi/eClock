@@ -79,7 +79,7 @@ The manual correction control follows the founder's Hijri Calendar's minus, disp
 
 ### Prayer times
 
-The optional daily schedule sits below the month grid and defaults to off. Enabling it exposes a city search and an explicit location button. Store the visibility setting and the selected public city identifier. A city selection cancels any pending browser fix and restores the manual schedule on reload. When there is no selected city, a reload may request a fresh fix if browser permission is already granted. Device coordinates stay in session memory. The app sends no coordinates or network requests to a prayer or geocoding service.
+The optional daily schedule sits below the month grid and defaults to off. A dedicated Prayer times group in Settings contains the visibility switch, city search, and explicit location button. Store the visibility setting and the selected public city identifier. A city selection cancels any pending browser fix and restores the manual schedule on reload. When there is no selected city, a reload may request a fresh fix if browser permission is already granted. Device coordinates stay in session memory. The app sends no coordinates or network requests to a prayer or geocoding service.
 
 The local GeoNames subset includes 7,512 cities, with eight UAE favorites and a searchable international catalog. Each preset supplies coordinates, an IANA zone, and available elevation. Display the manual city name above the schedule. For a device fix, display the approximate name of the nearest catalog city within 60 km when available. [GeoNames export and license](https://www.geonames.org/export/) · [Bundled catalog provenance](../app/js/prayer/geonames-cities.js)
 

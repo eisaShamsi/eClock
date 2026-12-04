@@ -212,6 +212,7 @@ function updatePreference(name, value) {
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("change", ({ target }) => {
+  if (!target.name) return;
   if (target === primaryCalendarSelect || target === secondaryCalendarSelect) {
     updatePreference("calendarSystem", calendarSettings.getSelection());
     return;

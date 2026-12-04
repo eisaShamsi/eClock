@@ -32,6 +32,8 @@ Toggle seconds on and off at an injected value of 59 seconds, then cross the min
 
 Keep the clock instant and device zone constant while selecting different IANA zones. Check date and time in a DST-observing zone, a fixed-offset example such as `Asia/Dubai`, and a zone with a fractional offset such as `Asia/Kathmandu` where selectable. For `America/New_York`, assert the spring jump from 01:59 to 03:00 on March 8, 2026, at 07:00 UTC and the fall repetition from 01:59 to 01:00 on November 1, 2026, at 06:00 UTC. Check the date when the selected zone and device zone fall on different civil days. Use fixed UTC fixtures keyed to published zone data and repeat representative results on the target WebKit.
 
+Verify that device time and UTC precede the geographical groups, that new selections resolve in the browser, and that a saved IANA zone unavailable on an older browser remains recorded while the app shows device time and a fallback message.
+
 ### T-CLK-004
 
 Change the injected system clock forward and backward while the app is running. Check that display updates track the current system time instead of an accumulated tick count. On the iPad, disable network access, revisit the app after sleep or foreground return, and verify immediate resynchronization according to the displayed precision. Confirm the runtime has no time-server dependency.
@@ -63,6 +65,8 @@ Browse to a different month and year, then activate Today once. Verify that the 
 ### T-CAL-006
 
 Select each supported first weekday and verify that both weekday headers and matching day cells shift together. Exercise a month whose first day lies away from the first column, both supported calendars, and representative RTL and LTR directions. Confirm that changing the first weekday preserves the selected calendar and zone.
+
+Confirm that the last two headings and their populated cells are shaded for each start day. Saturday starts end on Thursday and Friday, and Sunday starts end on Friday and Saturday. Verify that Today remains distinct in a shaded column.
 
 ### T-CAL-007
 

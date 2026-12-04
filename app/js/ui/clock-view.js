@@ -73,10 +73,16 @@ export function createClockView(document, messages) {
     secondaryDate.hidden = !snapshot.secondaryDateText;
     updateText(secondaryDate, snapshot.secondaryDateText ?? "");
     const deviceZone = timeZoneChoice === "device" || snapshot.timeZoneFallback;
-    const zoneLabel = deviceZone
-      ? messages.deviceZone
-      : (messages.zones[timeZoneChoice] ?? snapshot.effectiveTimeZone);
-    updateText(zone, zoneLabel);
+    const zoneLabel = deviceZone ? messages.deviceZone : messages.zones[timeZoneChoice];
+    if (zoneLabel) {
+      updateText(zone, zoneLabel);
+    } else if (zone.firstElementChild?.textContent !== timeZoneChoice) {
+      const identifier = document.createElement("bdi");
+      identifier.dir = "ltr";
+      identifier.lang = "en";
+      identifier.textContent = timeZoneChoice;
+      zone.replaceChildren(identifier);
+    }
     updateText(zoneStatus, snapshot.timeZoneFallback ? messages.zoneFallback : "");
   };
 }

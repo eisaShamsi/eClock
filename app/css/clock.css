@@ -8,6 +8,7 @@
   --color-on-accent: #14221a;
   --color-secondary-calendar: #85cce2;
   --color-secondary-calendar-on-accent: #144951;
+  --color-calendar-weekend: #35463f;
   --color-border: #6a7c70;
   --font-scale: 1;
   --page-padding: clamp(1rem, 4vw, 3.5rem);
@@ -28,6 +29,7 @@
   --color-on-accent: #f3f3e9;
   --color-secondary-calendar: #12656f;
   --color-secondary-calendar-on-accent: #a9ecee;
+  --color-calendar-weekend: #c9dcd1;
   --color-border: #65796e;
 }
 
@@ -40,6 +42,7 @@
   --color-on-accent: #2c1c0a;
   --color-secondary-calendar: #d6aaee;
   --color-secondary-calendar-on-accent: #5b2b72;
+  --color-calendar-weekend: #4b341f;
   --color-border: #a98358;
 }
 

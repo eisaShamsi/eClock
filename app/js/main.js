@@ -3,15 +3,16 @@ import { CALENDAR_MODES } from "./calendar/modes.js";
 import { createCalendarState } from "./calendar/state.js";
 import { createClockController } from "./clock/controller.js";
 import { createClockProjector } from "./clock/format.js";
+import { getSelectableTimeZones } from "./clock/time-zones.js";
 import { convertDigits } from "./i18n/numerals.js";
 import {
-  CLOCK_TIME_ZONES,
   PREFERENCES_KEY,
   createPreferences,
 } from "./settings/preferences.js";
 import { createCalendarView, formatHijriDate } from "./ui/calendar-view.js";
 import { createClockView } from "./ui/clock-view.js";
 import { createDisplayView } from "./ui/display-view.js";
+import { createTimeZoneSelect } from "./ui/time-zone-view.js";
 
 function browserStorage() {
   try {
@@ -27,16 +28,15 @@ document.documentElement.dir = arabic.direction;
 const form = document.getElementById("clock-settings");
 const settingsStatus = document.getElementById("settings-status");
 const hourCycleSelect = form.elements.namedItem("hourCycle");
-const zoneSelect = form.elements.namedItem("timeZoneChoice");
+const selectTimeZone = createTimeZoneSelect(
+  form.elements.namedItem("timeZoneChoice"), getSelectableTimeZones(), arabic,
+);
 const fontScaleSelect = form.elements.namedItem("fontScale");
 const adjustmentValue = document.getElementById("hijri-adjustment-value");
 const adjustmentMinus = document.getElementById("hijri-adjustment-minus");
 const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
 const adjustmentReset = document.getElementById("hijri-adjustment-reset");
 const applyDisplayPreferences = createDisplayView(document);
-zoneSelect.replaceChildren(...CLOCK_TIME_ZONES.map((id) => (
-  new Option(id === "device" ? arabic.deviceZone : arabic.zones[id], id)
-)));
 
 function synchronizeControls() {
   const {
@@ -50,7 +50,7 @@ function synchronizeControls() {
   }
   form.elements.namedItem("numberingSystem").value = numberingSystem;
   form.elements.namedItem("showSeconds").checked = showSeconds;
-  zoneSelect.value = timeZoneChoice;
+  selectTimeZone(timeZoneChoice);
   form.elements.namedItem("calendarSystem").value = calendarSystem;
   form.elements.namedItem("firstWeekday").value = String(firstWeekday);
   const adjustmentText = convertDigits(

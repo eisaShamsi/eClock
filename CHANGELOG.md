@@ -15,6 +15,7 @@
 
 ### Changed
 
+- The time-zone picker groups the bundled IANA geographic catalog by region. The calendar shades the last two weekdays according to the selected start day.
 - The 24-hour clock shows four compact digits and smaller optional seconds. Day numbers in both calendar grids are bold.
 - Expanded the README with project status, documentation links, and founding identity.
 - Documented milestone outcomes and verification gates in the roadmap.

@@ -1,15 +1,10 @@
 import { CALENDAR_MODES, isHijriAdjustment } from "../calendar/modes.js";
+import { CLOCK_TIME_ZONES } from "../clock/time-zones.js";
 
 export const PREFERENCES_KEY = "eclock.preferences";
 const SCHEMA_VERSION = 1;
 
-export const CLOCK_TIME_ZONES = Object.freeze([
-  "device",
-  "Asia/Dubai",
-  "UTC",
-  "America/New_York",
-  "Asia/Kathmandu",
-]);
+export { CLOCK_TIME_ZONES };
 
 const LAYOUTS = ["balanced", "clock-first", "calendar-first"];
 const THEMES = ["dark", "light", "amber"];

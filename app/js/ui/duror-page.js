@@ -30,6 +30,7 @@ export function createDurorPage(document, geolocation, refresh) {
   const today = find("duror-today");
   const next = find("duror-next");
   const readingSection = find("duror-reading");
+  const readout = find("duror-details");
   const unavailable = find("duror-unavailable");
   const displayedDate = find("duror-date");
   const cycleDay = find("duror-cycle-day");
@@ -56,6 +57,8 @@ export function createDurorPage(document, geolocation, refresh) {
   let regionalStart;
   let sourceMessage = "referenceLocation";
   let requestMessage;
+
+  if (document.documentElement.dataset.platform === "ipad") readout.tabIndex = 0;
 
   function renderLocation() {
     const pending = requestMessage === "locationPending";
@@ -149,6 +152,7 @@ export function createDurorPage(document, geolocation, refresh) {
         messages = nextMessages;
         for (const [element, label] of labels) element.textContent = messages[label];
         navigation.setAttribute("aria-label", messages.date);
+        readout.setAttribute("aria-label", messages.overview);
         renderLocation();
       }
     },

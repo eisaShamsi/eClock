@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./css/calendar.css">
   <link rel="stylesheet" href="./css/prayer.css">
   <link rel="stylesheet" href="./css/duror.css">
+  <link rel="stylesheet" href="./css/native.css">
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -153,6 +154,13 @@
               </select>
             </label>
             <p id="font-family-note" class="font-family-note" data-label="fontFamilyNote" hidden>يعتمد عرض الخط على إتاحته للمتصفح من خطوط الجهاز. وعند تعذّر استخدامه يختار المتصفح خطًا بديلًا.</p>
+            <div id="auto-dim-settings" class="auto-dim-settings" hidden>
+              <label class="choice">
+                <input id="auto-dim" name="autoDim" type="checkbox" aria-describedby="app-auto-dim-note">
+                <span id="app-auto-dim">التعتيم التلقائي</span>
+              </label>
+              <p id="app-auto-dim-note">يتبع إضاءة الغرفة عند تفعيل الإضاءة التلقائية في إعدادات iPad.</p>
+            </div>
           </div>
         </fieldset>
         <fieldset id="prayer-settings" class="settings-group prayer-settings">
@@ -327,35 +335,39 @@
     </header>
     <p id="duror-unavailable" class="status" role="status" hidden>ديرة الدرور غير متاحة لهذا التاريخ.</p>
     <div id="duror-reading" hidden>
-      <time id="duror-date" class="duror-current-date" aria-live="polite" aria-atomic="true"></time>
-      <div id="duror-navigation" class="calendar-nav duror-navigation" role="group" aria-label="التاريخ">
-        <button id="duror-previous" type="button">اليوم السابق</button>
-        <button id="duror-today" type="button">اليوم</button>
-        <button id="duror-next" type="button">اليوم التالي</button>
+      <div class="duror-date-controls">
+        <time id="duror-date" class="duror-current-date" aria-live="polite" aria-atomic="true"></time>
+        <div id="duror-navigation" class="calendar-nav duror-navigation" role="group" aria-label="التاريخ">
+          <button id="duror-previous" type="button">اليوم السابق</button>
+          <button id="duror-today" type="button">اليوم</button>
+          <button id="duror-next" type="button">اليوم التالي</button>
+        </div>
       </div>
-      <dl class="duror-metrics">
-        <div>
-          <dt id="duror-cycle-day-label">اليوم من السنة السهيلية</dt>
-          <dd id="duror-cycle-day"></dd>
-        </div>
-        <div>
-          <dt id="duror-suhail-label">بداية السنة السهيلية</dt>
-          <dd><time id="duror-suhail-start"></time></dd>
-        </div>
-      </dl>
-      <div class="duror-location">
-        <div class="calendar-nav">
-          <button id="duror-use-location" type="button">استخدام موقعي</button>
-          <button id="duror-use-reference" type="button" hidden>استخدام تاريخ ليوا المرجعي</button>
-        </div>
-        <div role="status" aria-atomic="true">
-          <p id="duror-location-status" hidden></p>
-          <p id="duror-location-source">يُعرض تاريخ ليوا المرجعي.</p>
+      <div class="duror-location-controls">
+        <dl class="duror-metrics">
+          <div>
+            <dt id="duror-cycle-day-label">اليوم من السنة السهيلية</dt>
+            <dd id="duror-cycle-day"></dd>
+          </div>
+          <div>
+            <dt id="duror-suhail-label">بداية السنة السهيلية</dt>
+            <dd><time id="duror-suhail-start"></time></dd>
+          </div>
+        </dl>
+        <div class="duror-location">
+          <div class="calendar-nav">
+            <button id="duror-use-location" type="button">استخدام موقعي</button>
+            <button id="duror-use-reference" type="button" hidden>استخدام تاريخ ليوا المرجعي</button>
+          </div>
+          <div role="status" aria-atomic="true">
+            <p id="duror-location-status" hidden></p>
+            <p id="duror-location-source">يُعرض تاريخ ليوا المرجعي.</p>
+          </div>
         </div>
       </div>
       <div class="duror-body">
-        <div id="duror-wheel"></div>
-        <div id="duror-details"></div>
+        <div class="duror-wheel-space"><div id="duror-wheel"></div></div>
+        <div id="duror-details" role="region" aria-label="التقويم الموسمي"></div>
       </div>
       <p class="duror-source"><a id="duror-source"
         href="https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/DIRAT_DUROR_SPEC.md" target="_blank" rel="noreferrer">مرجع Hijri Calendar</a></p>

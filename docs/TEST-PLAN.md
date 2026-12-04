@@ -101,7 +101,7 @@ With the installed iPad app disconnected from the network, enable prayer times a
 
 ### T-CAL-014
 
-Start with fresh preferences and verify that the Dirat Al-Duror launcher is hidden. Enable it in calendar settings and check its position both with and without the prayer schedule. Browse to a different month, open Dirat Al-Duror, and confirm that its initial date is today in the selected clock time zone. Select a different day using the controls and the wheel, including touch and keyboard input. Check the end of Al-Masariq on 14 August and the new cycle on 15 August in a common and leap cycle. Return to the same calendar month and verify focus. Repeat with RTL and LTR, in portrait and landscape, and verify localized labels and numerals. Reload for preference persistence. Disable while in the wheel and verify that the calendar returns and the launcher is hidden. Repeat the launch and navigation after a service-worker-controlled offline reload. Reproduce on the target iPad. [Calendar model tests](../tests/unit/duror-calendar.test.js)
+Start with fresh preferences and verify that the Dirat Al-Duror launcher is hidden. Enable it in calendar settings and check its position both with and without the prayer schedule. Browse to a different month, open Dirat Al-Duror, and confirm that its initial date is today in the selected clock time zone. Select a different day using the controls and the wheel, including touch and keyboard input. Check the end of Al-Masariq on 14 August and the new cycle on 15 August in a common and leap cycle. Return to the same calendar month and verify focus. Repeat with RTL and LTR, in portrait and landscape, and verify localized labels and numerals. Reload for preference persistence. Disable while in the wheel and verify that the calendar returns and the launcher is hidden. Repeat the launch and navigation after a service-worker-controlled offline reload. On the target iPad, with Settings closed, verify that the header, wheel, date and location controls, and details fit the visible screen in both orientations without page scrolling. [Calendar model tests](../tests/unit/duror-calendar.test.js)
 
 ### T-CAL-015
 
@@ -154,13 +154,21 @@ Exercise the minimum, normal, and maximum supported font settings and any interm
 
 In the installed app on the target iPad in landscape, operate clock settings, both calendars and their controls, and About by touch. Repeat with the three layouts and representative text sizes. Rotate into landscape mid-session and confirm that settings and the visible calendar context survive.
 
+With Settings closed and a valid prayer city selected, check a six-row month with both calendars, week numbers, prayer times, and the Dirat Al-Duror launcher enabled. Repeat across the three layouts and at the default and largest text sizes. Verify that the app name and Settings button remain stationary, the clock and calendar content fit without page scrolling, and all six time tiles occupy one row. Check for clipped values and overlapping controls. Test a long city name and representative RTL and LTR languages. Capture the actual iPad content bounds and screenshot.
+
 ### T-UI-007
 
-Repeat the full target-device interaction check in portrait. Verify representative long labels and larger fonts, access to controls in all three layouts, and readable content when rotating back to portrait in the installed app.
+Repeat the full target-device interaction and screen-fit checks from [T-UI-006](#t-ui-006) in portrait. Verify representative long labels and larger fonts, access to controls in all three layouts, and readable content when rotating back to portrait in the installed app.
 
 ### T-UI-008
 
 Verify that settings offer six typeface choices at most and include Dubai and Calibri. Select each choice and verify its independent persistence after reload, the device-font fallback where applicable, and loading of bundled fonts only from the app. Inspect bold day numerals in both calendars. Repeat with Arabic-Indic and Western numerals, the largest text size, and both orientations. Record the actual typeface loaded in the installed app where WebKit exposes that information.
+
+### T-UI-009
+
+1. Launch the installed iPad app with fresh settings. Confirm Automatic dimming is off and that the localized explanation matches device behavior. Verify the control is absent in the browser harness. Opt in, relaunch, and verify the setting persists. Restore defaults and confirm it is off again.
+2. On an iPad, disable system Auto-Brightness and adjust the screen brightness manually from bright to dim and back. Verify the app content dims only below the device-reported 0.35 threshold while that setting is enabled, remains no dimmer than factor 0.70, and returns to full app-content brightness on disabling the feature. Use a controlled brightness fixture or debugging inspection for the exact numerical bounds. Check that toggling the feature leaves the iPad brightness setting unchanged.
+3. Enable iPad Auto-Brightness and move the foreground app between brighter and darker room lighting. Allow the system brightness to settle and verify the app follows the brightness values reported by iPadOS. Move it to the background, change brightness, then verify the current brightness is applied on return. Record the device and OS, system setting, brightness and observed content factor. Repeat the low-brightness case with no network. Confirm clock, month, prayer tiles, and settings remain readable in each theme.
 
 ## System tests
 

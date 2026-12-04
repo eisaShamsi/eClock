@@ -41,21 +41,26 @@ private struct NativeClockView: UIViewRepresentable {
         ))
         scripts.addScriptMessageHandler(coordinator.location, contentWorld: .page, name: LocationBridge.name)
 
-        let webView = WKWebView(frame: .zero, configuration: configuration)
+        let webView = ClockWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
         webView.uiDelegate = coordinator
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.bounces = false
+        webView.onWindowChange = { [weak coordinator] webView in
+            coordinator?.publishBrightness(in: webView)
+        }
+        coordinator.observeBrightness(in: webView)
         coordinator.load(webView)
         return webView
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
-        if scenePhase == .active, context.coordinator.needsReload {
-            context.coordinator.load(webView)
-        }
+        context.coordinator.updateScene(phase: scenePhase, in: webView)
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: ClockCoordinator) {
+        coordinator.stopObservingBrightness()
+        (webView as? ClockWebView)?.onWindowChange = nil
         webView.stopLoading()
         coordinator.location.cancel()
         webView.configuration.userContentController.removeScriptMessageHandler(
@@ -67,13 +72,79 @@ private struct NativeClockView: UIViewRepresentable {
 }
 
 @MainActor
+private final class ClockWebView: WKWebView {
+    var onWindowChange: ((WKWebView) -> Void)?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        onWindowChange?(self)
+    }
+}
+
+@MainActor
 private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
     let location = LocationBridge()
     let webResources = BundledWebHandler(root: Bundle.main.bundleURL.appendingPathComponent("app", isDirectory: true))
-    private(set) var needsReload = false
+    private var needsReload = false
+    private var sceneIsActive = false
+    private var brightnessObserver: NSObjectProtocol?
+    private var brightnessDocumentReady = false
+    private var lastPublishedBrightness: Double?
+
+    func observeBrightness(in webView: WKWebView) {
+        brightnessObserver = NotificationCenter.default.addObserver(
+            forName: UIScreen.brightnessDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self, weak webView] _ in
+            Task { @MainActor in
+                guard let webView else { return }
+                self?.publishBrightness(in: webView)
+            }
+        }
+    }
+
+    func stopObservingBrightness() {
+        if let brightnessObserver {
+            NotificationCenter.default.removeObserver(brightnessObserver)
+            self.brightnessObserver = nil
+        }
+        brightnessDocumentReady = false
+    }
+
+    func updateScene(phase: ScenePhase, in webView: WKWebView) {
+        let wasActive = sceneIsActive
+        sceneIsActive = phase == .active
+        guard sceneIsActive else { return }
+        if needsReload {
+            load(webView)
+        } else if !wasActive {
+            publishBrightness(in: webView, force: true)
+        }
+    }
+
+    func publishBrightness(in webView: WKWebView, force: Bool = false) {
+        guard brightnessDocumentReady, BundledWebHandler.owns(webView.url),
+              webView.window?.windowScene?.activationState != .background else { return }
+        var brightness: Double?
+        // UIKit supports brightness only for the built-in screen.
+        if let screen = webView.window?.windowScene?.screen, screen === UIScreen.main {
+            let reading = Double(screen.brightness)
+            if (0...1).contains(reading) {
+                brightness = reading
+            }
+        }
+        guard force || brightness != lastPublishedBrightness else { return }
+        lastPublishedBrightness = brightness
+        let value = brightness.map { String($0) } ?? "null"
+        webView.evaluateJavaScript("""
+        window.dispatchEvent(new CustomEvent("eclockbrightnesschange", { detail: { brightness: \(value) } }));
+        """, completionHandler: nil)
+    }
 
     func load(_ webView: WKWebView) {
         needsReload = false
+        brightnessDocumentReady = false
         #if DEBUG
         let index = Bundle.main.bundleURL.appendingPathComponent("app/index.html")
         SmokeTrace.mark("load bundled-index=\(FileManager.default.fileExists(atPath: index.path))")
@@ -90,9 +161,18 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         guard let payload = try? JSONSerialization.data(withJSONObject: metadata),
               let json = String(data: payload, encoding: .utf8) else { return "" }
         return """
-        Object.defineProperty(window, "eClockNative", {
-          value: Object.freeze(\(json)), configurable: false, writable: false
-        });
+        (() => {
+          let brightness = null;
+          window.addEventListener("eclockbrightnesschange", event => {
+            const value = event.detail?.brightness;
+            brightness = typeof value === "number" && value >= 0 && value <= 1 ? value : null;
+          });
+          Object.defineProperty(window, "eClockNative", {
+            value: Object.freeze({ ...\(json), get brightness() { return brightness; } }),
+            configurable: false,
+            writable: false
+          });
+        })();
         """
     }
 
@@ -142,6 +222,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        brightnessDocumentReady = false
         #if DEBUG
         if SmokeTrace.requested {
             SmokeTrace.mark("content-process-terminated")
@@ -154,6 +235,18 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         } else {
             needsReload = true
         }
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        brightnessDocumentReady = false
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        brightnessDocumentReady = BundledWebHandler.owns(webView.url)
+        publishBrightness(in: webView, force: true)
+        #if DEBUG
+        runSmoke(in: webView, isBundled: brightnessDocumentReady)
+        #endif
     }
 
     #if DEBUG
@@ -176,9 +269,8 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         }
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    private func runSmoke(in webView: WKWebView, isBundled: Bool) {
         guard SmokeTrace.requested, !smokeFinished else { return }
-        let isBundled = BundledWebHandler.owns(webView.url)
         SmokeTrace.mark("did-finish bundled=\(isBundled)")
         guard !smokeStarted, isBundled else { return }
         smokeStarted = true
@@ -261,6 +353,52 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         throw new Error("The native app version did not render");
       }
 
+      phase = "display-fit";
+      const root = document.documentElement;
+      const settingsKey = "eclock.preferences";
+      const savedSettings = localStorage.getItem(settingsKey);
+      const settings = JSON.parse(savedSettings ?? "{}");
+      const reloadSettings = () => dispatchEvent(new StorageEvent("storage", { key: settingsKey }));
+      function fitsViewport(element) {
+        if (!element || element.hidden) return false;
+        const box = element.getBoundingClientRect();
+        return box.height > 0 && box.top >= -1 && box.bottom <= innerHeight + 1
+          && root.scrollHeight <= root.clientHeight + 1;
+      }
+      if (root.dataset.platform !== "ipad") throw new Error("The iPad layout did not activate");
+      try {
+        localStorage.setItem(settingsKey, JSON.stringify({
+          ...settings, schemaVersion: 1,
+          clock: { ...settings.clock, hourCycle: "h12" },
+          calendar: {
+            ...settings.calendar, showWeekNumbers: true, showDuror: true, showPrayerTimes: true, prayerCityId: "292968"
+          },
+          display: { ...settings.display, autoDim: true }
+        }));
+        reloadSettings();
+        const tiles = Array.from(document.querySelectorAll("#prayer-schedule [data-prayer]"));
+        const top = tiles[0]?.getBoundingClientRect().top;
+        if (!fitsViewport(document.getElementById("display"))
+            || tiles.length !== 6
+            || tiles.some(tile => !fitsViewport(tile) || Math.abs(tile.getBoundingClientRect().top - top) > 1)) {
+          throw new Error("The main display or prayer row exceeds the iPad viewport");
+        }
+        document.getElementById("duror-open").click();
+        if (!fitsViewport(document.getElementById("duror-page"))
+            || !fitsViewport(document.getElementById("duror-wheel"))) {
+          throw new Error("Dirat Al-Duror exceeds the iPad viewport");
+        }
+        document.getElementById("duror-back").click();
+        for (const [brightness, expected] of [[0, true], [0.8, false]]) {
+          dispatchEvent(new CustomEvent("eclockbrightnesschange", { detail: { brightness } }));
+          if (root.hasAttribute("data-room-dim") !== expected) throw new Error("The dimming state was incorrect");
+        }
+      } finally {
+        if (savedSettings === null) localStorage.removeItem(settingsKey);
+        else localStorage.setItem(settingsKey, savedSettings);
+        reloadSettings();
+      }
+
       phase = "assets";
       const paths = ["./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3"];
       const expectedTypes = ["text/javascript", "text/css", "audio/mpeg"];
@@ -299,7 +437,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
       return {
         ok: true, phase: "complete", clockValue, version, build, origin, webKitOrigin, fetched,
-        locale: document.documentElement.lang, localStorage: true, indexedDB: true
+        locale: document.documentElement.lang, localStorage: true, indexedDB: true, nativeDisplayFit: true
       };
     } catch (error) {
       return { ok: false, phase, origin, webKitOrigin, error: String(error) };

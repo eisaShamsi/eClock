@@ -1,0 +1,21 @@
+.auto-dim-settings:not([hidden]) {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.auto-dim-settings p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: calc(0.875rem * var(--font-scale));
+  overflow-wrap: anywhere;
+}
+
+html[data-platform="ipad"][data-room-dim] :is(#display, #duror-page) {
+  filter: brightness(var(--room-brightness, 1));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-platform="ipad"] :is(#display, #duror-page) {
+    transition: filter 180ms ease-out;
+  }
+}

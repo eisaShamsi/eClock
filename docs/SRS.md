@@ -51,6 +51,7 @@ The native app bundles the shared WebKit frontend. Browser builds remain availab
 
 - `CLK-001`, `CLK-002` · The 24-hour display joins the two hour digits and two minute digits without a colon. Optional seconds are smaller than those four digits and separated by a space. The 12-hour display uses colons.
 - `CAL-001`, `CAL-002` · Day numbers in both month grids are bold.
+- `UI-006`, `UI-007`, `CAL-011`, `CAL-014` · Keep the app name and Settings button fixed and the content centered within the full-screen iPad app in portrait and landscape. With Settings closed, all three layouts fit the clock, calendar, enabled week numbers, prayer schedule, and Dirat Al-Duror launcher without page scrolling. Display all six prayer and sunrise times in one row. The Dirat Al-Duror page also fits the visible screen without page scrolling.
 
 | ID | Requirement | Acceptance criterion |
 |---|---|---|
@@ -65,6 +66,7 @@ The native app bundles the shared WebKit frontend. Browser builds remain availab
 | CAL-016 | Prayer-time highlight and optional adhan | The matching prayer tile is marked during its scheduled minute even when sound is off. A saved setting defaults to off and enables adhan for the five prayers while the app is in the foreground with session audio activated. Fajr uses the distinct dawn call. Sunrise never triggers a call. Both recordings are available after the app is cached. |
 | CAL-017 | Adhan recording selection and stop control | The recording choice is saved independently of whether the adhan is enabled. Choices include the default, the Grand Mosque in Makkah, the Prophet’s Mosque in Madinah, Al-Azhar Mosque, and Al-Aqsa Mosque in Jerusalem. The user can add and remove a file for each recording slot without a bundled track. Added files stay on the device and are available offline in the same browser context. When a choice uses a regular recording and has no separate Fajr recording, Fajr uses the distinct bundled dawn call. A stop control during playback ends the current call immediately. The same scheduled call does not play again in that session, and the setting still governs future calls. |
 | UI-008 | Typeface selection | At most six independently saved typeface choices include Dubai and Calibri. Available device fonts are used with a bundled fallback when unavailable. |
+| UI-009 | Optional automatic dimming on iPad | A saved setting in the installed iPad app defaults to off. When on, app content dims at device-reported screen brightness below 0.35. The content brightness factor stays at or above 0.70. When device Auto-Brightness is enabled, the app responds to brightness changes it makes as room lighting varies. The app reads screen brightness, leaves system display settings unchanged, and uses no camera or direct light sensor. |
 
 The project owner adopted Hijri Calendar as the reference for prayer times and superseded `CAL-012`, the earlier Salatuk iOS comparison requirement.
 

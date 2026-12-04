@@ -18,6 +18,7 @@ export function createPlatform(host) {
     native: true,
     version: metadata.version,
     build: metadata.build,
+    get brightness() { return metadata.brightness; },
     geolocation: handler && {
       getCurrentPosition(success, failure) {
         Promise.resolve(sendLocationRequest("request")).then(

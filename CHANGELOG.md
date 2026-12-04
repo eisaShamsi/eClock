@@ -8,6 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- Optional automatic dimming in the iPad app based on current screen brightness, with room-light response when iPad Auto-Brightness is enabled.
 - An iPad-only Xcode project targeting iPadOS 17 and later, with the clock, calendars, audio and local data packaged for a first launch offline.
 - An About screen with the packaged version, UAE flag and founding attribution, plus an in-app privacy policy and restore defaults.
 - Saved adhan recording choice, with offline recordings from the Grand Mosque in Makkah and the Prophet’s Mosque in Madinah, and device-local audio files for Al-Azhar and Al-Aqsa. Missing Fajr tracks use the bundled dawn call when a regular recording is available.
@@ -33,6 +34,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Fixed app header and centered, full-screen clock and calendar across all three iPad layouts, including optional week numbers, prayer times in one row, and the Dirat Al-Duror launcher.
+- Full-screen Dirat Al-Duror with its wheel, date navigation, and location controls visible in portrait and landscape.
 - Prayer times use the clock's 12/24-hour format and are centered in their tiles.
 - The time-zone picker groups the bundled IANA geographic catalog by region. The calendar shades the last two weekdays according to the selected start day.
 - The 24-hour clock shows four compact digits and smaller optional seconds. Day numbers in both calendar grids are bold.

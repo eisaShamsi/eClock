@@ -35,6 +35,7 @@ test("numeral selection survives a new session independently of zone and time fo
     firstWeekday: 6,
     showWeekNumbers: false,
     showPrayerTimes: false,
+    prayerCityId: null,
     hijriAdjustment: 0,
     layout: "balanced",
     theme: "dark",
@@ -188,6 +189,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     hijriAdjustment: 0,
     showWeekNumbers: false,
     showPrayerTimes: false,
+    prayerCityId: null,
     layout: "calendar-first",
     theme: "amber",
     fontScale: 115,
@@ -195,7 +197,9 @@ test("display defaults extend legacy preferences while display edits preserve ex
   });
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
     ...legacy,
-    calendar: { ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showPrayerTimes: false },
+    calendar: {
+      ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showPrayerTimes: false, prayerCityId: null,
+    },
     display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system" },
   });
 });
@@ -286,7 +290,8 @@ test("all calendar modes save independently of the signed Hijri adjustment and o
   const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
   assert.equal(record.schemaVersion, 1);
   assert.deepEqual(record.calendar, {
-    calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false, showPrayerTimes: false,
+    calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false,
+    showPrayerTimes: false, prayerCityId: null,
   });
 });
 
@@ -296,11 +301,16 @@ test("prayer times visibility is opt-in and persists independently of the clock 
   assert.equal(settings.preferences.showPrayerTimes, false);
   settings.update("showPrayerTimes", true);
   settings.update("timeZoneChoice", "Asia/Dubai");
+  settings.update("prayerCityId", "292968");
 
   const restored = createPreferences(storage);
   assert.equal(restored.preferences.showPrayerTimes, true);
   assert.equal(restored.preferences.timeZoneChoice, "Asia/Dubai");
+  assert.equal(restored.preferences.prayerCityId, "292968");
   assert.equal(JSON.parse(storage.getItem(PREFERENCES_KEY)).calendar.showPrayerTimes, true);
+
+  settings.update("prayerCityId", "unknown");
+  assert.equal(createPreferences(storage).preferences.prayerCityId, null);
 });
 
 test("week numbers and new secondary calendar choices persist independently", () => {

@@ -39,3 +39,15 @@ test("a permission refusal and invalid coordinates never produce a usable positi
   assert.equal(location.state.status, "locationUnavailable");
   assert.equal(location.state.position, null);
 });
+
+test("a manual choice clears a pending location while keeping prayers enabled", () => {
+  let resolve;
+  const location = createPrayerLocation({
+    getCurrentPosition(callback) { resolve = callback; },
+  }, () => {});
+  location.setEnabled(true);
+  location.request();
+  location.clear();
+  resolve({ coords: { latitude: 25.2, longitude: 55.3, altitude: null } });
+  assert.deepEqual(location.state, { enabled: true, status: "idle", position: null });
+});

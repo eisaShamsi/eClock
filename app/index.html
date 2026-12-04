@@ -195,7 +195,22 @@
       </p>
       <section id="prayer-times" class="prayer-times" aria-labelledby="prayer-heading" hidden>
         <h3 id="prayer-heading">أوقات الصلاة</h3>
-        <p id="prayer-location-note" class="prayer-location-note">تُحسب الأوقات على جهازك بعد السماح باستخدام موقعك.</p>
+        <p id="prayer-city-name" class="prayer-city-name" tabindex="-1" dir="auto" hidden></p>
+        <p id="prayer-location-note" class="prayer-location-note">تُحسب الأوقات على جهازك للمدينة التي تختارها أو لموقعك بعد موافقتك.</p>
+        <div class="prayer-city-chooser">
+          <label class="field">
+            <span id="prayer-city-label">المدينة</span>
+            <input id="prayer-city-search" type="search" placeholder="ابحث عن مدينة"
+                   autocomplete="off" spellcheck="false" aria-controls="prayer-city-results">
+          </label>
+          <div id="prayer-city-choices" hidden>
+            <label class="field">
+              <span id="prayer-city-choices-label">اختر مدينة</span>
+              <select id="prayer-city-results"></select>
+            </label>
+          </div>
+          <p id="prayer-city-search-status" class="status" role="status" aria-atomic="true"></p>
+        </div>
         <div class="prayer-controls">
           <button id="prayer-refresh-location" type="button">استخدام موقعي</button>
           <p id="prayer-status" class="status" role="status" aria-atomic="true"></p>

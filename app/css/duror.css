@@ -1,0 +1,331 @@
+.display[hidden],
+.duror-page[hidden] {
+  display: none;
+}
+
+.duror-page {
+  --duror-face: #17201b;
+  --duror-frame: #cdae70;
+  --duror-ink: #f8f1db;
+  --duror-highlight: #ffe3a4;
+  --duror-suhail: #f38981;
+  --duror-earth: #d4ad75;
+  --duror-sky: #98bcdf;
+  --duror-water: #7dc5c9;
+  --duror-leaf: #afc98b;
+  --duror-clay: #de9b8a;
+  --duror-violet: #c5a7d7;
+  inline-size: min(100%, 80rem);
+  margin-inline: auto;
+  padding-block: clamp(0.75rem, 2.2vw, 1.625rem);
+}
+
+:root[data-theme="light"] .duror-page {
+  --duror-face: #f7f0de;
+  --duror-frame: #80602b;
+  --duror-ink: #281e12;
+  --duror-highlight: #723815;
+  --duror-suhail: #9c2b25;
+  --duror-earth: #bf8c4e;
+  --duror-sky: #769ebe;
+  --duror-water: #67a8ac;
+  --duror-leaf: #91af65;
+  --duror-clay: #c77f6d;
+  --duror-violet: #ad86c5;
+}
+
+:root[data-theme="amber"] .duror-page {
+  --duror-face: #281c10;
+  --duror-ink: #ffe4ab;
+}
+
+.duror-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.duror-header h2 {
+  margin: 0;
+  font-size: calc(clamp(1.35rem, 3.2vw, 2rem) * var(--font-scale));
+  overflow-wrap: anywhere;
+}
+
+.duror-launcher {
+  margin-block-start: 0.875rem;
+  text-align: center;
+}
+
+.duror-launcher button,
+.duror-header button {
+  min-block-size: 2.75rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.duror-launcher button {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.duror-current-date {
+  display: block;
+  margin-block: 0.625rem;
+  font-size: calc(clamp(1.125rem, 2.3vw, 1.5rem) * var(--font-scale));
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.duror-navigation {
+  margin-block: 0.75rem;
+}
+
+.duror-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.625rem 1.5rem;
+  margin-block: 0.75rem 1rem;
+  text-align: center;
+}
+
+.duror-metrics dt,
+.duror-source {
+  color: var(--color-muted);
+}
+
+.duror-metrics dd {
+  margin-inline: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.duror-location {
+  margin-block: 0.75rem 1.25rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.duror-location p {
+  margin-block: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+
+.duror-location button[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.duror-source {
+  margin-block: 1rem 0;
+  font-size: calc(0.875rem * var(--font-scale));
+  overflow-wrap: anywhere;
+}
+
+.duror-source a {
+  color: var(--color-accent);
+}
+
+.duror-body {
+  display: grid;
+  align-items: start;
+  gap: clamp(1rem, 2.6vw, 2rem);
+}
+
+#duror-wheel {
+  container: duror-wheel / inline-size;
+  inline-size: min(100%, 47.5rem);
+  margin-inline: auto;
+}
+
+.duror-wheel {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.duror-wheel-face {
+  fill: var(--duror-face);
+  stroke: var(--duror-frame);
+  stroke-width: 2;
+}
+
+[data-layer-id="season"],
+[data-layer-id="zodiac"],
+[data-layer-id="seasons"],
+[data-layer-id="astronomy"] {
+  --duror-band: var(--duror-earth);
+}
+
+[data-layer-id="anwa"],
+[data-layer-id="birds"] {
+  --duror-band: var(--duror-violet);
+}
+
+[data-layer-id="duror"] {
+  --duror-band: var(--duror-clay);
+}
+
+[data-layer-id="winds"],
+[data-layer-id="gregorian"] {
+  --duror-band: var(--duror-sky);
+}
+
+[data-layer-id="marine"] {
+  --duror-band: var(--duror-water);
+}
+
+[data-layer-id="palms"],
+[data-layer-id="hijri"] {
+  --duror-band: var(--duror-leaf);
+}
+
+[data-season-tone="autumn"] {
+  --duror-band: var(--duror-earth);
+}
+
+[data-season-tone="winter"] {
+  --duror-band: var(--duror-sky);
+}
+
+[data-season-tone="spring"] {
+  --duror-band: var(--duror-leaf);
+}
+
+[data-season-tone="summer"] {
+  --duror-band: var(--duror-clay);
+}
+
+.duror-band-background {
+  fill: none;
+  stroke: var(--duror-band);
+  opacity: 0.16;
+}
+
+.duror-sector {
+  fill: var(--duror-band);
+  fill-opacity: 0.26;
+  stroke: var(--duror-face);
+  stroke-width: 0.85;
+}
+
+.duror-sector[data-shade="1"] {
+  fill-opacity: 0.41;
+}
+
+.duror-sector[data-layer-id="season"] {
+  fill-opacity: 0.46;
+  stroke: none;
+}
+
+.duror-sector[data-layer-id="astronomy"] {
+  fill-opacity: 1;
+}
+
+.duror-sector[data-active="true"] {
+  fill-opacity: 0.68;
+  stroke: var(--duror-highlight);
+  stroke-width: 1.7;
+}
+
+.duror-wheel-label {
+  fill: var(--duror-ink);
+  font-weight: 650;
+  pointer-events: none;
+  unicode-bidi: isolate;
+}
+
+.duror-wheel-ticks {
+  fill: none;
+  stroke: var(--duror-frame);
+  stroke-width: 0.7;
+}
+
+.duror-needle {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.duror-needle-outline {
+  stroke: var(--duror-face);
+  stroke-width: 6;
+}
+
+.duror-needle-line,
+.duror-needle-pivot {
+  stroke: var(--duror-highlight);
+  stroke-width: 2.5;
+}
+
+.duror-needle-pivot {
+  fill: var(--duror-face);
+}
+
+#duror-details {
+  min-inline-size: 0;
+}
+
+#duror-details h3 {
+  margin-block: 0 0.5rem;
+  font-size: calc(clamp(1.125rem, 2vw, 1.375rem) * var(--font-scale));
+}
+
+#duror-details dl {
+  display: grid;
+  gap: 0.375rem;
+  margin-block: 0;
+}
+
+.duror-detail {
+  min-inline-size: 0;
+  padding: 0.35rem 0.6rem;
+  border-inline-start: 0.2rem solid var(--duror-band);
+  border-radius: 0.35rem;
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.duror-detail dt {
+  color: var(--color-muted);
+  font-size: calc(0.875rem * var(--font-scale));
+}
+
+.duror-detail dd,
+.duror-detail ul {
+  margin: 0;
+}
+
+.duror-detail ul {
+  padding-inline-start: 1.125rem;
+}
+
+.duror-detail li:only-child {
+  margin-inline-start: -1.125rem;
+  list-style: none;
+}
+
+@container duror-wheel (max-width: 31rem) {
+  .duror-wheel-label--dense {
+    display: none;
+  }
+}
+
+@media (min-width: 59rem) {
+  .duror-body {
+    grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr);
+  }
+}

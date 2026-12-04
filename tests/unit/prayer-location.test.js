@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPrayerLocation } from "../../app/js/prayer/location.js";
+import { createDeviceLocation } from "../../app/js/location/device-location.js";
 
 test("location requires enablement and ignores stale responses after disabling", () => {
   const requests = [];
-  const location = createPrayerLocation({
+  const location = createDeviceLocation({
     getCurrentPosition(resolve, reject) { requests.push({ resolve, reject }); },
   }, () => {});
 
@@ -27,7 +27,7 @@ test("location requires enablement and ignores stale responses after disabling",
 
 test("a permission refusal and invalid coordinates never produce a usable position", () => {
   const requests = [];
-  const location = createPrayerLocation({
+  const location = createDeviceLocation({
     getCurrentPosition(resolve, reject) { requests.push({ resolve, reject }); },
   }, () => {});
   location.setEnabled(true);
@@ -42,7 +42,7 @@ test("a permission refusal and invalid coordinates never produce a usable positi
 
 test("a manual choice clears a pending location while keeping prayers enabled", () => {
   let resolve;
-  const location = createPrayerLocation({
+  const location = createDeviceLocation({
     getCurrentPosition(callback) { resolve = callback; },
   }, () => {});
   location.setEnabled(true);

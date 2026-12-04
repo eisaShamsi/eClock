@@ -8,6 +8,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- Optional offline Dirat Al-Duror seasonal wheel with a calendar launcher and return control.
+- Optional device location inside Dirat Al-Duror for a session-only Suhail start, with a control to restore the 15 August Liwa reference.
 - Offline city search for prayer times, with a saved city selection and its name above the schedule.
 - A browser cache for reopening the clock, calendars, and city catalog after the first online visit.
 - Optional prayer times below the calendar, calculated locally with the Hijri Calendar model.

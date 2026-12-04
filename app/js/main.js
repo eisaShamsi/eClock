@@ -6,6 +6,8 @@ import { createClockProjector } from "./clock/format.js";
 import { getSelectableTimeZones } from "./clock/time-zones.js";
 import { getLocale, resolveNumberingSystem } from "./i18n/locales.js";
 import { convertDigits } from "./i18n/numerals.js";
+import { registerOfflineSupport } from "./offline.js";
+import { findNearestCity, getCity, getCityName, searchCities } from "./prayer/cities.js";
 import { createPrayerLocation } from "./prayer/location.js";
 import { createPrayerSchedule } from "./prayer/schedule.js";
 import {
@@ -47,13 +49,32 @@ const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
 const adjustmentReset = document.getElementById("hijri-adjustment-reset");
 const applyDisplayPreferences = createDisplayView(document);
 const applyLanguage = createLanguageView(document, form.elements.namedItem("locale"), firstWeekdaySelect);
-const renderPrayer = createPrayerView(document);
-const prayerLocation = createPrayerLocation(navigator.geolocation, () => controller.refresh());
-const projectPrayer = createPrayerSchedule();
 let messages;
 let selectTimeZone;
 let renderCalendar;
 let renderClock;
+let prayerCity = null;
+let countryNames;
+let previousPrayerPosition;
+let nearbyPrayerCity;
+
+const renderPrayer = createPrayerView(document, {
+  searchCities,
+  cityLabel(city) {
+    const name = getCityName(city, messages.locale);
+    const country = countryNames?.of(city.countryCode) ?? city.countryCode;
+    return `${name} · ${country}`;
+  },
+  onSelectCity(city) {
+    prayerLocation.clear();
+    updatePreference("prayerCityId", city.id);
+  },
+});
+const prayerLocation = createPrayerLocation(navigator.geolocation, () => {
+  if (prayerLocation.state.position && prayerCity) updatePreference("prayerCityId", null);
+  else controller.refresh();
+});
+const projectPrayer = createPrayerSchedule();
 
 function effectivePreferences() {
   const { numberingSystem, ...preferences } = settings.preferences;
@@ -72,14 +93,19 @@ function synchronizeControls() {
     selectTimeZone = createTimeZoneSelect(timeZoneSelect, getSelectableTimeZones(), messages);
     renderCalendar = createCalendarView(document, messages);
     renderClock = createClockView(document, messages);
+    countryNames = typeof Intl.DisplayNames === "function"
+      ? new Intl.DisplayNames(messages.locale, { type: "region" }) : null;
   }
 
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    layout, theme, fontScale, fontFamily, hijriAdjustment, showWeekNumbers, showPrayerTimes,
+    layout, theme, fontScale, fontFamily, hijriAdjustment, showWeekNumbers, showPrayerTimes, prayerCityId,
   } = effectivePreferences();
   prayerTimesOption.checked = showPrayerTimes;
   prayerLocation.setEnabled(showPrayerTimes);
+  const nextPrayerCity = getCity(prayerCityId);
+  if (nextPrayerCity && nextPrayerCity !== prayerCity) prayerLocation.clear();
+  prayerCity = nextPrayerCity;
   hourCycleSelect.value = hourCycle;
   for (const option of hourCycleSelect.options) {
     const label = messages.hourFormats[numberingSystem][option.value];
@@ -112,6 +138,32 @@ function synchronizeControls() {
 
   const status = settings.unsaved ? messages.saveUnavailable : "";
   if (settingsStatus.textContent !== status) settingsStatus.textContent = status;
+}
+
+function renderPrayerTimes(instantMs, preferences) {
+  const { enabled, status, position } = prayerLocation.state;
+  const times = projectPrayer(instantMs, enabled ? prayerCity ?? position : null, preferences);
+  const prayerMessages = prayerMessagesFor(preferences.locale);
+  if (position !== previousPrayerPosition) {
+    previousPrayerPosition = position;
+    nearbyPrayerCity = position ? findNearestCity(position.latitude, position.longitude) : null;
+  }
+
+  let cityName = "";
+  if (prayerCity) {
+    cityName = getCityName(prayerCity, preferences.locale);
+  } else if (position) {
+    cityName = nearbyPrayerCity
+      ? prayerMessages.nearbyCity.replace("{city}", getCityName(nearbyPrayerCity, preferences.locale))
+      : prayerMessages.unknownCity;
+  }
+  const settled = status === "idle" || status === "ready";
+  renderPrayer({
+    enabled, cityName, times, selectedCity: prayerCity,
+    status: settled && (prayerCity || position) ? (times ? "ready" : "calculationUnavailable") : status,
+    messages: prayerMessages,
+    timeDirection: preferences.hourCycle === "h23" ? "ltr" : "auto",
+  });
 }
 
 const calendar = createCalendarState();
@@ -148,14 +200,7 @@ const controller = createClockController({
     const weekdayText = showSharedWeekday ? snapshot.weekdayText : null;
     renderClock({ ...snapshot, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
     renderCalendar(calendar.getView(firstWeekday), preferences);
-    const { enabled, status, position } = prayerLocation.state;
-    const times = projectPrayer(snapshot.instantMs, position, preferences);
-    renderPrayer({
-      enabled,
-      status: status === "ready" && !times ? "calculationUnavailable" : status,
-      times,
-      messages: prayerMessagesFor(preferences.locale),
-    });
+    renderPrayerTimes(snapshot.instantMs, preferences);
   },
 });
 
@@ -167,6 +212,7 @@ function updatePreference(name, value) {
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("change", ({ target }) => {
+  if (!target.name) return;
   if (target === primaryCalendarSelect || target === secondaryCalendarSelect) {
     updatePreference("calendarSystem", calendarSettings.getSelection());
     return;
@@ -175,7 +221,6 @@ form.addEventListener("change", ({ target }) => {
   const value = target.type === "checkbox" ? target.checked
     : numericPreference ? Number(target.value) : target.value;
   updatePreference(target.name, value);
-  if (target === prayerTimesOption && value) prayerLocation.request();
 });
 
 document.getElementById("prayer-refresh-location").addEventListener("click", prayerLocation.request);
@@ -224,13 +269,14 @@ synchronizeControls();
 updateVisibility();
 
 async function restorePrayerLocation() {
-  if (!prayerLocation.state.enabled) return;
+  if (!prayerLocation.state.enabled || prayerCity) return;
   try {
     const permission = await navigator.permissions?.query({ name: "geolocation" });
-    if (permission?.state === "granted" && prayerLocation.state.status === "idle") prayerLocation.request();
+    if (permission?.state === "granted" && !prayerCity && prayerLocation.state.status === "idle") prayerLocation.request();
   } catch {
     // Browsers without a permission query can still use the location button.
   }
 }
 
 restorePrayerLocation();
+registerOfflineSupport();

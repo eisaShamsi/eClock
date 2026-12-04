@@ -8,7 +8,9 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
-- Optional prayer times below the calendar, calculated locally with the Hijri Calendar model after location permission.
+- Offline city search for prayer times, with a saved city selection and its name above the schedule.
+- A browser cache for reopening the clock, calendars, and city catalog after the first online visit.
+- Optional prayer times below the calendar, calculated locally with the Hijri Calendar model.
 - Thirty-six bundled language packs with Arabic as the default. Automatic numerals follow the language and explicit numeral choices remain independent.
 - Separate primary and secondary calendar selectors, with Hebrew, Persian, Chinese, Japanese, and other browser-supported secondary calendars.
 - Optional week numbers calculated from the selected first weekday and saved locally.
@@ -24,6 +26,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Prayer times use the clock's 12/24-hour format and are centered in their tiles.
 - The time-zone picker groups the bundled IANA geographic catalog by region. The calendar shades the last two weekdays according to the selected start day.
 - The 24-hour clock shows four compact digits and smaller optional seconds. Day numbers in both calendar grids are bold.
 - Expanded the README with project status, documentation links, and founding identity.

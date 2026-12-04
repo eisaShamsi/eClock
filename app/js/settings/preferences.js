@@ -1,6 +1,7 @@
 import { CALENDAR_MODES, isHijriAdjustment } from "../calendar/modes.js";
 import { CLOCK_TIME_ZONES } from "../clock/time-zones.js";
 import { getLocale } from "../i18n/locales.js";
+import { getCity } from "../prayer/cities.js";
 
 export const PREFERENCES_KEY = "eclock.preferences";
 const SCHEMA_VERSION = 1;
@@ -23,6 +24,7 @@ const DEFAULTS = Object.freeze({
   firstWeekday: 6,
   showWeekNumbers: false,
   showPrayerTimes: false,
+  prayerCityId: null,
   layout: "balanced",
   theme: "dark",
   fontScale: 100,
@@ -51,6 +53,7 @@ function normalize(values) {
       : DEFAULTS.firstWeekday,
     showWeekNumbers: values.showWeekNumbers === true,
     showPrayerTimes: values.showPrayerTimes === true,
+    prayerCityId: getCity(values.prayerCityId)?.id ?? DEFAULTS.prayerCityId,
     layout: LAYOUTS.includes(values.layout) ? values.layout : DEFAULTS.layout,
     theme: THEMES.includes(values.theme) ? values.theme : DEFAULTS.theme,
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
@@ -95,6 +98,7 @@ export function createPreferences(storage) {
       firstWeekday: saved?.calendar?.firstWeekday,
       showWeekNumbers: saved?.calendar?.showWeekNumbers,
       showPrayerTimes: saved?.calendar?.showPrayerTimes,
+      prayerCityId: saved?.calendar?.prayerCityId,
       layout: saved?.display?.layout,
       theme: saved?.display?.theme,
       fontScale: saved?.display?.fontScale,
@@ -121,7 +125,7 @@ export function createPreferences(storage) {
 
       try {
         const {
-          locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showPrayerTimes,
+          locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showPrayerTimes, prayerCityId,
           layout, theme, fontScale, fontFamily, ...clock
         } = preferences;
         storage.setItem(PREFERENCES_KEY, JSON.stringify({
@@ -129,7 +133,9 @@ export function createPreferences(storage) {
           schemaVersion: SCHEMA_VERSION,
           locale: Object.hasOwn(pending, "locale") ? locale : record.locale,
           clock: { ...record.clock, ...clock },
-          calendar: { ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showPrayerTimes },
+          calendar: {
+            ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showPrayerTimes, prayerCityId,
+          },
           display: { ...record.display, layout, theme, fontScale, fontFamily },
         }));
         pending = {};

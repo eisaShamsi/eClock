@@ -16,13 +16,17 @@ export function createPrayerLocation(geolocation, onChange) {
     onChange();
   }
 
+  function reset(enabled) {
+    requestId += 1;
+    state = { enabled, status: "idle", position: null };
+  }
+
   return {
     get state() { return state; },
     setEnabled(enabled) {
-      if (state.enabled === enabled) return;
-      requestId += 1;
-      state = { enabled, status: "idle", position: null };
+      if (state.enabled !== enabled) reset(enabled);
     },
+    clear() { reset(state.enabled); },
     request() {
       if (!state.enabled || state.status === "locating") return;
       if (!geolocation) {

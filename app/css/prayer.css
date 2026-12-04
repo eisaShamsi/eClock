@@ -1,7 +1,12 @@
+.prayer-settings {
+  grid-column: 1 / -1;
+}
+
 .prayer-times {
   margin-block-start: 1rem;
   padding-block-start: 0.875rem;
   border-block-start: 1px solid var(--color-border);
+  text-align: center;
 }
 
 .prayer-times h3 {
@@ -10,11 +15,75 @@
   overflow-wrap: anywhere;
 }
 
+.prayer-city-name {
+  margin-block: 0.25rem 0;
+  font-size: calc(1rem * var(--font-scale));
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .prayer-location-note {
   margin-block: 0.25rem 0.625rem;
   color: var(--color-muted);
   font-size: calc(0.875rem * var(--font-scale));
   overflow-wrap: anywhere;
+}
+
+.prayer-city-chooser {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-end: 0.625rem;
+}
+
+.prayer-city-chooser input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.prayer-city-results {
+  max-block-size: 14rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  list-style: none;
+}
+
+.prayer-city-results [role="option"] {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.25rem;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.prayer-city-results [role="option"]:hover {
+  background: var(--color-surface);
+}
+
+.prayer-city-results [aria-selected="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.prayer-city-chooser .status {
+  margin: 0;
+}
+
+.prayer-city-chooser .status:empty {
+  position: absolute;
 }
 
 .prayer-controls {
@@ -63,14 +132,20 @@
 }
 
 .prayer-schedule div {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
   min-inline-size: 0;
+  aspect-ratio: 1;
   padding-block: 0.375rem;
   padding-inline: 0.5rem;
   border-radius: 0.5rem;
   background-color: var(--color-bg);
+  text-align: center;
 }
 
 .prayer-schedule dt {
+  align-self: end;
   color: var(--color-muted);
   font-size: calc(0.875rem * var(--font-scale));
   overflow-wrap: anywhere;

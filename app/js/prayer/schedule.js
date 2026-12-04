@@ -1,6 +1,6 @@
 import { gregorianCivilOrdinal } from "../calendar/gregorian.js";
 import { hijriDateOnCivilDay } from "../calendar/modes.js";
-import { convertDigits } from "../i18n/numerals.js";
+import { createClockProjector } from "../clock/format.js";
 import { calculatePrayerHours, PRAYER_EVENTS } from "./hijri-calculator.js";
 
 const UNIX_EPOCH = gregorianCivilOrdinal({ year: 1970, month: 1, day: 1 });
@@ -25,24 +25,31 @@ function readDeviceTimeZone() {
 }
 
 export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = {}) {
+  const projectClock = createClockProjector({ resolveDeviceZone: resolveTimeZone });
   let zone;
   let civilFormatter;
   let cached;
 
-  return function projectSchedule(instantMs, position, { locale, numberingSystem, hourCycle }) {
+  return function projectSchedule(instantMs, position, { locale, numberingSystem, hourCycle, dayPeriods }) {
     if (!position) {
       cached = null;
       return null;
     }
-    const timeZone = resolveTimeZone();
-    if (timeZone !== zone || !civilFormatter) {
+    const timeZone = position.timeZone ?? resolveTimeZone();
+    if (timeZone !== zone || civilFormatter === undefined) {
       zone = timeZone;
-      civilFormatter = new Intl.DateTimeFormat("en", {
-        calendar: "gregory", numberingSystem: "latn", timeZone,
-        year: "numeric", month: "numeric", day: "numeric",
-      });
       cached = null;
+      try {
+        civilFormatter = new Intl.DateTimeFormat("en", {
+          calendar: "gregory", numberingSystem: "latn", timeZone,
+          year: "numeric", month: "numeric", day: "numeric",
+        });
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        civilFormatter = null;
+      }
     }
+    if (!civilFormatter) return null;
     const parts = civilFormatter.formatToParts(instantMs);
     const date = Object.fromEntries(parts.filter(({ type }) => type !== "literal")
       .map(({ type, value }) => [type, Number(value)]));
@@ -61,15 +68,17 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
       highLatitude: "angleBased",
       isRamadan: method === "ummAlQura" && hijriDateOnCivilDay(ordinal)?.month === 9,
     });
-    const formatter = new Intl.DateTimeFormat(locale, {
-      timeZone, numberingSystem, hourCycle, hour: hourCycle === "h12" ? "numeric" : "2-digit", minute: "2-digit",
-    });
+    const clockPreferences = {
+      locale, numberingSystem, hourCycle, dayPeriods, showSeconds: false,
+      timeZoneChoice: timeZone ?? "device",
+    };
     const midnightUtc = (ordinal - UNIX_EPOCH) * MILLISECONDS_PER_DAY;
     const times = Object.fromEntries(PRAYER_EVENTS.map((event) => {
       const hour = hours[event];
       if (!Number.isFinite(hour)) return [event, null];
       const utcEvent = midnightUtc + Math.round(hour * 60) * MILLISECONDS_PER_MINUTE;
-      return [event, convertDigits(formatter.format(utcEvent), numberingSystem)];
+      const { timeParts } = projectClock(utcEvent, clockPreferences);
+      return [event, timeParts.map(({ value }) => value).join("")];
     }));
     cached = { ordinal, position, formatKey, times: Object.values(times).some(Boolean) ? times : null };
     return cached.times;

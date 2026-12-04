@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getCity } from "../../app/js/prayer/cities.js";
 import { createPrayerSchedule } from "../../app/js/prayer/schedule.js";
 
 const preferences = { locale: "en-GB", numberingSystem: "latn", hourCycle: "h23" };
 
 function minuteOfDay(time) {
-  const [hour, minute] = time.split(":").map(Number);
-  return hour * 60 + minute;
+  const digits = time.replace(":", "");
+  return Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2));
 }
 
 test("the UAE profile agrees within a minute with the published Dubai sample", () => {
@@ -27,8 +28,23 @@ test("the offset at each prayer instant applies on a daylight-saving transition 
   const beforeTransition = project(Date.parse("2026-03-08T05:00:00Z"), newYork, preferences);
   const afterTransition = project(Date.parse("2026-03-08T14:00:00Z"), newYork, preferences);
 
-  assert.equal(beforeTransition.fajr, "05:48");
-  assert.equal(beforeTransition.isha, "20:20");
+  assert.equal(beforeTransition.fajr, "0548");
+  assert.equal(beforeTransition.isha, "2020");
   assert.equal(afterTransition, beforeTransition);
   assert.equal(project(Date.parse("2026-03-08T14:00:00Z"), null, preferences), null);
+});
+
+test("a saved city supplies its own zone and prayer times use both clock formats", () => {
+  const project = createPrayerSchedule({ resolveTimeZone() { throw new Error("expected a city zone"); } });
+  const instant = Date.parse("2026-06-03T09:00:00Z");
+  const abuDhabi = getCity("292968");
+  const compact = project(instant, abuDhabi, { ...preferences, locale: "en-US" });
+  const twelveHour = project(instant, abuDhabi, { ...preferences, locale: "en-US", hourCycle: "h12" });
+
+  assert.ok(Object.values(compact).every((value) => /^\d{4}$/.test(value)));
+  for (const [event, time] of Object.entries(compact)) {
+    const hour = Number(time.slice(0, 2));
+    const period = hour < 12 ? "AM" : "PM";
+    assert.equal(twelveHour[event].replace(/\s+/g, " "), `${hour % 12 || 12}:${time.slice(2)} ${period}`);
+  }
 });

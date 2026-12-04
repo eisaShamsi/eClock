@@ -23,6 +23,7 @@ const DEFAULTS = Object.freeze({
   hijriAdjustment: 0,
   firstWeekday: 6,
   showWeekNumbers: false,
+  showDuror: false,
   showPrayerTimes: false,
   prayerCityId: null,
   layout: "balanced",
@@ -52,6 +53,7 @@ function normalize(values) {
       ? values.firstWeekday
       : DEFAULTS.firstWeekday,
     showWeekNumbers: values.showWeekNumbers === true,
+    showDuror: values.showDuror === true,
     showPrayerTimes: values.showPrayerTimes === true,
     prayerCityId: getCity(values.prayerCityId)?.id ?? DEFAULTS.prayerCityId,
     layout: LAYOUTS.includes(values.layout) ? values.layout : DEFAULTS.layout,
@@ -97,6 +99,7 @@ export function createPreferences(storage) {
       hijriAdjustment: saved?.calendar?.hijriAdjustment,
       firstWeekday: saved?.calendar?.firstWeekday,
       showWeekNumbers: saved?.calendar?.showWeekNumbers,
+      showDuror: saved?.calendar?.showDuror,
       showPrayerTimes: saved?.calendar?.showPrayerTimes,
       prayerCityId: saved?.calendar?.prayerCityId,
       layout: saved?.display?.layout,
@@ -125,7 +128,7 @@ export function createPreferences(storage) {
 
       try {
         const {
-          locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showPrayerTimes, prayerCityId,
+          locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror, showPrayerTimes, prayerCityId,
           layout, theme, fontScale, fontFamily, ...clock
         } = preferences;
         storage.setItem(PREFERENCES_KEY, JSON.stringify({
@@ -134,7 +137,8 @@ export function createPreferences(storage) {
           locale: Object.hasOwn(pending, "locale") ? locale : record.locale,
           clock: { ...record.clock, ...clock },
           calendar: {
-            ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showPrayerTimes, prayerCityId,
+            ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
+            showPrayerTimes, prayerCityId,
           },
           display: { ...record.display, layout, theme, fontScale, fontFamily },
         }));

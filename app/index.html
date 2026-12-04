@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/calendar.css">
   <link rel="stylesheet" href="./css/prayer.css">
+  <link rel="stylesheet" href="./css/duror.css">
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -105,6 +106,10 @@
             <label class="choice">
               <input name="showWeekNumbers" type="checkbox">
               <span data-label="showWeekNumbers">إظهار أرقام الأسابيع</span>
+            </label>
+            <label class="choice">
+              <input id="show-duror" name="showDuror" type="checkbox" aria-controls="duror-launcher">
+              <span id="duror-setting-label">إظهار ديرة الدرور</span>
             </label>
           </div>
         </fieldset>
@@ -243,7 +248,45 @@
           </div>
         </dl>
       </section>
+      <div id="duror-launcher" class="duror-launcher" hidden>
+        <div class="calendar-nav">
+          <button id="duror-open" type="button" aria-controls="duror-page">ديرة الدرور</button>
+        </div>
+      </div>
     </section>
+  </main>
+  <main id="duror-page" class="duror-page" aria-labelledby="duror-heading" hidden>
+    <header class="duror-header">
+      <div class="calendar-nav duror-back">
+        <button id="duror-back" type="button" aria-controls="display">العودة إلى التقويم</button>
+      </div>
+      <h2 id="duror-heading" tabindex="-1">ديرة الدرور</h2>
+    </header>
+    <p id="duror-unavailable" class="status" role="status" hidden>ديرة الدرور غير متاحة لهذا التاريخ.</p>
+    <div id="duror-reading" hidden>
+      <time id="duror-date" class="duror-current-date" aria-live="polite" aria-atomic="true"></time>
+      <div id="duror-navigation" class="calendar-nav duror-navigation" role="group" aria-label="التاريخ">
+        <button id="duror-previous" type="button">اليوم السابق</button>
+        <button id="duror-today" type="button">اليوم</button>
+        <button id="duror-next" type="button">اليوم التالي</button>
+      </div>
+      <dl class="duror-metrics">
+        <div>
+          <dt id="duror-cycle-day-label">اليوم من السنة السهيلية</dt>
+          <dd id="duror-cycle-day"></dd>
+        </div>
+        <div>
+          <dt id="duror-suhail-label">بداية السنة السهيلية</dt>
+          <dd><time id="duror-suhail-start"></time></dd>
+        </div>
+      </dl>
+      <div class="duror-body">
+        <div id="duror-wheel"></div>
+        <div id="duror-details"></div>
+      </div>
+      <p class="duror-source"><a id="duror-source"
+        href="https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/DIRAT_DUROR_SPEC.md" target="_blank" rel="noreferrer">مرجع Hijri Calendar</a></p>
+    </div>
   </main>
 </body>
 </html>

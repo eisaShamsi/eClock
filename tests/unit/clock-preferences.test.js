@@ -34,6 +34,7 @@ test("numeral selection survives a new session independently of zone and time fo
     calendarSystem: "gregory",
     firstWeekday: 6,
     showWeekNumbers: false,
+    showDuror: false,
     showPrayerTimes: false,
     prayerCityId: null,
     hijriAdjustment: 0,
@@ -188,6 +189,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     locale: "ar-AE",
     hijriAdjustment: 0,
     showWeekNumbers: false,
+    showDuror: false,
     showPrayerTimes: false,
     prayerCityId: null,
     layout: "calendar-first",
@@ -198,7 +200,8 @@ test("display defaults extend legacy preferences while display edits preserve ex
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
     ...legacy,
     calendar: {
-      ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showPrayerTimes: false, prayerCityId: null,
+      ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
+      showPrayerTimes: false, prayerCityId: null,
     },
     display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system" },
   });
@@ -291,7 +294,7 @@ test("all calendar modes save independently of the signed Hijri adjustment and o
   assert.equal(record.schemaVersion, 1);
   assert.deepEqual(record.calendar, {
     calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false,
-    showPrayerTimes: false, prayerCityId: null,
+    showDuror: false, showPrayerTimes: false, prayerCityId: null,
   });
 });
 
@@ -311,6 +314,22 @@ test("prayer times visibility is opt-in and persists independently of the clock 
 
   settings.update("prayerCityId", "unknown");
   assert.equal(createPreferences(storage).preferences.prayerCityId, null);
+});
+
+test("Dirat Al-Duror is opt-in and persists independently of prayer times", () => {
+  const storage = storedPreferences(null);
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.showDuror, false);
+
+  settings.update("showDuror", true);
+  assert.equal(createPreferences(storage).preferences.showDuror, true);
+  assert.equal(createPreferences(storage).preferences.showPrayerTimes, false);
+
+  settings.update("showPrayerTimes", true);
+  settings.update("showDuror", false);
+  const restored = createPreferences(storage).preferences;
+  assert.equal(restored.showDuror, false);
+  assert.equal(restored.showPrayerTimes, true);
 });
 
 test("week numbers and new secondary calendar choices persist independently", () => {

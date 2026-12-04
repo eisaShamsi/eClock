@@ -49,6 +49,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 | CAL-010 | Optional week numbers | A saved setting displays a week number beside each row. The week starts on the selected weekday, and week 1 contains January 4 of the Gregorian week-year. |
 | CAL-011 | Optional location-based prayer times | A setting enables a daily prayer schedule below the calendar. The app accepts an explicit browser location request or a manually selected city and calculates times locally using the approved Hijri Calendar model. The times follow the clock's 12/24-hour setting and are centered in their tiles. |
 | CAL-013 | Offline prayer city selection | A user can find and select a bundled city with offline resources available, including after reloading. The app saves the selected city identifier, displays the city above the times, and calculates the schedule using that city's day, time zone and coordinates. |
+| CAL-014 | Optional Dirat Al-Duror | A saved calendar setting defaults to off. Turning it on reveals a button below the calendar and any visible prayer schedule. The button opens the locally available seasonal wheel from Hijri Calendar. A return button restores the previously viewed calendar month. |
 | UI-008 | Typeface selection | At most six independently saved typeface choices include Dubai and Calibri. Available device fonts are used with a bundled fallback when unavailable. |
 
 The project owner adopted Hijri Calendar as the reference for prayer times and superseded `CAL-012`, the earlier Salatuk iOS comparison requirement.

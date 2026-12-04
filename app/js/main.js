@@ -18,6 +18,7 @@ import { createCalendarSettings } from "./ui/calendar-settings.js";
 import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from "./ui/calendar-view.js";
 import { createClockView } from "./ui/clock-view.js";
 import { createDisplayView } from "./ui/display-view.js";
+import { createDurorPage } from "./ui/duror-page.js";
 import { createLanguageView } from "./ui/language-view.js";
 import { createPrayerView } from "./ui/prayer-view.js";
 import { createTimeZoneSelect } from "./ui/time-zone-view.js";
@@ -49,6 +50,7 @@ const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
 const adjustmentReset = document.getElementById("hijri-adjustment-reset");
 const applyDisplayPreferences = createDisplayView(document);
 const applyLanguage = createLanguageView(document, form.elements.namedItem("locale"), firstWeekdaySelect);
+const durorPage = createDurorPage(document, () => controller.refresh());
 let messages;
 let selectTimeZone;
 let renderCalendar;
@@ -135,6 +137,7 @@ function synchronizeControls() {
     if (option.textContent !== label) option.textContent = label;
   }
   applyDisplayPreferences(settings.preferences);
+  durorPage.applySettings(settings.preferences);
 
   const status = settings.unsaved ? messages.saveUnavailable : "";
   if (settingsStatus.textContent !== status) settingsStatus.textContent = status;
@@ -201,6 +204,7 @@ const controller = createClockController({
     renderClock({ ...snapshot, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
     renderCalendar(calendar.getView(firstWeekday), preferences);
     renderPrayerTimes(snapshot.instantMs, preferences);
+    durorPage.render(gregorianDate, preferences, messages);
   },
 });
 

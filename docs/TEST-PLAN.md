@@ -98,6 +98,10 @@ Compare all six calculated times against the approved Hijri Calendar reference w
 
 After a successful online visit at `/eClock/`, wait for the page to be controlled by its service worker. Disconnect the test browser and reopen the app both by reload and in a new tab. Enable prayer times and type in the single city field. Verify that suggestions appear as the query changes, that tapping a suggestion or selecting it with the keyboard commits the city, and that dismissing suggestions preserves the saved city. Confirm that the field and the name above the six events show the selection after reopening. Change the city while offline. Use a device zone and clock display zone different from the chosen city and check each schedule against the chosen city's zone. Verify that searching and selecting a city make no GPS requests and that a refused device-location request preserves the manual schedule.
 
+### T-CAL-014
+
+Start with fresh preferences and verify that the Dirat Al-Duror launcher is hidden. Enable it in calendar settings and check its position both with and without the prayer schedule. Browse to a different month, open Dirat Al-Duror, and confirm that its initial date is today in the selected clock time zone. Select a different day using the controls and the wheel, including touch and keyboard input. Check the end of Al-Masariq on 14 August and the new cycle on 15 August in a common and leap cycle. Return to the same calendar month and verify focus. Repeat with RTL and LTR, in portrait and landscape, and verify localized labels and numerals. Reload for preference persistence. Disable while in the wheel and verify that the calendar returns and the launcher is hidden. Repeat the launch and navigation after a service-worker-controlled offline reload. Reproduce on the target iPad. [Calendar model tests](../tests/unit/duror-calendar.test.js)
+
 ## Interface tests
 
 ### T-UI-001

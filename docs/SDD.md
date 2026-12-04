@@ -87,6 +87,12 @@ Calculate the five prayers and sunrise with the astronomical model and method pr
 
 Use the pinned Hijri Calendar implementation as the reference for calculation results. Published local timetables provide supplementary checks for specific dates and locations. [Prayer schedule verification](TEST-PLAN.md#t-cal-011)
 
+### Dirat Al-Duror
+
+An independent calendar setting reveals the launcher below the month grid and any prayer schedule. It opens a dedicated view within the local app shell. Return restores the browsed month and moves focus to the launcher. First opening and the Today button use the current civil day in the selected clock time zone.
+
+The local data model adapts the Hijri Calendar wheel and its traditional periods. The upstream specification cites *Al-Durur wa Al-Tawaliʿ* (الدرور والطوالع) from the Sheikh Zayed Grand Mosque Centre. The wheel places 20 June at the top and progresses counterclockwise. The Suhail cycle uses the upstream default of 15 August and contains 36 ten-day periods followed by five or six days of Al-Masariq. The Hijri band applies the user's manual Hijri correction. Both the day controls and the wheel can select a date. The accompanying text identifies the active periods. The wheel, period data, and interface labels are bundled for offline use and require no location permission. [Hijri Calendar design and references](https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/DIRAT_DUROR_SPEC.md)
+
 <a id="localization"></a>
 
 ## Internationalization

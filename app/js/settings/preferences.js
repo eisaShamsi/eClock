@@ -21,6 +21,7 @@ const DEFAULTS = Object.freeze({
   calendarSystem: "gregory",
   hijriAdjustment: 0,
   firstWeekday: 6,
+  showWeekNumbers: false,
   layout: "balanced",
   theme: "dark",
   fontScale: 100,
@@ -47,6 +48,7 @@ function normalize(values) {
       && values.firstWeekday >= 0 && values.firstWeekday <= 6
       ? values.firstWeekday
       : DEFAULTS.firstWeekday,
+    showWeekNumbers: values.showWeekNumbers === true,
     layout: LAYOUTS.includes(values.layout) ? values.layout : DEFAULTS.layout,
     theme: THEMES.includes(values.theme) ? values.theme : DEFAULTS.theme,
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
@@ -89,6 +91,7 @@ export function createPreferences(storage) {
       calendarSystem: saved?.calendar?.calendarSystem,
       hijriAdjustment: saved?.calendar?.hijriAdjustment,
       firstWeekday: saved?.calendar?.firstWeekday,
+      showWeekNumbers: saved?.calendar?.showWeekNumbers,
       layout: saved?.display?.layout,
       theme: saved?.display?.theme,
       fontScale: saved?.display?.fontScale,
@@ -115,7 +118,7 @@ export function createPreferences(storage) {
 
       try {
         const {
-          locale, calendarSystem, hijriAdjustment, firstWeekday,
+          locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers,
           layout, theme, fontScale, fontFamily, ...clock
         } = preferences;
         storage.setItem(PREFERENCES_KEY, JSON.stringify({
@@ -123,7 +126,7 @@ export function createPreferences(storage) {
           schemaVersion: SCHEMA_VERSION,
           locale: Object.hasOwn(pending, "locale") ? locale : record.locale,
           clock: { ...record.clock, ...clock },
-          calendar: { ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday },
+          calendar: { ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers },
           display: { ...record.display, layout, theme, fontScale, fontFamily },
         }));
         pending = {};

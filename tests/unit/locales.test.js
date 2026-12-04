@@ -8,12 +8,13 @@ test("each bundled locale supplies the interface labels and calendar names", () 
   const labelKeys = new Set(Array.from(markup.matchAll(/data-(?:aria-)?label="(\w+)"/g), ([, key]) => key));
   const arabic = getLocale();
 
-  assert.equal(LOCALES.length, 6);
+  assert.equal(LOCALES.length, 36);
   assert.equal(new Set(LOCALES.map(({ locale }) => locale)).size, LOCALES.length);
-  for (const pack of LOCALES) {
+  for (const { locale } of LOCALES) {
+    const pack = getLocale(locale);
     assert.equal(Intl.getCanonicalLocales(pack.locale)[0], pack.locale);
     for (const key of Object.keys(arabic)) assert.ok(Object.hasOwn(pack, key), `${pack.locale}: ${key}`);
-    for (const key of labelKeys) {
+    for (const key of new Set([...labelKeys, ...Object.keys(arabic.ui)])) {
       assert.ok(pack.ui[key]?.trim(), `${pack.locale}: ${key}`);
     }
     for (const key of ["months", "hijriMonths", "weekdays", "weekdayShort"]) {

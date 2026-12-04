@@ -111,6 +111,17 @@
   display: none;
 }
 
+.calendar-grid .week-number,
+.calendar-grid .week-number-heading {
+  color: var(--color-secondary-calendar);
+  border-inline-end: 1px solid var(--color-border);
+  font-size: calc(clamp(0.65rem, 1.45vw, 0.9rem) * var(--font-scale));
+}
+
+#calendar-status:empty {
+  position: absolute;
+}
+
 @container calendar (min-width: 34rem) {
   .weekday-short {
     display: none;

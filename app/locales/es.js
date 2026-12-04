@@ -59,6 +59,11 @@ export const spanish = {
     'Asia/Kathmandu': 'Hora de Katmandú',
   },
   ui: {
+    secondaryCalendar: 'Calendario secundario',
+    noSecondaryCalendar: 'Sin calendario secundario',
+    calendarUnavailable: 'El calendario secundario seleccionado no está disponible en este navegador.',
+    weekNumber: 'Número de semana',
+    showWeekNumbers: 'Mostrar los números de semana',
     settings: 'Ajustes',
     language: 'Idioma',
     clock: 'Reloj',

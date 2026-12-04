@@ -1,10 +1,16 @@
 # Changelog
 
+طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
+
+Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
+
 ## Unreleased
 
 ### Added
 
-- Local language packs for Arabic, English, French, Spanish, Russian, and Simplified Chinese. Arabic remains the default. The automatic numeral setting follows the language and explicit numeral choices remain independent.
+- Thirty-six bundled language packs with Arabic as the default. Automatic numerals follow the language and explicit numeral choices remain independent.
+- Separate primary and secondary calendar selectors, with Hebrew, Persian, Chinese, Japanese, and other browser-supported secondary calendars.
+- Optional week numbers calculated from the selected first weekday and saved locally.
 - Abu Dhabi and Dubai appear separately in the time-zone picker and use the same `Asia/Dubai` rules.
 - Combined Gregorian and Hijri views in either primary order, with a saved Hijri correction of up to one day in either direction.
 - Balanced, clock-first, and calendar-first layouts, with light, dark, and amber themes and four text sizes. Display preferences are saved locally.

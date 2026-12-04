@@ -77,6 +77,14 @@ Gregorian navigation runs from year 1 to 9999 CE and Hijri navigation from 1 to 
 
 The manual correction control follows the founder's Hijri Calendar's minus, displayed value, plus, and reset pattern. The setting is a single local preference of −1, 0, or +1 applied uniformly to the displayed Hijri dates. A positive correction advances the displayed Hijri date one day. Calendar grids and their weekday headers use the corrected mapping to physical civil days, including when the correction crosses a month boundary. Gregorian dates and the clock's selected-zone instant are independent of this setting. Zero restores the original tabular calculation. [Upstream correction controls](https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/index.html#L207-L215)
 
+### Prayer times
+
+The optional daily schedule sits below the month grid. Its visibility defaults to off. Enabling it or activating the location button requests a single browser location fix. A reload restores the schedule automatically when browser permission is already granted. The app keeps coordinates and altitude in session memory and stores only the visibility preference. It sends no coordinates or network requests to a prayer or geocoding service.
+
+Calculate the five prayers and sunrise with the astronomical model and method profiles from the founder's Hijri Calendar. Use coordinates, available elevation, and the civil date in the device's configured time zone. Use the UAE profile for `Asia/Dubai` and the Hijri Calendar MWL default for zones without a regional profile. Resolve each event instant in the device's zone to apply daylight-saving offsets. The clock's separate time-zone selection and navigation to another calendar month leave the prayer schedule on the current device-local date. Use the upstream angle-based fallback for missing twilight events when sunrise and sunset are available. Show a dash when a specific event cannot be calculated. [Pinned Hijri Calendar model](https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/prayer-times.js)
+
+Use the pinned Hijri Calendar implementation as the reference for calculation results. Published local timetables provide supplementary checks for specific dates and locations. [Prayer schedule verification](TEST-PLAN.md#t-cal-011)
+
 <a id="localization"></a>
 
 ## Internationalization

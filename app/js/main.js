@@ -1,3 +1,4 @@
+import { prayerMessagesFor } from "../locales/prayer.js";
 import { CALENDAR_MODES } from "./calendar/modes.js";
 import { createCalendarState } from "./calendar/state.js";
 import { createClockController } from "./clock/controller.js";
@@ -5,6 +6,8 @@ import { createClockProjector } from "./clock/format.js";
 import { getSelectableTimeZones } from "./clock/time-zones.js";
 import { getLocale, resolveNumberingSystem } from "./i18n/locales.js";
 import { convertDigits } from "./i18n/numerals.js";
+import { createPrayerLocation } from "./prayer/location.js";
+import { createPrayerSchedule } from "./prayer/schedule.js";
 import {
   PREFERENCES_KEY,
   createPreferences,
@@ -14,6 +17,7 @@ import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from
 import { createClockView } from "./ui/clock-view.js";
 import { createDisplayView } from "./ui/display-view.js";
 import { createLanguageView } from "./ui/language-view.js";
+import { createPrayerView } from "./ui/prayer-view.js";
 import { createTimeZoneSelect } from "./ui/time-zone-view.js";
 
 function browserStorage() {
@@ -30,6 +34,7 @@ const settingsStatus = document.getElementById("settings-status");
 const hourCycleSelect = form.elements.namedItem("hourCycle");
 const timeZoneSelect = form.elements.namedItem("timeZoneChoice");
 const firstWeekdaySelect = form.elements.namedItem("firstWeekday");
+const prayerTimesOption = form.elements.namedItem("showPrayerTimes");
 const fontScaleSelect = form.elements.namedItem("fontScale");
 const primaryCalendarSelect = form.elements.namedItem("primaryCalendar");
 const secondaryCalendarSelect = form.elements.namedItem("secondaryCalendar");
@@ -42,6 +47,9 @@ const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
 const adjustmentReset = document.getElementById("hijri-adjustment-reset");
 const applyDisplayPreferences = createDisplayView(document);
 const applyLanguage = createLanguageView(document, form.elements.namedItem("locale"), firstWeekdaySelect);
+const renderPrayer = createPrayerView(document);
+const prayerLocation = createPrayerLocation(navigator.geolocation, () => controller.refresh());
+const projectPrayer = createPrayerSchedule();
 let messages;
 let selectTimeZone;
 let renderCalendar;
@@ -68,8 +76,10 @@ function synchronizeControls() {
 
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    layout, theme, fontScale, fontFamily, hijriAdjustment, showWeekNumbers,
+    layout, theme, fontScale, fontFamily, hijriAdjustment, showWeekNumbers, showPrayerTimes,
   } = effectivePreferences();
+  prayerTimesOption.checked = showPrayerTimes;
+  prayerLocation.setEnabled(showPrayerTimes);
   hourCycleSelect.value = hourCycle;
   for (const option of hourCycleSelect.options) {
     const label = messages.hourFormats[numberingSystem][option.value];
@@ -138,6 +148,14 @@ const controller = createClockController({
     const weekdayText = showSharedWeekday ? snapshot.weekdayText : null;
     renderClock({ ...snapshot, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
     renderCalendar(calendar.getView(firstWeekday), preferences);
+    const { enabled, status, position } = prayerLocation.state;
+    const times = projectPrayer(snapshot.instantMs, position, preferences);
+    renderPrayer({
+      enabled,
+      status: status === "ready" && !times ? "calculationUnavailable" : status,
+      times,
+      messages: prayerMessagesFor(preferences.locale),
+    });
   },
 });
 
@@ -157,7 +175,10 @@ form.addEventListener("change", ({ target }) => {
   const value = target.type === "checkbox" ? target.checked
     : numericPreference ? Number(target.value) : target.value;
   updatePreference(target.name, value);
+  if (target === prayerTimesOption && value) prayerLocation.request();
 });
+
+document.getElementById("prayer-refresh-location").addEventListener("click", prayerLocation.request);
 
 adjustmentMinus.addEventListener("click", () => (
   updatePreference("hijriAdjustment", Math.max(-1, settings.preferences.hijriAdjustment - 1))
@@ -201,3 +222,15 @@ window.addEventListener("focus", () => {
 
 synchronizeControls();
 updateVisibility();
+
+async function restorePrayerLocation() {
+  if (!prayerLocation.state.enabled) return;
+  try {
+    const permission = await navigator.permissions?.query({ name: "geolocation" });
+    if (permission?.state === "granted" && prayerLocation.state.status === "idle") prayerLocation.request();
+  } catch {
+    // Browsers without a permission query can still use the location button.
+  }
+}
+
+restorePrayerLocation();

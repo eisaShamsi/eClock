@@ -88,6 +88,12 @@ Pair both primary calendars with each resolved secondary calendar. Compare cell 
 
 Enable week numbers and check that each row receives one localized number. Check a December/January boundary for all seven starting weekdays, including Monday against ISO 8601. Repeat with a Hijri primary and a secondary calendar. Confirm that switching the first weekday recalculates the numbers, that the added column preserves weekend shading, and that disabling the setting or reloading preserves the chosen visibility.
 
+### T-CAL-011
+
+Verify that the prayer option starts off and activation requests a location fix. Simulate permission granted, denied, and unavailable, and retry after revoking an existing permission. Reject a late callback after disabling the setting. Verify that reloading with existing browser permission refreshes the location, while reloading without permission offers an explicit request. Confirm that the stored settings contain the visibility preference and that the app sends no location or prayer requests to external services. Verify that the six events appear below the calendar with locale and numeral formatting and change at device-local midnight. Repeat with the clock set to another zone and test a daylight-saving transition. Reproduce on the target iPad in Safari and via the Home Screen once installation is available. [Upstream fixtures](https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/test-prayer.js) · [IACAD Dubai calendar sample](https://iacad.gov.ae/assets/b4d53ecb/ramadan-in-dubai-2026-ad-1447-ah.aspx#page=3)
+
+Compare all six calculated times against the approved Hijri Calendar reference with the same date, location, elevation, time zone, and method. Use a published city timetable as a separate spot check and record the difference for each event. [Calculation tests](../tests/unit/hijri-prayer-calculator.test.js) · [Dubai spot check](../tests/unit/prayer-schedule.test.js)
+
 ## Interface tests
 
 ### T-UI-001

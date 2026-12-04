@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createPrayerLocation } from "../../app/js/prayer/location.js";
+
+test("location requires enablement and ignores stale responses after disabling", () => {
+  const requests = [];
+  const location = createPrayerLocation({
+    getCurrentPosition(resolve, reject) { requests.push({ resolve, reject }); },
+  }, () => {});
+
+  location.request();
+  assert.equal(requests.length, 0);
+  location.setEnabled(true);
+  location.request();
+  location.request();
+  assert.equal(requests.length, 1);
+  location.setEnabled(false);
+  location.setEnabled(true);
+  location.request();
+  requests[0].resolve({ coords: { latitude: 40, longitude: -74 } });
+  assert.equal(location.state.status, "locating");
+  requests[1].resolve({ coords: { latitude: 25.2, longitude: 55.3, altitude: null } });
+  assert.deepEqual(location.state.position, { latitude: 25.2, longitude: 55.3, elevation: 0 });
+  location.setEnabled(false);
+  assert.equal(location.state.position, null);
+});
+
+test("a permission refusal and invalid coordinates never produce a usable position", () => {
+  const requests = [];
+  const location = createPrayerLocation({
+    getCurrentPosition(resolve, reject) { requests.push({ resolve, reject }); },
+  }, () => {});
+  location.setEnabled(true);
+  location.request();
+  requests[0].reject({ code: 1 });
+  assert.equal(location.state.status, "locationDenied");
+  location.request();
+  requests[1].resolve({ coords: { latitude: 100, longitude: 55 } });
+  assert.equal(location.state.status, "locationUnavailable");
+  assert.equal(location.state.position, null);
+});

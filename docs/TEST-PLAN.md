@@ -64,6 +64,14 @@ Browse to a different month and year, then activate Today once. Verify that the 
 
 Select each supported first weekday and verify that both weekday headers and matching day cells shift together. Exercise a month whose first day lies away from the first column, both supported calendars, and representative RTL and LTR directions. Confirm that changing the first weekday preserves the selected calendar and zone.
 
+### T-CAL-007
+
+Start with a fresh Gregorian view, then exercise Hijri alone and both primary/secondary orders. In each combined view, compare clock dates, today's marker, and both day numbers in occupied cells against known civil pairs. Inspect the secondary month range when it crosses a month or year. Navigate by month and year, rotate the display, and return to Today. Verify that grid navigation follows the primary calendar and that both views follow the selected time zone.
+
+### T-CAL-008
+
+At 2026-02-18 in the selected time zone, verify that the tabular Hijri date is 1 Ramadan 1447. The decrement must show 29 Shaʽban, the increment must show 2 Ramadan, and reset must restore 1 Ramadan. Check both combined views, including primary-month selection, weekday alignment, and today's marker when the correction changes the Hijri month. Verify that the Gregorian date stays February 18, the controls stop at one day in either direction, and the saved correction survives reload.
+
 ## Interface tests
 
 ### T-UI-001

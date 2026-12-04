@@ -4,6 +4,8 @@
 
 ### Added
 
+- Local language packs for Arabic, English, French, Spanish, Russian, and Simplified Chinese. Arabic remains the default. The automatic numeral setting follows the language and explicit numeral choices remain independent.
+- Abu Dhabi and Dubai appear separately in the time-zone picker and use the same `Asia/Dubai` rules.
 - Combined Gregorian and Hijri views in either primary order, with a saved Hijri correction of up to one day in either direction.
 - Balanced, clock-first, and calendar-first layouts, with light, dark, and amber themes and four text sizes. Display preferences are saved locally.
 - Six typeface options including device-provided Dubai and Calibri, with bundled Noto typefaces and fallback.

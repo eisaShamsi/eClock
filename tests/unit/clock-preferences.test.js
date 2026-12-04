@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getLocale, LOCALES, resolveNumberingSystem } from "../../app/js/i18n/locales.js";
 import {
   PREFERENCES_KEY,
   createPreferences,
@@ -25,6 +26,7 @@ test("numeral selection survives a new session independently of zone and time fo
 
   const restored = createPreferences(storage);
   assert.deepEqual(restored.preferences, {
+    locale: "ar-AE",
     hourCycle: "h12",
     showSeconds: false,
     timeZoneChoice: "Asia/Dubai",
@@ -38,6 +40,38 @@ test("numeral selection survives a new session independently of zone and time fo
     fontFamily: "system",
   });
   assert.equal(restored.unsaved, false);
+});
+
+test("language follows locale numerals by default and leaves explicit choices independent", () => {
+  const storage = storedPreferences(null);
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.locale, "ar-AE");
+  assert.equal(settings.preferences.numberingSystem, "auto");
+  settings.update("calendarSystem", "hijri-gregory");
+  settings.update("firstWeekday", 1);
+  settings.update("timeZoneChoice", "abu-dhabi");
+
+  for (const { locale } of LOCALES) {
+    settings.update("locale", locale);
+    const restored = createPreferences(storage).preferences;
+    assert.equal(restored.locale, locale);
+    assert.equal(restored.calendarSystem, "hijri-gregory");
+    assert.equal(restored.firstWeekday, 1);
+    assert.equal(restored.timeZoneChoice, "abu-dhabi");
+    assert.equal(
+      resolveNumberingSystem(restored.numberingSystem, getLocale(locale)),
+      locale === "ar-AE" ? "arab" : "latn",
+    );
+  }
+
+  settings.update("numberingSystem", "arab");
+  settings.update("locale", "fr-FR");
+  const restored = createPreferences(storage).preferences;
+  assert.equal(restored.numberingSystem, "arab");
+  assert.equal(resolveNumberingSystem(restored.numberingSystem, getLocale(restored.locale)), "arab");
+
+  settings.update("locale", "unsupported");
+  assert.equal(createPreferences(storage).preferences.locale, "ar-AE");
 });
 
 test("an unsupported schema remains intact when a session preference changes", () => {
@@ -147,6 +181,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
   assert.deepEqual(createPreferences(storage).preferences, {
     ...legacy.clock,
     ...legacy.calendar,
+    locale: "ar-AE",
     hijriAdjustment: 0,
     layout: "calendar-first",
     theme: "amber",

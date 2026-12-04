@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClockProjector } from "../../app/js/clock/format.js";
-import { CLOCK_TIME_ZONES, getSelectableTimeZones } from "../../app/js/clock/time-zones.js";
+import { CLOCK_TIME_ZONES, getSelectableTimeZones, timeZoneForChoice } from "../../app/js/clock/time-zones.js";
 import { createPreferences, PREFERENCES_KEY } from "../../app/js/settings/preferences.js";
 
 function timeFields(snapshot) {
@@ -48,38 +48,56 @@ test("T-CLK-003 offers a worldwide location catalog and retains the previous zon
     assert.ok(selectable.includes(zone), zone);
   }
 
-  for (const zone of selectable.slice(2)) {
-    assert.ok(CLOCK_TIME_ZONES.includes(zone), zone);
-    assert.doesNotThrow(() => new Intl.DateTimeFormat("en", { timeZone: zone }), zone);
+  for (const choice of selectable.slice(2)) {
+    assert.ok(CLOCK_TIME_ZONES.includes(choice), choice);
+    assert.doesNotThrow(() => new Intl.DateTimeFormat("en", { timeZone: timeZoneForChoice(choice) }), choice);
   }
 });
 
-test("T-CLK-003 filters a catalog zone that the current runtime cannot format", async t => {
+test("T-CLK-003 offers Abu Dhabi separately with Dubai's time and civil date", () => {
+  for (const choices of [CLOCK_TIME_ZONES, getSelectableTimeZones()]) {
+    const dubai = choices.indexOf("Asia/Dubai");
+    assert.deepEqual(choices.slice(dubai, dubai + 2), ["Asia/Dubai", "abu-dhabi"]);
+  }
+
+  const midnight = "2026-12-03T20:00:00Z";
+  const abuDhabi = projectIn(midnight, "abu-dhabi");
+  assert.deepEqual(abuDhabi, projectIn(midnight, "Asia/Dubai"));
+  assert.equal(abuDhabi.effectiveTimeZone, "Asia/Dubai");
+  assert.deepEqual(timeFields(abuDhabi), { hour: "00", minute: "00" });
+  assert.deepEqual(abuDhabi.gregorianDate, { year: 2026, month: 12, day: 4 });
+});
+
+test("T-CLK-003 filters catalog choices whose zone the runtime cannot format", async t => {
   const DateTimeFormat = Intl.DateTimeFormat;
   t.mock.method(Intl, "DateTimeFormat", class extends DateTimeFormat {
     constructor(locale, options) {
-      if (options?.timeZone === "Europe/Paris") throw new RangeError("Unsupported time zone");
+      if (["Europe/Paris", "Asia/Dubai"].includes(options?.timeZone)) {
+        throw new RangeError("Unsupported time zone");
+      }
       super(locale, options);
     }
   });
 
   const legacy = await import("../../app/js/clock/time-zones.js?legacy-runtime");
-  assert.ok(legacy.CLOCK_TIME_ZONES.includes("Europe/Paris"));
-  assert.ok(!legacy.getSelectableTimeZones().includes("Europe/Paris"));
   assert.ok(legacy.getSelectableTimeZones().includes("America/New_York"));
 
-  const storedParis = new Map([
-    [PREFERENCES_KEY, JSON.stringify({ schemaVersion: 1, clock: { timeZoneChoice: "Europe/Paris" } })],
-  ]);
-  const restored = createPreferences({ getItem: key => storedParis.get(key) });
-  assert.equal(restored.preferences.timeZoneChoice, "Europe/Paris");
   const legacyProject = createClockProjector({ resolveDeviceZone: () => "UTC" });
-  const snapshot = legacyProject(Date.parse("2026-01-01T00:00:00Z"), {
-    ...restored.preferences,
-    locale: "en-US",
-  });
-  assert.equal(snapshot.timeZoneFallback, true);
-  assert.equal(snapshot.effectiveTimeZone, "UTC");
+  for (const choice of ["Europe/Paris", "Asia/Dubai", "abu-dhabi"]) {
+    assert.ok(legacy.CLOCK_TIME_ZONES.includes(choice), choice);
+    assert.ok(!legacy.getSelectableTimeZones().includes(choice), choice);
+    const stored = new Map([
+      [PREFERENCES_KEY, JSON.stringify({ schemaVersion: 1, clock: { timeZoneChoice: choice } })],
+    ]);
+    const restored = createPreferences({ getItem: key => stored.get(key) });
+    assert.equal(restored.preferences.timeZoneChoice, choice);
+    const snapshot = legacyProject(Date.parse("2026-01-01T00:00:00Z"), {
+      ...restored.preferences,
+      locale: "en-US",
+    });
+    assert.equal(snapshot.timeZoneFallback, true);
+    assert.equal(snapshot.effectiveTimeZone, "UTC");
+  }
 });
 
 test("T-CLK-003 persists newly selectable zones and normalizes unknown IDs independently", () => {
@@ -92,7 +110,7 @@ test("T-CLK-003 persists newly selectable zones and normalizes unknown IDs indep
   settings.update("numberingSystem", "latn");
   settings.update("calendarSystem", "hijri");
 
-  for (const zone of ["Europe/Paris", "America/St_Johns", "Asia/Dubai", "Asia/Kathmandu", "UTC"]) {
+  for (const zone of ["Europe/Paris", "America/St_Johns", "Asia/Dubai", "abu-dhabi", "Asia/Kathmandu", "UTC"]) {
     settings.update("timeZoneChoice", zone);
     const restored = createPreferences(storage).preferences;
     assert.equal(restored.timeZoneChoice, zone);

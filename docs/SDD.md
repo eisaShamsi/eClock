@@ -1,6 +1,6 @@
 # eClock — Software Design Description
 
-**Status** — Foundation design proposal for owner review. Implementation and device verification are pending.
+**Status** — Foundation design with implementation updates. Target-device release acceptance is pending.
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 
@@ -51,6 +51,8 @@ Format time through `Intl.DateTimeFormat` with an explicit IANA zone, display lo
 
 The bundled IANA `zone.tab` catalog from release `2026f` contains 418 geographic IDs. The selector groups the IDs supported by the current browser and lists device time and UTC first. If a saved selection is unavailable, keep its value visible and use the device zone until the user chooses another option. The browser's own time-zone database supplies offsets and daylight-saving rules, and the picker needs no geolocation or external requests. [IANA release](https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz)
 
+The UI offers an Abu Dhabi entry alongside Dubai. The saved Abu Dhabi choice uses the application key `abu-dhabi` and resolves to `Asia/Dubai` for calculation. The selected entry retains its own localized label. Both choices produce the same time, date, and calendar transitions.
+
 Display `h23` as four digits in hour-minute order. Give optional seconds a narrow non-breaking separator and a smaller type size. Provide equivalent text for assistive technology with distinct hour, minute, and second fields. The `h12` display retains colons and the locale's day-period marker.
 
 ### Civil dates and navigation
@@ -75,10 +77,10 @@ The manual correction control follows the founder's Hijri Calendar's minus, disp
 
 ## Internationalization
 
-- Use UTF-8 throughout and canonical BCP 47 tags in the locale registry. Arabic is the default. Each shipped pack supplies a locale tag, default script direction, the same set of message keys, and any required local fallback strings. Validate reviewed packs against the Arabic key set at release time. Use synthetic fixtures for other scripts during development. The language picker lists reviewed, complete packs included in the release.
+- Use UTF-8 throughout and canonical BCP 47 tags in the locale registry. The initial development packs are `ar-AE`, `en-US`, `fr-FR`, `es-ES`, `ru-RU`, and `zh-CN`. Arabic is the default. Each pack supplies its tag, script direction, and the same message keys as Arabic. Validate complete packs and inspect applicable typography before declaring them supported. [Language policy](LANGUAGE-POLICY.md)
 - Keep language tag, direction preference, numbering system, calendar, display zone, and first weekday in distinct settings. Direction can follow the locale's default or be explicitly set to RTL or LTR. Setting an override changes `dir` while preserving `lang` and other preferences. Use the complete Arabic pack as the recovery path for an invalid or unavailable locale, respecting any explicit direction override. Provide script coverage for RTL including Arabic, Persian, Urdu and Hebrew, plus Latin, Cyrillic, CJK and other scripts as the approved roster expands.
 - Set `lang` and `dir` on the document and tag separately attributed text with its own language and direction. Use CSS logical properties throughout layout. Isolate mixed-direction fragments such as IANA identifiers, versions, and interpolated text with semantic BiDi markup such as `bdi`. Keep labels as whole translatable messages with named placeholders and insert the result as text. Prefer locale-aware date and number formatting with explicit options. Layer script-appropriate system fonts with a vetted bundled fallback when needed.
-- Use `arab` for Arabic-Indic digits and `latn` for Western digits, independently of language or date system. Apply the selection to clock fields, calendar headings and cells, and localized numeric setting values. Technical identifiers, such as the packaged SemVer string, preserve their literal spelling and use direction isolation. Test the target browser's resolved Intl capabilities and document any local fallback.
+- Store the numeral preference as automatic, `arab`, or `latn`. Automatic selects `arab` for `ar-AE` and `latn` for the five other initial packs. An explicit choice stays in place across language changes. Use the resolved numeral system for clock fields, calendar headings and cells, and localized numeric setting values. Gregorian remains the independent calendar default, and a language change preserves the selected calendar, time zone, first weekday, and hour format. Technical identifiers preserve their literal spelling and use direction isolation. Test the target browser's resolved Intl capabilities and document any local fallback.
 - Precache all shipped packs, direction metadata, local names, and any required fonts with the same version as the shell. Load and switch between them offline using application-local URLs. Validate key coverage, native-speaker review, shaping, calendar labels, direction, numeral switching, and offline loading before declaring a language supported.
 
 <a id="interface-and-identity"></a>
@@ -126,7 +128,7 @@ The runtime network surface is the same-origin app shell, packaged assets, and s
 
 | Decision | Proposed direction and evidence needed |
 | --- | --- |
-| V1 locale roster and Arabic tag | Ship Arabic as default. Approve the canonical Arabic locale tag and any additional translations after completeness and native-speaker review. |
+| V1 locale verification | Arabic (`ar-AE`) is the default in the initial six-pack catalog. Verify translation quality, script coverage, and correct formatting on the target device before declaring release support. |
 | Direction control | Use a locale default plus explicit RTL/LTR override to satisfy the SRS. Agree on the wording and placement of the control. |
 | Hijri validation | The calendar milestone uses the upstream tabular method and its documented navigation limits. Verify date boundaries, the caveat, and both numeral systems on the target device. |
 | Initial preferences and controls | Review default hour format, seconds, time zone, calendar, numbering, first weekday, theme, layout, and font scale. Approve the layout compositions and font-scale range after target-device readability review. |

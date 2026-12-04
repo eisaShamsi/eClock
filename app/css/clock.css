@@ -178,6 +178,11 @@ body {
   overflow-wrap: anywhere;
 }
 
+.interface-language {
+  grid-column: 1 / -1;
+  inline-size: min(100%, 22rem);
+}
+
 .field select,
 .choice {
   min-inline-size: 0;

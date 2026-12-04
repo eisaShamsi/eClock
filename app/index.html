@@ -182,10 +182,44 @@
                 <input id="play-adhan" name="playAdhan" type="checkbox" aria-controls="adhan-audio-controls">
                 <span id="play-adhan-label">تشغيل الأذان عند دخول وقت الصلاة</span>
               </label>
-              <div id="adhan-audio-controls" class="prayer-controls" hidden>
-                <button id="adhan-enable-audio" type="button" aria-describedby="adhan-audio-status" hidden>تفعيل صوت الأذان</button>
-                <a id="adhan-credits" href="./assets/audio/credits.html" target="_blank" rel="noopener">مصدر الأذان وترخيصه</a>
-                <p id="adhan-audio-status" class="status" role="status" aria-atomic="true" dir="auto"></p>
+              <div id="adhan-audio-controls" class="adhan-audio-controls" hidden>
+                <label class="field">
+                  <span id="adhan-recording-label">تسجيل الأذان</span>
+                  <select id="adhan-recording" name="adhanRecordingId">
+                    <option value="default" selected>التسجيل الافتراضي</option>
+                    <option value="makkah">المسجد الحرام</option>
+                    <option value="madinah">المسجد النبوي</option>
+                    <option value="azhar">الجامع الأزهر</option>
+                    <option value="jerusalem">المسجد الأقصى</option>
+                  </select>
+                </label>
+                <div id="adhan-regular-file-group" class="adhan-file-group" role="group" aria-labelledby="adhan-regular-file-label" hidden>
+                  <span id="adhan-regular-file-label">تسجيل الأذان المعتاد</span>
+                  <div class="prayer-controls">
+                    <label class="adhan-file-button">
+                      <input id="adhan-regular-file" type="file" accept="audio/*" class="visually-hidden" aria-labelledby="adhan-regular-file-label adhan-regular-file-choose">
+                      <span id="adhan-regular-file-choose">اختر ملفًا صوتيًا</span>
+                    </label>
+                    <button id="adhan-remove-regular" type="button" hidden>إزالة الملف</button>
+                  </div>
+                </div>
+                <div id="adhan-fajr-file-group" class="adhan-file-group" role="group" aria-labelledby="adhan-fajr-file-label" hidden>
+                  <span id="adhan-fajr-file-label">تسجيل أذان الفجر</span>
+                  <div class="prayer-controls">
+                    <label class="adhan-file-button">
+                      <input id="adhan-fajr-file" type="file" accept="audio/*" class="visually-hidden" aria-labelledby="adhan-fajr-file-label adhan-fajr-file-choose">
+                      <span id="adhan-fajr-file-choose">اختر ملفًا صوتيًا</span>
+                    </label>
+                    <button id="adhan-remove-fajr" type="button" hidden>إزالة الملف</button>
+                  </div>
+                  <p id="adhan-fajr-fallback" class="adhan-file-note" hidden>يُستخدم تسجيل الفجر الافتراضي حتى تضيف تسجيلًا.</p>
+                </div>
+                <p id="adhan-file-status" class="status" role="status" aria-atomic="true" dir="auto"></p>
+                <div class="prayer-controls">
+                  <button id="adhan-enable-audio" type="button" aria-describedby="adhan-audio-status" hidden>تفعيل صوت الأذان</button>
+                  <a id="adhan-credits" href="./assets/audio/credits.html" target="_blank" rel="noopener">مصدر الأذان وترخيصه</a>
+                  <p id="adhan-audio-status" class="status" role="status" aria-atomic="true" dir="auto"></p>
+                </div>
               </div>
             </div>
           </div>
@@ -310,5 +344,6 @@
         href="https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/DIRAT_DUROR_SPEC.md" target="_blank" rel="noreferrer">مرجع Hijri Calendar</a></p>
     </div>
   </main>
+  <button id="adhan-stop" class="adhan-stop" type="button" hidden>إيقاف الأذان</button>
 </body>
 </html>

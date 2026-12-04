@@ -94,7 +94,8 @@
 }
 
 .prayer-controls button,
-.prayer-controls a {
+.prayer-controls a,
+.adhan-file-button {
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   max-inline-size: 100%;
@@ -109,10 +110,19 @@
   cursor: pointer;
 }
 
-.prayer-controls a {
+.prayer-controls a,
+.adhan-file-button {
   display: inline-flex;
   align-items: center;
+}
+
+.prayer-controls a {
   color: var(--color-accent);
+}
+
+.adhan-file-button:focus-within {
+  outline: 0.15rem solid var(--color-accent);
+  outline-offset: 0.18rem;
 }
 
 .prayer-controls button:disabled,
@@ -136,6 +146,46 @@
   display: grid;
   gap: 0.5rem;
   margin-block-start: 0.75rem;
+}
+
+.adhan-audio-controls:not([hidden]),
+.adhan-file-group:not([hidden]) {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.adhan-file-group,
+.adhan-file-note {
+  color: var(--color-muted);
+}
+
+.adhan-file-note {
+  margin: 0;
+  font-size: calc(0.875rem * var(--font-scale));
+  overflow-wrap: anywhere;
+}
+
+#adhan-file-status:empty {
+  position: absolute;
+}
+
+.adhan-stop {
+  position: fixed;
+  z-index: 20;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  inset-inline-end: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  max-inline-size: calc(100% - 2rem);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.5rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
 .prayer-schedule:not([hidden]) {

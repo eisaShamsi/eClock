@@ -30,13 +30,13 @@ function createFormatters(timeZone, { locale, numberingSystem, hourCycle, showSe
   }
 
   const displayOptions = { ...zoneOptions, numberingSystem };
-  const time = new Intl.DateTimeFormat(locale, {
+  const time = hourCycle === "h12" ? new Intl.DateTimeFormat(locale, {
     ...displayOptions,
     hourCycle,
-    hour: hourCycle === "h23" ? "2-digit" : "numeric",
+    hour: "numeric",
     minute: "2-digit",
     second: showSeconds ? "2-digit" : undefined,
-  });
+  }) : null;
   const date = new Intl.DateTimeFormat(locale, {
     ...displayOptions,
     weekday: "long",
@@ -49,25 +49,26 @@ function createFormatters(timeZone, { locale, numberingSystem, hourCycle, showSe
     fields,
     time,
     date,
-    timeOptions: time.resolvedOptions(),
+    timeOptions: time?.resolvedOptions(),
     dateOptions: date.resolvedOptions(),
   };
 }
 
-function formatFallbackTime({ hour, minute, second }, preferences) {
+function formatNumericTime({ hour, minute, second }, preferences) {
   const { hourCycle, showSeconds, numberingSystem, locale } = preferences;
   const isTwelveHour = hourCycle === "h12";
   const displayHour = isTwelveHour ? hour % 12 || 12 : hour;
   const formatNumber = (number, width = 2) =>
     convertDigits(String(number).padStart(width, "0"), numberingSystem);
-  const parts = [
-    { type: "hour", value: formatNumber(displayHour, isTwelveHour ? 1 : 2) },
-    { type: "literal", value: ":" },
-    { type: "minute", value: formatNumber(minute) },
-  ];
+  const parts = [{ type: "hour", value: formatNumber(displayHour, isTwelveHour ? 1 : 2) }];
+  if (isTwelveHour) parts.push({ type: "literal", value: ":" });
+  parts.push({ type: "minute", value: formatNumber(minute) });
 
   if (showSeconds) {
-    parts.push({ type: "literal", value: ":" }, { type: "second", value: formatNumber(second) });
+    parts.push(
+      { type: "literal", value: isTwelveHour ? ":" : "\u202f" },
+      { type: "second", value: formatNumber(second) },
+    );
   }
 
   if (isTwelveHour) {
@@ -134,15 +135,18 @@ export function createClockProjector({ resolveDeviceZone = readDeviceZone } = {}
     };
     const localSecond = Number(numeric.second);
 
-    let timeParts = time.formatToParts(displayInstant);
-    if (timeOptions.hourCycle !== hourCycle) {
-      timeParts = formatFallbackTime({
+    let timeParts;
+    if (timeOptions?.hourCycle !== hourCycle) {
+      timeParts = formatNumericTime({
         hour: Number(numeric.hour) % 24,
         minute: Number(numeric.minute),
         second: localSecond,
       }, preferences);
-    } else if (timeOptions.numberingSystem !== numberingSystem) {
-      timeParts = timeParts.map(({ type, value }) => ({ type, value: convertDigits(value, numberingSystem) }));
+    } else {
+      timeParts = time.formatToParts(displayInstant);
+      if (timeOptions.numberingSystem !== numberingSystem) {
+        timeParts = timeParts.map(({ type, value }) => ({ type, value: convertDigits(value, numberingSystem) }));
+      }
     }
 
     let dateText = date.format(displayInstant);

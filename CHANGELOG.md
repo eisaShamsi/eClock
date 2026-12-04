@@ -4,6 +4,8 @@
 
 ### Added
 
+- Balanced, clock-first, and calendar-first layouts, with light, dark, and amber themes and four text sizes. Display preferences are saved locally.
+- Six typeface options including device-provided Dubai and Calibri, with bundled Noto typefaces and fallback.
 - Gregorian and calculated Hijri month views, with selected-zone Today, month and year navigation, and a saved first-weekday preference. The Hijri view uses the al-Tawfiqāt al-Ilhāmiyyah method from Hijri Calendar.
 - Arabic-first clock display with device time, 12/24-hour format, optional seconds, selectable time zones, and locally saved clock preferences including numeral style.
 - Foundation review with the repository assessment, technical risks, and open decisions.
@@ -12,6 +14,7 @@
 
 ### Changed
 
+- The 24-hour clock shows four compact digits and smaller optional seconds. Day numbers in both calendar grids are bold.
 - Expanded the README with project status, documentation links, and founding identity.
 - Documented milestone outcomes and verification gates in the roadmap.
 - Added bilingual founding attribution to the language policy and roadmap.

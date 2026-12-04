@@ -5,6 +5,7 @@ export const arabic = {
   zoneFallback: 'المنطقة الزمنية المحددة غير متاحة. يُعرض توقيت الجهاز.',
   saveUnavailable: 'تعذّر حفظ الإعدادات. تُطبّق التغييرات في هذه الجلسة.',
   dayPeriods: { am: 'ص', pm: 'م' },
+  timeUnits: { hour: 'الساعة', minute: 'الدقيقة', second: 'الثانية' },
   hourFormats: {
     arab: { h23: '٢٤ ساعة', h12: '١٢ ساعة' },
     latn: { h23: '24 ساعة', h12: '12 ساعة' },

@@ -2,6 +2,7 @@ import { arabic } from "../locales/ar.js";
 import { createCalendarState } from "./calendar/state.js";
 import { createClockController } from "./clock/controller.js";
 import { createClockProjector } from "./clock/format.js";
+import { convertDigits } from "./i18n/numerals.js";
 import {
   CLOCK_TIME_ZONES,
   PREFERENCES_KEY,
@@ -9,6 +10,7 @@ import {
 } from "./settings/preferences.js";
 import { createCalendarView, formatHijriDate } from "./ui/calendar-view.js";
 import { createClockView } from "./ui/clock-view.js";
+import { createDisplayView } from "./ui/display-view.js";
 
 function browserStorage() {
   try {
@@ -25,6 +27,8 @@ const form = document.getElementById("clock-settings");
 const settingsStatus = document.getElementById("settings-status");
 const hourCycleSelect = form.elements.namedItem("hourCycle");
 const zoneSelect = form.elements.namedItem("timeZoneChoice");
+const fontScaleSelect = form.elements.namedItem("fontScale");
+const applyDisplayPreferences = createDisplayView(document);
 zoneSelect.replaceChildren(...CLOCK_TIME_ZONES.map((id) => (
   new Option(id === "device" ? arabic.deviceZone : arabic.zones[id], id)
 )));
@@ -32,6 +36,7 @@ zoneSelect.replaceChildren(...CLOCK_TIME_ZONES.map((id) => (
 function synchronizeControls() {
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
+    layout, theme, fontScale, fontFamily,
   } = settings.preferences;
   hourCycleSelect.value = hourCycle;
   for (const option of hourCycleSelect.options) {
@@ -43,6 +48,16 @@ function synchronizeControls() {
   zoneSelect.value = timeZoneChoice;
   form.elements.namedItem("calendarSystem").value = calendarSystem;
   form.elements.namedItem("firstWeekday").value = String(firstWeekday);
+  form.elements.namedItem("layout").value = layout;
+  form.elements.namedItem("theme").value = theme;
+  form.elements.namedItem("fontFamily").value = fontFamily;
+  fontScaleSelect.value = String(fontScale);
+  const percent = numberingSystem === "arab" ? "٪" : "%";
+  for (const option of fontScaleSelect.options) {
+    const label = convertDigits(option.value, numberingSystem) + percent;
+    if (option.textContent !== label) option.textContent = label;
+  }
+  applyDisplayPreferences(settings.preferences);
 
   const status = settings.unsaved ? arabic.saveUnavailable : "";
   if (settingsStatus.textContent !== status) settingsStatus.textContent = status;
@@ -58,21 +73,22 @@ const controller = createClockController({
   readPreferences: () => ({ ...settings.preferences, locale: arabic.locale }),
   projectClock: createClockProjector(),
   render(snapshot) {
-    const { calendarSystem, firstWeekday, numberingSystem, timeZoneChoice } = settings.preferences;
+    const { calendarSystem, firstWeekday, numberingSystem, timeZoneChoice, hourCycle } = settings.preferences;
     calendar.setToday(snapshot.gregorianDate);
     calendar.setCalendar(calendarSystem);
     const hijriDate = calendarSystem === "hijri"
       ? formatHijriDate(snapshot.gregorianDate, numberingSystem, arabic)
       : null;
-    renderClock({ ...snapshot, dateText: hijriDate ?? snapshot.dateText }, timeZoneChoice);
+    renderClock({ ...snapshot, dateText: hijriDate ?? snapshot.dateText }, timeZoneChoice, hourCycle);
     renderCalendar(calendar.getView(firstWeekday), settings.preferences);
   },
 });
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("change", ({ target }) => {
+  const numericPreference = target.name === "firstWeekday" || target.name === "fontScale";
   const value = target.type === "checkbox" ? target.checked
-    : target.name === "firstWeekday" ? Number(target.value) : target.value;
+    : numericPreference ? Number(target.value) : target.value;
   settings.update(target.name, value);
   synchronizeControls();
   controller.refresh();

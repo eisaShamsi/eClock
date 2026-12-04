@@ -58,7 +58,13 @@ export function createCalendarView(document, messages) {
       const header = document.createElement("th");
       header.scope = "col";
       header.setAttribute("aria-label", messages.weekdays[weekday]);
-      header.textContent = messages.weekdayShort[weekday];
+      const full = document.createElement("span");
+      full.className = "weekday-full";
+      full.textContent = messages.weekdays[weekday];
+      const short = document.createElement("span");
+      short.className = "weekday-short";
+      short.textContent = messages.weekdayShort[weekday];
+      header.append(full, short);
       return header;
     }));
 

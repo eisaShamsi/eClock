@@ -36,6 +36,15 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 | SYS-005 | Display version | About shows actual packaged release |
 | SYS-006 | No personal data collection | No tracking, analytics or personal-data export |
 
+## Owner-approved display refinements
+
+- `CLK-001`, `CLK-002` · The 24-hour display joins the two hour digits and two minute digits without a colon. Optional seconds are smaller than those four digits and separated by a space. The 12-hour display uses colons.
+- `CAL-001`, `CAL-002` · Day numbers in both month grids are bold.
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| UI-008 | Typeface selection | At most six independently saved typeface choices include Dubai and Calibri. Available device fonts are used with a bundled fallback when unavailable. |
+
 ## Foundational localization policy
 
 Arabic is the primary language; additional RTL, Latin, Cyrillic, East/South Asian and other scripts are supported architecturally via Unicode, BCP 47, external translation resources, CSS logical properties and BiDi isolation. Language, direction, numerals, calendar, time zone and first weekday must be configurable independently. Languages must be validated before advertised as shipped. Offline resources must be cached. The exact V1 translation roster is not yet approved.

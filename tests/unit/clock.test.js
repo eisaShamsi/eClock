@@ -38,6 +38,7 @@ test("T-CLK-001 displays midnight, noon, and late evening in each hour cycle", (
 
     assert.deepEqual(timeFields(hour24Snapshot), { hour: hour24, minute });
     assert.deepEqual(timeFields(hour12Snapshot), { hour: hour12, minute, dayPeriod });
+    assert.equal(hour24Snapshot.timeParts.map(({ value }) => value).join(""), hour24 + minute);
     assert.equal(hour12Snapshot.instantMs, hour24Snapshot.instantMs);
     assert.equal(hour12Snapshot.effectiveTimeZone, hour24Snapshot.effectiveTimeZone);
     assert.deepEqual(hour12Snapshot.gregorianDate, hour24Snapshot.gregorianDate);
@@ -50,7 +51,8 @@ test("T-CLK-002 adds and removes seconds at the same instant and across a minute
   const hidden = at(beforeRollover);
   const shown = at(beforeRollover, { showSeconds: true });
 
-  assert.equal(hidden.timeParts.map(part => part.value).join(""), "14:34");
+  assert.equal(hidden.timeParts.map(part => part.value).join(""), "1434");
+  assert.equal(shown.timeParts.map(part => part.value).join(""), "1434\u202f59");
   assert.deepEqual(timeFields(shown), { hour: "14", minute: "34", second: "59" });
   assert.equal(shown.instantMs, hidden.instantMs);
   assert.equal(hidden.localSecond, 59);
@@ -59,6 +61,21 @@ test("T-CLK-002 adds and removes seconds at the same instant and across a minute
   assert.deepEqual(timeFields(at(afterRollover, { showSeconds: true })), {
     hour: "14", minute: "35", second: "00",
   });
+});
+
+test("T-CLK-001 retains leading zeros and uses colons only in the 12-hour display", () => {
+  const midnight = "2026-01-02T00:05:09Z";
+  const readout = (preferences) => at(midnight, preferences).timeParts.map(({ value }) => value).join("");
+
+  for (const [numberingSystem, compact, seconds, twelveHour] of [
+    ["latn", "0005", "09", "12:05:09"],
+    ["arab", "٠٠٠٥", "٠٩", "١٢:٠٥:٠٩"],
+  ]) {
+    const preferences = { locale: "ar-AE", numberingSystem };
+    assert.equal(readout(preferences), compact);
+    assert.equal(readout({ ...preferences, showSeconds: true }), `${compact}\u202f${seconds}`);
+    assert.ok(readout({ ...preferences, hourCycle: "h12", showSeconds: true }).includes(twelveHour));
+  }
 });
 
 test("T-CLK-003 applies both New York daylight-saving transitions", () => {

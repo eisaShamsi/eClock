@@ -9,6 +9,11 @@ export const CLOCK_TIME_ZONES = Object.freeze([
   "Asia/Kathmandu",
 ]);
 
+const LAYOUTS = ["balanced", "clock-first", "calendar-first"];
+const THEMES = ["dark", "light", "amber"];
+const FONT_SCALES = [90, 100, 115, 130];
+const FONT_FAMILIES = ["system", "dubai", "calibri", "arial", "noto-sans-arabic", "noto-naskh-arabic"];
+
 const DEFAULTS = Object.freeze({
   hourCycle: "h23",
   showSeconds: false,
@@ -16,6 +21,10 @@ const DEFAULTS = Object.freeze({
   numberingSystem: "arab",
   calendarSystem: "gregory",
   firstWeekday: 6,
+  layout: "balanced",
+  theme: "dark",
+  fontScale: 100,
+  fontFamily: "system",
 });
 
 function normalize(values) {
@@ -31,6 +40,10 @@ function normalize(values) {
       && values.firstWeekday >= 0 && values.firstWeekday <= 6
       ? values.firstWeekday
       : DEFAULTS.firstWeekday,
+    layout: LAYOUTS.includes(values.layout) ? values.layout : DEFAULTS.layout,
+    theme: THEMES.includes(values.theme) ? values.theme : DEFAULTS.theme,
+    fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
+    fontFamily: FONT_FAMILIES.includes(values.fontFamily) ? values.fontFamily : DEFAULTS.fontFamily,
   };
 }
 
@@ -67,6 +80,10 @@ export function createPreferences(storage) {
       ...saved?.clock,
       calendarSystem: saved?.calendar?.calendarSystem,
       firstWeekday: saved?.calendar?.firstWeekday,
+      layout: saved?.display?.layout,
+      theme: saved?.display?.theme,
+      fontScale: saved?.display?.fontScale,
+      fontFamily: saved?.display?.fontFamily,
       ...pending,
     });
     return record;
@@ -88,12 +105,13 @@ export function createPreferences(storage) {
       if (!available) return;
 
       try {
-        const { calendarSystem, firstWeekday, ...clock } = preferences;
+        const { calendarSystem, firstWeekday, layout, theme, fontScale, fontFamily, ...clock } = preferences;
         storage.setItem(PREFERENCES_KEY, JSON.stringify({
           ...record,
           schemaVersion: SCHEMA_VERSION,
           clock: { ...record.clock, ...clock },
           calendar: { ...record.calendar, calendarSystem, firstWeekday },
+          display: { ...record.display, layout, theme, fontScale, fontFamily },
         }));
         pending = {};
       } catch {

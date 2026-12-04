@@ -27,7 +27,7 @@
 
 .calendar-secondary-heading {
   margin: 0.125rem 0 0;
-  color: var(--color-muted);
+  color: var(--color-secondary-calendar);
   font-size: calc(clamp(0.875rem, 1.65vw, 1.125rem) * var(--font-scale));
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -140,7 +140,7 @@
 
 .calendar-day-secondary {
   margin-block-start: 3px;
-  color: var(--color-muted);
+  color: var(--color-secondary-calendar);
   font-size: 0.57em;
   font-weight: 500;
 }
@@ -153,7 +153,7 @@
 }
 
 .calendar-grid [aria-current="date"] .calendar-day-secondary {
-  color: inherit;
+  color: var(--color-secondary-calendar-on-accent);
 }
 
 .calendar-note {

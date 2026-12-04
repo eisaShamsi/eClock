@@ -6,6 +6,8 @@
   --color-muted: #c1cdc3;
   --color-accent: #b8df9b;
   --color-on-accent: #14221a;
+  --color-secondary-calendar: #85cce2;
+  --color-secondary-calendar-on-accent: #144951;
   --color-border: #6a7c70;
   --font-scale: 1;
   --page-padding: clamp(1rem, 4vw, 3.5rem);
@@ -24,6 +26,8 @@
   --color-muted: #42574d;
   --color-accent: #145d4a;
   --color-on-accent: #f3f3e9;
+  --color-secondary-calendar: #12656f;
+  --color-secondary-calendar-on-accent: #a9ecee;
   --color-border: #65796e;
 }
 
@@ -34,6 +38,8 @@
   --color-muted: #f0bc78;
   --color-accent: #ffb74d;
   --color-on-accent: #2c1c0a;
+  --color-secondary-calendar: #d6aaee;
+  --color-secondary-calendar-on-accent: #5b2b72;
   --color-border: #a98358;
 }
 
@@ -331,6 +337,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 .clock-secondary-date {
   margin-block-start: 0.125rem;
+  color: var(--color-secondary-calendar);
   font-size: calc(clamp(0.875rem, min(2.25vw, 3.5vh), 1.625rem) * var(--font-scale));
 }
 

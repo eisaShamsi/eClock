@@ -1,6 +1,6 @@
 # eClock Software Test Plan
 
-**Status** — Proposed for foundation review. The test cases describe future verification. The application, its test suite, and any iPadOS compatibility evidence are pending.
+**Status** — The clock and calendar milestones have automated coverage. This plan defines the remaining verification for V1.0, including acceptance on the target iPad. [Current evidence](REQUIREMENTS-TRACEABILITY.md#clock-and-calendar-milestone-coverage)
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 
@@ -46,7 +46,7 @@ Verify every day appears once in the Gregorian month grid with the expected week
 
 For the approved calculated Hijri method, verify conversion of fixed civil dates and month starts against independent reference fixtures for that exact algorithm, epoch, and supported range. Version fixtures with the reference citation or revision, algorithm identifier, epoch/day boundary, and expected values. Include 29- and 30-day month transitions, the end of the year, leap-year behavior, two-way conversion where applicable, and the approved range edges. Check the implementation on target Safari, including offline rendering and navigation. Verify that the method is named and the moon-sighting caveat is available offline in each shipped language. Confirm that fixture expectations were obtained independently of the code under test.
 
-If the proposed Friday-epoch Islamic civil method is approved, ICU4J 77.1 contains a fixed civil-method Julian Day fixture table derived primarily from *Calendrical Calculations*. Select entries inside the approved range and supplement them with independently sourced adjacent-day boundary fixtures. [ICU4J 77.1 civil reference tests](https://github.com/unicode-org/icu/blob/release-77-1/icu4j/main/core/src/test/java/com/ibm/icu/dev/test/calendar/IslamicTest.java#L84-L134)
+The selected *al-Tawfiqāt al-Ilhāmiyyah* variant is Type Ic. Use the upstream Hijri Calendar fixtures for Ramadan 1446, Ramadan 1447, and Shawwal 1447. Check the Friday epoch (JDN 1948440) and the leap boundary from 15-12-30 AH (JDN 1953755) to 16-01-01 AH (JDN 1953756) against the independent Type Ic reference. Assess Gregorian fixtures before October 1582 using JDN or explicitly proleptic dates. [Upstream fixtures, revision `0436e32`](https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/test-node.js#L29-L65) · [Independent Type Ic converter](https://webspace.science.uu.nl/~gent0113/islam/islam_tabcal_converter.htm)
 
 ### T-CAL-003
 

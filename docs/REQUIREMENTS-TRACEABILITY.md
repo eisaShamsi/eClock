@@ -1,18 +1,20 @@
 # eClock Requirements Traceability
 
-**Status** — All 23 rows below preserve the approved [SRS](SRS.md) baseline. The clock milestone has automated coverage listed below. Release acceptance on the target device is pending.
+**Status** — All 23 rows below preserve the approved [SRS](SRS.md) baseline. Automated coverage for the clock and calendar milestones is listed below. Release acceptance on the target device is pending.
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
-## Clock milestone coverage
+## Clock and calendar milestone coverage
 
 | Requirement | Implemented scope and automated coverage |
 | --- | --- |
 | `CLK-001`, `CLK-002` | 12/24-hour and seconds controls use time-zone-aware formatting. Tests cover midnight, noon, seconds, and the next displayed time boundary. [Formatting and civil time](../tests/unit/clock.test.js) · [Refresh scheduling](../tests/unit/controller.test.js) |
 | `CLK-003`, `CLK-004` | The display uses the device system clock with the device or selected IANA zone. Fixtures cover DST transitions, cross-zone midnight, and clock jumps. [Formatting and civil time](../tests/unit/clock.test.js) · [Refresh scheduling](../tests/unit/controller.test.js) |
-| `UI-004`, `SYS-002` | The clock and its date display support both numeral systems and restore the clock's local settings on reload. Calendar-wide numerals and preferences remain part of V1.0 acceptance. [Formatting and civil time](../tests/unit/clock.test.js) · [Clock preferences](../tests/unit/clock-preferences.test.js) |
+| `CAL-001`, `CAL-002` | Complete Gregorian and calculated Hijri months. Domain tests cover Gregorian leap centuries, the Hijri epoch, upstream fixtures, and the Type Ic 30-year cycle. [Gregorian dates](../tests/unit/gregorian.test.js) · [Hijri dates](../tests/unit/hijri.test.js) |
+| `CAL-003`, `CAL-004`, `CAL-005`, `CAL-006` | Both calendars use the selected-zone date marker, support month and year navigation and return to Today, and rearrange the grid with the preferred first weekday. [Calendar state](../tests/unit/calendar-state.test.js) · [Gregorian dates](../tests/unit/gregorian.test.js) · [Hijri dates](../tests/unit/hijri.test.js) |
+| `UI-004`, `SYS-002` | The clock, date, and calendar use the selected numerals. Clock and calendar preferences survive reload. Full release acceptance includes all remaining views and preferences. [Formatting and civil time](../tests/unit/clock.test.js) · [Preference persistence](../tests/unit/clock-preferences.test.js) |
 
 ## Approved V1.0 requirements
 

@@ -1,11 +1,13 @@
 import { arabic } from "../locales/ar.js";
+import { createCalendarState } from "./calendar/state.js";
 import { createClockController } from "./clock/controller.js";
 import { createClockProjector } from "./clock/format.js";
 import {
-  CLOCK_SETTINGS_KEY,
   CLOCK_TIME_ZONES,
-  createClockSettings,
-} from "./settings/clock-preferences.js";
+  PREFERENCES_KEY,
+  createPreferences,
+} from "./settings/preferences.js";
+import { createCalendarView, formatHijriDate } from "./ui/calendar-view.js";
 import { createClockView } from "./ui/clock-view.js";
 
 function browserStorage() {
@@ -16,7 +18,7 @@ function browserStorage() {
   }
 }
 
-const settings = createClockSettings(browserStorage());
+const settings = createPreferences(browserStorage());
 document.documentElement.lang = arabic.locale;
 document.documentElement.dir = arabic.direction;
 const form = document.getElementById("clock-settings");
@@ -28,7 +30,9 @@ zoneSelect.replaceChildren(...CLOCK_TIME_ZONES.map((id) => (
 )));
 
 function synchronizeControls() {
-  const { hourCycle, numberingSystem, showSeconds, timeZoneChoice } = settings.preferences;
+  const {
+    hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
+  } = settings.preferences;
   hourCycleSelect.value = hourCycle;
   for (const option of hourCycleSelect.options) {
     const label = arabic.hourFormats[numberingSystem][option.value];
@@ -37,11 +41,15 @@ function synchronizeControls() {
   form.elements.namedItem("numberingSystem").value = numberingSystem;
   form.elements.namedItem("showSeconds").checked = showSeconds;
   zoneSelect.value = timeZoneChoice;
+  form.elements.namedItem("calendarSystem").value = calendarSystem;
+  form.elements.namedItem("firstWeekday").value = String(firstWeekday);
 
   const status = settings.unsaved ? arabic.saveUnavailable : "";
   if (settingsStatus.textContent !== status) settingsStatus.textContent = status;
 }
 
+const calendar = createCalendarState();
+const renderCalendar = createCalendarView(document, arabic);
 const renderClock = createClockView(document, arabic);
 const controller = createClockController({
   nowMs: Date.now,
@@ -49,18 +57,39 @@ const controller = createClockController({
   clearTimer: (timer) => window.clearTimeout(timer),
   readPreferences: () => ({ ...settings.preferences, locale: arabic.locale }),
   projectClock: createClockProjector(),
-  render: (snapshot) => renderClock(snapshot, settings.preferences.timeZoneChoice),
+  render(snapshot) {
+    const { calendarSystem, firstWeekday, numberingSystem, timeZoneChoice } = settings.preferences;
+    calendar.setToday(snapshot.gregorianDate);
+    calendar.setCalendar(calendarSystem);
+    const hijriDate = calendarSystem === "hijri"
+      ? formatHijriDate(snapshot.gregorianDate, numberingSystem, arabic)
+      : null;
+    renderClock({ ...snapshot, dateText: hijriDate ?? snapshot.dateText }, timeZoneChoice);
+    renderCalendar(calendar.getView(firstWeekday), settings.preferences);
+  },
 });
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("change", ({ target }) => {
-  settings.update(target.name, target.type === "checkbox" ? target.checked : target.value);
+  const value = target.type === "checkbox" ? target.checked
+    : target.name === "firstWeekday" ? Number(target.value) : target.value;
+  settings.update(target.name, value);
   synchronizeControls();
   controller.refresh();
 });
 
+for (const button of document.querySelectorAll("[data-calendar-step]")) {
+  button.addEventListener("click", () => {
+    if (calendar.navigate(Number(button.dataset.calendarStep))) controller.refresh();
+  });
+}
+document.getElementById("calendar-today").addEventListener("click", () => {
+  calendar.returnToToday();
+  controller.refresh();
+});
+
 window.addEventListener("storage", ({ key }) => {
-  if (key !== CLOCK_SETTINGS_KEY && key !== null) return;
+  if (key !== PREFERENCES_KEY && key !== null) return;
   settings.sync();
   synchronizeControls();
   controller.refresh();

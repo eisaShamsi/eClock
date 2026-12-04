@@ -118,16 +118,25 @@ const controller = createClockController({
       calendarSystem, firstWeekday, numberingSystem, timeZoneChoice, hourCycle, hijriAdjustment,
     } = preferences;
     const { primary, secondary } = CALENDAR_MODES[calendarSystem];
-    calendar.setToday(snapshot.gregorianDate);
+    const { gregorianDate, dateOnlyText } = snapshot;
+    calendar.setToday(gregorianDate);
     calendar.setCalendar(calendarSystem, hijriAdjustment);
-    const hijriDate = primary === "hijri" || secondary === "hijri"
-      ? formatHijriDate(snapshot.gregorianDate, numberingSystem, messages, hijriAdjustment)
-      : null;
-    const dateText = primary === "hijri" ? hijriDate : snapshot.dateText;
-    const secondaryDateText = secondary === "hijri" ? hijriDate
-      : secondary === "gregory" ? snapshot.dateText
-        : secondary ? formatSecondaryCalendarDate(snapshot.gregorianDate, secondary, numberingSystem, messages) : null;
-    renderClock({ ...snapshot, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
+    let secondaryDateText = null;
+    if (secondary === "hijri") {
+      secondaryDateText = formatHijriDate(gregorianDate, numberingSystem, messages, hijriAdjustment, {
+        includeWeekday: false,
+      });
+    } else if (secondary === "gregory") {
+      secondaryDateText = dateOnlyText;
+    } else if (secondary) {
+      secondaryDateText = formatSecondaryCalendarDate(gregorianDate, secondary, numberingSystem, messages);
+    }
+    const showSharedWeekday = Boolean(secondaryDateText);
+    const dateText = primary === "hijri"
+      ? formatHijriDate(gregorianDate, numberingSystem, messages, hijriAdjustment, { includeWeekday: !showSharedWeekday })
+      : (showSharedWeekday ? dateOnlyText : snapshot.dateText);
+    const weekdayText = showSharedWeekday ? snapshot.weekdayText : null;
+    renderClock({ ...snapshot, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
     renderCalendar(calendar.getView(firstWeekday), preferences);
   },
 });

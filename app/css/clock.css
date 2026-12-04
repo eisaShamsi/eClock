@@ -292,6 +292,7 @@ body {
 }
 
 .clock-zone,
+.clock-weekday,
 .clock-date {
   display: block;
   margin: 0;
@@ -345,6 +346,13 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   letter-spacing: normal;
 }
 
+.clock-weekday {
+  margin-block-end: 0.125rem;
+  color: var(--color-text);
+  font-size: calc(clamp(1rem, min(2.5vw, 4vh), 1.75rem) * var(--font-scale));
+  font-weight: 650;
+}
+
 .clock-date {
   font-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale));
 }
@@ -355,6 +363,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   font-size: calc(clamp(0.875rem, min(2.25vw, 3.5vh), 1.625rem) * var(--font-scale));
 }
 
+.clock-weekday[hidden],
 .clock-date[hidden] {
   display: none;
 }

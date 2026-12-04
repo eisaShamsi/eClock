@@ -74,6 +74,8 @@ Confirm that the last two headings and their populated cells are shaded for each
 
 Start with a fresh Gregorian view, then exercise Hijri alone and both primary/secondary orders. In each combined view, compare clock dates, today's marker, and both day numbers in occupied cells against known civil pairs. Inspect the secondary month range when it crosses a month or year. Navigate by month and year, rotate the display, and return to Today. Verify that grid navigation follows the primary calendar and that both views follow the selected time zone.
 
+Under the clock in paired mode, check that the weekday appears once on a centered line above the primary and secondary dates. Switch back to a single calendar and check that the weekday appears within its localized date line. Repeat across a selected-zone midnight and in locales with different weekday positions in the single-date format.
+
 ### T-CAL-008
 
 At 2026-02-18 in the selected time zone, verify that the tabular Hijri date is 1 Ramadan 1447. The decrement must show 29 Shaʽban, the increment must show 2 Ramadan, and reset must restore 1 Ramadan. Check both combined views, including primary-month selection, weekday alignment, and today's marker when the correction changes the Hijri month. Verify that the Gregorian date stays February 18, the controls stop at one day in either direction, and the saved correction survives reload.

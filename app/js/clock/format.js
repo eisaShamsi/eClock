@@ -45,18 +45,20 @@ function createFormatters(timeZone, { locale, numberingSystem, hourCycle, showSe
     // Older Intl data can provide a localized period even when it chooses h11.
     time = new Intl.DateTimeFormat(locale, { ...clockOptions, hour12: true });
   }
-  const date = new Intl.DateTimeFormat(locale, {
+  const dateFields = {
     ...displayOptions,
-    weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
-  });
+  };
+  const date = new Intl.DateTimeFormat(locale, { ...dateFields, weekday: "long" });
+  const dateOnly = new Intl.DateTimeFormat(locale, dateFields);
 
   return {
     fields,
     time,
     date,
+    dateOnly,
     timeOptions: time?.resolvedOptions(),
     dateOptions: date.resolvedOptions(),
   };
@@ -153,7 +155,7 @@ export function createClockProjector({ resolveDeviceZone = readDeviceZone } = {}
       formatters = getFormatters("UTC", preferences);
     }
 
-    const { fields, time, date, timeOptions, dateOptions } = formatters;
+    const { fields, time, date, dateOnly, timeOptions, dateOptions } = formatters;
     const numeric = Object.fromEntries(fields.formatToParts(displayInstant).map(({ type, value }) => [type, value]));
     const year = Number(numeric.year);
     const gregorianDate = {
@@ -178,11 +180,18 @@ export function createClockProjector({ resolveDeviceZone = readDeviceZone } = {}
       }
     }
 
-    let dateText = date.format(displayInstant);
+    const dateParts = date.formatToParts(displayInstant);
+    const weekdayText = dateParts.find(({ type }) => type === "weekday")?.value;
+    let dateText = dateParts.map(({ value }) => value).join("");
+    let dateOnlyText = dateOnly.format(displayInstant);
     if (dateOptions.numberingSystem !== numberingSystem) {
       dateText = convertDigits(dateText, numberingSystem);
+      dateOnlyText = convertDigits(dateOnlyText, numberingSystem);
     }
 
-    return { instantMs, effectiveTimeZone, gregorianDate, timeParts, dateText, localSecond, timeZoneFallback };
+    return {
+      instantMs, effectiveTimeZone, gregorianDate, timeParts,
+      dateText, dateOnlyText, weekdayText, localSecond, timeZoneFallback,
+    };
   };
 }

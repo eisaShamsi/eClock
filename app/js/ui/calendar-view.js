@@ -59,18 +59,18 @@ function formatSecondaryRange(weeks, system, numberingSystem, messages) {
   return convertDigits(fillPattern(range, { start, end }), numberingSystem);
 }
 
-export function formatHijriDate(gregorianDate, numberingSystem, messages, adjustment) {
+export function formatHijriDate(gregorianDate, numberingSystem, messages, adjustment, { includeWeekday = true } = {}) {
   const ordinal = gregorianCivilOrdinal(gregorianDate);
   const hijri = hijriDateOnCivilDay(ordinal, adjustment);
   if (!hijri) return null;
 
-  const weekday = messages.weekdays[weekdayFromOrdinal(ordinal)];
+  const weekday = includeWeekday ? messages.weekdays[weekdayFromOrdinal(ordinal)] : undefined;
   return formatCalendarDate(hijri, "hijri", numberingSystem, messages, true, weekday);
 }
 
 export function formatSecondaryCalendarDate(gregorianDate, system, numberingSystem, messages) {
   return formatInternationalDate(
-    gregorianCivilOrdinal(gregorianDate), system, messages.locale, numberingSystem, { weekday: true },
+    gregorianCivilOrdinal(gregorianDate), system, messages.locale, numberingSystem,
   );
 }
 

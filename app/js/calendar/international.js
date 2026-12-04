@@ -9,7 +9,6 @@ export const INTERNATIONAL_CALENDARS = Object.freeze([
 const OPTIONS = {
   day: { day: "numeric" },
   date: { day: "numeric", month: "long", year: "numeric", era: "short" },
-  weekdayDate: { weekday: "long", day: "numeric", month: "long", year: "numeric", era: "short" },
 };
 const MAX_FORMATTERS = 24;
 const formatters = new Map();
@@ -58,10 +57,10 @@ function utcMillis(ordinal) {
   return Math.abs(instant) <= 8.64e15 ? instant : null;
 }
 
-export function formatInternationalDate(ordinal, calendar, locale, numberingSystem, { weekday = false } = {}) {
+export function formatInternationalDate(ordinal, calendar, locale, numberingSystem) {
   const instant = utcMillis(ordinal);
   if (instant === null || !supportsInternationalCalendar(calendar)) return null;
-  const formatter = getFormatter(calendar, locale, numberingSystem, weekday ? "weekdayDate" : "date");
+  const formatter = getFormatter(calendar, locale, numberingSystem, "date");
   return formatter ? convertDigits(formatter.format(instant), numberingSystem) : null;
 }
 

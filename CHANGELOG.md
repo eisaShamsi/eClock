@@ -8,6 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- Optional prayer times below the calendar, calculated locally with the Hijri Calendar model after location permission.
 - Thirty-six bundled language packs with Arabic as the default. Automatic numerals follow the language and explicit numeral choices remain independent.
 - Separate primary and secondary calendar selectors, with Hebrew, Persian, Chinese, Japanese, and other browser-supported secondary calendars.
 - Optional week numbers calculated from the selected first weekday and saved locally.

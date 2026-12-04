@@ -1,6 +1,6 @@
 # eClock Requirements Traceability
 
-**Status** — The 23 original requirements preserve the approved [SRS](SRS.md) baseline. Owner-approved display refinements are tracked in milestone coverage. Release acceptance on the target device is pending.
+**Status** — The original 23 requirements preserve the approved SRS baseline. The iPad distribution refinement governs release acceptance for `SYS-001` and `SYS-004`. Signed Xcode, TestFlight, and physical iPad acceptance are pending. [Requirements](SRS.md#owner-approved-ipad-distribution-refinement) · [Release plan](APP-STORE-RELEASE.md)
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 
@@ -28,10 +28,11 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 | `UI-003`, `UI-005` | Light, dark, and amber themes and text sizes of 90%, 100%, 115%, and 130% are independently selectable and saved. [Preference tests](../tests/unit/clock-preferences.test.js) · [Theme procedure](TEST-PLAN.md#t-ui-003) · [Text-size procedure](TEST-PLAN.md#t-ui-005) |
 | `UI-008` | Six independently saved typefaces, including device-provided Dubai and Calibri with a bundled fallback. [Owner-approved refinement](SRS.md#owner-approved-display-refinements) · [Typeface procedure](TEST-PLAN.md#t-ui-008) · [Preference tests](../tests/unit/clock-preferences.test.js) |
 | `UI-004`, `SYS-002` | The clock, date, calendar, and numeric controls use the selected numeral system. Automatic numerals follow the language and explicit choices survive language changes and reloads. Full release acceptance includes all remaining views and preferences. [Numeral checks](TEST-PLAN.md#t-ui-004) · [Preference persistence](../tests/unit/clock-preferences.test.js) |
+| `SYS-001`, `SYS-003`, `SYS-004`, `SYS-005`, `SYS-006` | The iPad candidate defines a native package with bundled app assets and release metadata. Unit and browser checks exercise preference reset and the platform interface, including a mocked bridge for package metadata and location. The real app archive, offline first launch, distribution, update persistence, and hardware verification remain pending. [Platform tests](../tests/unit/platform.test.js) · [Preference tests](../tests/unit/clock-preferences.test.js) · [Release plan](APP-STORE-RELEASE.md) |
 
 ## Approved V1.0 requirements
 
-The requirement and acceptance criterion columns reproduce the SRS wording. Each test link leads to the planned procedure and expected result. Record evidence against the implementation commit or release artifact in its pull request and release checklist, per the [test plan](TEST-PLAN.md#evidence-and-release-workflow).
+The requirement and acceptance criterion columns preserve the original SRS wording. The iPad distribution refinement governs how the planned system tests satisfy `SYS-001` and `SYS-004`. Record evidence against the implementation commit or signed release artifact. [Distribution refinement](SRS.md#owner-approved-ipad-distribution-refinement) · [Evidence workflow](TEST-PLAN.md#evidence-and-release-workflow)
 
 | ID | Requirement | Acceptance criterion | Proposed design | Planned verification evidence |
 | --- | --- | --- | --- | --- |
@@ -52,10 +53,10 @@ The requirement and acceptance criterion columns reproduce the SRS wording. Each
 | UI-005 | Font-size control | Readability and no clipping within supported range | [Typography and scaling](SDD.md#interface-and-identity) | [T-UI-005](TEST-PLAN.md#t-ui-005) — font-size endpoints and stressed layouts |
 | UI-006 | Landscape | Works on target iPad landscape | [Responsive layouts](SDD.md#interface-and-identity) | [T-UI-006](TEST-PLAN.md#t-ui-006) — landscape interaction on the target iPad |
 | UI-007 | Portrait | Works on target iPad portrait | [Responsive layouts](SDD.md#interface-and-identity) | [T-UI-007](TEST-PLAN.md#t-ui-007) — portrait interaction on the target iPad |
-| SYS-001 | Offline after first install | Clock/calendar/settings work with network disconnected after caching | [Versioned service worker and app assets](SDD.md#offline-and-release) | [T-SYS-001](TEST-PLAN.md#t-sys-001) — disconnected launch and all essential views and packs |
+| SYS-001 | Offline after first install | Clock/calendar/settings work with network disconnected after caching | [Bundled app assets](SDD.md#offline-and-release) | [T-SYS-001](TEST-PLAN.md#t-sys-001) — first offline launch of the installed iPad release with essential views and packs |
 | SYS-002 | Save preferences | Preferences survive reload and relaunch | [Versioned local settings](SDD.md#preferences) | [T-SYS-002](TEST-PLAN.md#t-sys-002) — reload, relaunch, migration, and downgrade preservation |
 | SYS-003 | Restore defaults | One action safely resets settings | [Defaults and persistence](SDD.md#preferences) | [T-SYS-003](TEST-PLAN.md#t-sys-003) — single-action reset and unaffected offline assets |
-| SYS-004 | Home-screen installation | Safari Add to Home Screen launches intended app | [Web app manifest and release path](SDD.md#offline-and-release) | [T-SYS-004](TEST-PLAN.md#t-sys-004) — install and standalone scope on the target iPad |
+| SYS-004 | Home-screen installation | Safari Add to Home Screen launches intended app | [App Store installation and native icon](APP-STORE-RELEASE.md) under the [distribution refinement](SRS.md#owner-approved-ipad-distribution-refinement) | [T-SYS-004](TEST-PLAN.md#t-sys-004) — native Home Screen launch after installation through Apple distribution |
 | SYS-005 | Display version | About shows actual packaged release | [About](SDD.md#interface-and-identity), [packaged version](SDD.md#offline-and-release) | [T-SYS-005](TEST-PLAN.md#t-sys-005) — comparison against release version across offline use and update |
 | SYS-006 | No personal data collection | No tracking, analytics or personal-data export | [Application boundary](SDD.md#architecture), [local settings](SDD.md#preferences) | [T-SYS-006](TEST-PLAN.md#t-sys-006) — network, source, assets, and storage audit |
 
@@ -66,5 +67,5 @@ The requirement and acceptance criterion columns reproduce the SRS wording. Each
 | [SRS localization policy](SRS.md#foundational-localization-policy) and [language policy](LANGUAGE-POLICY.md) | [Localization and independent fields](SDD.md#localization), [preferences](SDD.md#preferences) | [T-FND-001](TEST-PLAN.md#t-fnd-001) — independent language, direction, numerals, calendar, time zone, and first weekday |
 | [SRS identity](SRS.md#foundational-identity), [identity policy](IDENTITY.md), and [MIT License](../LICENSE) | [About and identity](SDD.md#interface-and-identity) | [T-FND-002](TEST-PLAN.md#t-fnd-002) — attribution, flag geometry, placement and colors, contributor distinction, MIT notice |
 | [SRS constraints](SRS.md#implementation-constraints-and-tests) — accessibility | [Interface accessibility](SDD.md#interface-and-identity) | [T-FND-003](TEST-PLAN.md#t-fnd-003) — automated checks, keyboard and VoiceOver evidence |
-| [SRS constraints](SRS.md#implementation-constraints-and-tests) — versioned service worker under GitHub Pages `/eClock/` | [Cache and update lifecycle](SDD.md#offline-and-release) | [T-FND-004](TEST-PLAN.md#t-fnd-004) — interrupted updates, multiple clients, and cache recovery |
+| [SRS constraints](SRS.md#implementation-constraints-and-tests) — packaged offline assets and versioned browser harness under `/eClock/` | [Package and cache update lifecycle](SDD.md#offline-and-release) | [T-FND-004](TEST-PLAN.md#t-fnd-004) — signed iPad upgrades and separate browser cache regressions |
 | [SRS constraints](SRS.md#implementation-constraints-and-tests) — 72-hour foreground reliability | [Time source](SDD.md#clock-and-calendar), [offline release](SDD.md#offline-and-release) | [T-FND-005](TEST-PLAN.md#t-fnd-005) — continuous target-hardware run with recorded checkpoints |

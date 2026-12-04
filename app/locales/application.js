@@ -1,0 +1,43 @@
+const messages = {
+  "ar-AE": ["حول eClock", "الإصدار", "سياسة الخصوصية", "علم دولة الإمارات العربية المتحدة", "استعادة الإعدادات الافتراضية"],
+  "en-US": ["About eClock", "Version", "Privacy policy", "Flag of the United Arab Emirates", "Restore default settings"],
+  "es-ES": ["Acerca de eClock", "Versión", "Política de privacidad", "Bandera de los Emiratos Árabes Unidos", "Restaurar ajustes predeterminados"],
+  "fr-FR": ["À propos d’eClock", "Version", "Politique de confidentialité", "Drapeau des Émirats arabes unis", "Rétablir les réglages par défaut"],
+  "ru-RU": ["О приложении eClock", "Версия", "Политика конфиденциальности", "Флаг Объединённых Арабских Эмиратов", "Восстановить настройки по умолчанию"],
+  "zh-CN": ["关于 eClock", "版本", "隐私政策", "阿拉伯联合酋长国国旗", "恢复默认设置"],
+  "am-ET": ["ስለ eClock", "ስሪት", "የግላዊነት መመሪያ", "የተባበሩት አረብ ኤሚሬቶች ባንዲራ", "ነባሪ ቅንብሮችን መልስ"],
+  "az-AZ": ["eClock haqqında", "Versiya", "Məxfilik siyasəti", "Birləşmiş Ərəb Əmirliklərinin bayrağı", "Standart parametrləri bərpa et"],
+  "bn-BD": ["eClock সম্পর্কে", "সংস্করণ", "গোপনীয়তা নীতি", "সংযুক্ত আরব আমিরাতের পতাকা", "ডিফল্ট সেটিংস পুনরুদ্ধার করুন"],
+  "cs-CZ": ["O aplikaci eClock", "Verze", "Zásady ochrany soukromí", "Vlajka Spojených arabských emirátů", "Obnovit výchozí nastavení"],
+  "de-DE": ["Über eClock", "Version", "Datenschutzerklärung", "Flagge der Vereinigten Arabischen Emirate", "Standardeinstellungen wiederherstellen"],
+  "el-GR": ["Σχετικά με το eClock", "Έκδοση", "Πολιτική απορρήτου", "Σημαία των Ηνωμένων Αραβικών Εμιράτων", "Επαναφορά προεπιλεγμένων ρυθμίσεων"],
+  "fa-IR": ["دربارهٔ eClock", "نسخه", "سیاست حفظ حریم خصوصی", "پرچم امارات متحدهٔ عربی", "بازگرداندن تنظیمات پیش‌فرض"],
+  "fil-PH": ["Tungkol sa eClock", "Bersyon", "Patakaran sa privacy", "Watawat ng United Arab Emirates", "Ibalik ang mga default na setting"],
+  "he-IL": ["אודות eClock", "גרסה", "מדיניות פרטיות", "דגל איחוד האמירויות הערביות", "שחזור הגדרות ברירת המחדל"],
+  "hi-IN": ["eClock के बारे में", "संस्करण", "गोपनीयता नीति", "संयुक्त अरब अमीरात का ध्वज", "डिफ़ॉल्ट सेटिंग बहाल करें"],
+  "hu-HU": ["Az eClock névjegye", "Verzió", "Adatvédelmi irányelvek", "Az Egyesült Arab Emírségek zászlaja", "Alapértelmezett beállítások visszaállítása"],
+  "id-ID": ["Tentang eClock", "Versi", "Kebijakan privasi", "Bendera Uni Emirat Arab", "Pulihkan pengaturan default"],
+  "it-IT": ["Informazioni su eClock", "Versione", "Informativa sulla privacy", "Bandiera degli Emirati Arabi Uniti", "Ripristina impostazioni predefinite"],
+  "ja-JP": ["eClockについて", "バージョン", "プライバシーポリシー", "アラブ首長国連邦の国旗", "初期設定に戻す"],
+  "ko-KR": ["eClock 정보", "버전", "개인정보 처리방침", "아랍에미리트 국기", "기본 설정 복원"],
+  "ms-MY": ["Perihal eClock", "Versi", "Dasar privasi", "Bendera Emiriah Arab Bersatu", "Pulihkan tetapan lalai"],
+  "my-MM": ["eClock အကြောင်း", "ဗားရှင်း", "ကိုယ်ရေးလုံခြုံမှု မူဝါဒ", "အာရပ်စော်ဘွားများပြည်ထောင်စု အလံ", "မူလဆက်တင်များကို ပြန်ထားရန်"],
+  "nl-NL": ["Over eClock", "Versie", "Privacybeleid", "Vlag van de Verenigde Arabische Emiraten", "Standaardinstellingen herstellen"],
+  "pa-Guru-IN": ["eClock ਬਾਰੇ", "ਵਰਜਨ", "ਪਰਦੇਦਾਰੀ ਨੀਤੀ", "ਸੰਯੁਕਤ ਅਰਬ ਅਮੀਰਾਤ ਦਾ ਝੰਡਾ", "ਮੂਲ ਸੈਟਿੰਗਾਂ ਬਹਾਲ ਕਰੋ"],
+  "pl-PL": ["O eClock", "Wersja", "Polityka prywatności", "Flaga Zjednoczonych Emiratów Arabskich", "Przywróć ustawienia domyślne"],
+  "pt-BR": ["Sobre o eClock", "Versão", "Política de privacidade", "Bandeira dos Emirados Árabes Unidos", "Restaurar configurações padrão"],
+  "ro-RO": ["Despre eClock", "Versiune", "Politica de confidențialitate", "Drapelul Emiratelor Arabe Unite", "Restabilește setările implicite"],
+  "sv-SE": ["Om eClock", "Version", "Integritetspolicy", "Förenade Arabemiratens flagga", "Återställ standardinställningarna"],
+  "sw-KE": ["Kuhusu eClock", "Toleo", "Sera ya faragha", "Bendera ya Falme za Kiarabu", "Rejesha mipangilio chaguomsingi"],
+  "ta-IN": ["eClock பற்றி", "பதிப்பு", "தனியுரிமைக் கொள்கை", "ஐக்கிய அரபு அமீரகக் கொடி", "இயல்புநிலை அமைப்புகளை மீட்டமை"],
+  "th-TH": ["เกี่ยวกับ eClock", "เวอร์ชัน", "นโยบายความเป็นส่วนตัว", "ธงสหรัฐอาหรับเอมิเรตส์", "คืนค่าการตั้งค่าเริ่มต้น"],
+  "tr-TR": ["eClock hakkında", "Sürüm", "Gizlilik politikası", "Birleşik Arap Emirlikleri bayrağı", "Varsayılan ayarları geri yükle"],
+  "uk-UA": ["Про eClock", "Версія", "Політика конфіденційності", "Прапор Об’єднаних Арабських Еміратів", "Відновити типові налаштування"],
+  "ur-PK": ["eClock کے بارے میں", "ورژن", "رازداری کی پالیسی", "متحدہ عرب امارات کا پرچم", "طے شدہ ترتیبات بحال کریں"],
+  "vi-VN": ["Giới thiệu eClock", "Phiên bản", "Chính sách quyền riêng tư", "Quốc kỳ Các Tiểu vương quốc Ả Rập Thống nhất", "Khôi phục cài đặt mặc định"],
+};
+
+export function applicationMessagesFor(locale) {
+  const [about, version, privacy, flag, reset] = Object.hasOwn(messages, locale) ? messages[locale] : messages["ar-AE"];
+  return { about, version, privacy, flag, reset };
+}

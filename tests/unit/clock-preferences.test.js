@@ -431,3 +431,46 @@ test("unsupported calendar mode and adjustment values use their own defaults", (
   assert.equal(restored.hijriAdjustment, 0);
   assert.equal(restored.firstWeekday, 1);
 });
+
+test("restoring defaults replaces the settings record in one write", () => {
+  const storage = storedPreferences(JSON.stringify({
+    schemaVersion: 1,
+    locale: "en-US",
+    display: { theme: "light" },
+    calendar: { showPrayerTimes: true, playAdhan: true, adhanRecordingId: "makkah" },
+  }));
+  const originalSetItem = storage.setItem;
+  const writes = [];
+  storage.setItem = (key, value) => {
+    writes.push(key);
+    originalSetItem(key, value);
+  };
+  const settings = createPreferences(storage);
+  settings.reset();
+  const defaults = createPreferences(storedPreferences(null)).preferences;
+
+  assert.deepEqual(writes, [PREFERENCES_KEY]);
+  assert.deepEqual(settings.preferences, defaults);
+  assert.deepEqual(createPreferences(storage).preferences, defaults);
+  assert.equal(settings.unsaved, false);
+});
+
+test("an explicit restore replaces a newer schema and can recover after a failed write", () => {
+  const newer = JSON.stringify({ schemaVersion: 2, locale: "en-US", newerPreference: true });
+  const storage = storedPreferences(newer);
+  const originalSetItem = storage.setItem;
+  storage.setItem = () => { throw new Error("Storage is unavailable"); };
+  const settings = createPreferences(storage);
+  settings.reset();
+  assert.equal(settings.unsaved, true);
+  assert.equal(storage.getItem(PREFERENCES_KEY), newer);
+
+  storage.setItem = originalSetItem;
+  settings.update("theme", "amber");
+  const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
+  assert.equal(record.schemaVersion, 1);
+  assert.equal(record.locale, "ar-AE");
+  assert.equal(record.display.theme, "amber");
+  assert.equal(Object.hasOwn(record, "newerPreference"), false);
+  assert.equal(settings.unsaved, false);
+});

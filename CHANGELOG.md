@@ -8,6 +8,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- An iPad-only Xcode project targeting iPadOS 17 and later, with the clock, calendars, audio and local data packaged for a first launch offline.
+- An About screen with the packaged version, UAE flag and founding attribution, plus an in-app privacy policy and restore defaults.
 - Saved adhan recording choice, with offline recordings from the Grand Mosque in Makkah and the Prophet’s Mosque in Madinah, and device-local audio files for Al-Azhar and Al-Aqsa. Missing Fajr tracks use the bundled dawn call when a regular recording is available.
 - A stop button during adhan playback. It ends the current call and leaves later calls enabled.
 - Prayer-tile highlighting and optional offline adhan with a distinct Fajr recording.

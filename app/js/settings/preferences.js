@@ -89,6 +89,7 @@ function readRecord(storage) {
 
 export function createPreferences(storage) {
   let pending = {};
+  let resetting = false;
   let preferences = { ...DEFAULTS };
   let available;
 
@@ -96,7 +97,7 @@ export function createPreferences(storage) {
     const record = readRecord(storage);
     available = record !== null
       && (record.schemaVersion === undefined || record.schemaVersion === SCHEMA_VERSION);
-    const saved = available && record.schemaVersion === SCHEMA_VERSION ? record : undefined;
+    const saved = !resetting && available && record.schemaVersion === SCHEMA_VERSION ? record : undefined;
     preferences = normalize({
       ...saved?.clock,
       locale: saved?.locale,
@@ -118,6 +119,36 @@ export function createPreferences(storage) {
     return record;
   }
 
+  function persist() {
+    const storedRecord = synchronize();
+    if (storedRecord === null || (!available && !resetting)) return;
+    const record = resetting ? {} : storedRecord;
+
+    try {
+      const {
+        locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
+        showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
+        layout, theme, fontScale, fontFamily, ...clock
+      } = preferences;
+      storage.setItem(PREFERENCES_KEY, JSON.stringify({
+        ...record,
+        schemaVersion: SCHEMA_VERSION,
+        locale: Object.hasOwn(pending, "locale") ? locale : record.locale,
+        clock: { ...record.clock, ...clock },
+        calendar: {
+          ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
+          showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
+        },
+        display: { ...record.display, layout, theme, fontScale, fontFamily },
+      }));
+      resetting = false;
+      available = true;
+      pending = {};
+    } catch {
+      // The current session retains the change until storage becomes writable.
+    }
+  }
+
   synchronize();
 
   return {
@@ -130,30 +161,12 @@ export function createPreferences(storage) {
     update(name, value) {
       if (!Object.hasOwn(DEFAULTS, name)) return;
       pending[name] = value;
-      const record = synchronize();
-      if (!available) return;
-
-      try {
-        const {
-          locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
-          showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-          layout, theme, fontScale, fontFamily, ...clock
-        } = preferences;
-        storage.setItem(PREFERENCES_KEY, JSON.stringify({
-          ...record,
-          schemaVersion: SCHEMA_VERSION,
-          locale: Object.hasOwn(pending, "locale") ? locale : record.locale,
-          clock: { ...record.clock, ...clock },
-          calendar: {
-            ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
-            showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-          },
-          display: { ...record.display, layout, theme, fontScale, fontFamily },
-        }));
-        pending = {};
-      } catch {
-        // The current session retains the change until storage becomes writable.
-      }
+      persist();
+    },
+    reset() {
+      pending = { ...DEFAULTS };
+      resetting = true;
+      persist();
     },
     sync() {
       synchronize();

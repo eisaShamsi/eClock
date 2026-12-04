@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const app = new URL("../app/", import.meta.url);
 const output = new URL("offline-assets.js", app);
 const workerFiles = new Set(["sw.js", "offline-assets.js"]);
-const runtimeExtensions = new Set([".css", ".html", ".js", ".json", ".mp3", ".woff2"]);
+const runtimeExtensions = new Set([".css", ".html", ".js", ".json", ".mp3", ".svg", ".woff2"]);
 
 function sha256(content) {
   return createHash("sha256").update(content).digest("hex");

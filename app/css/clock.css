@@ -164,6 +164,61 @@ body {
   font-weight: 700;
 }
 
+.app-information {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.625rem;
+}
+
+.app-information summary,
+#app-reset {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.app-about-content {
+  margin-block: 0.875rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.app-about-content p {
+  margin-block: 0.625rem;
+}
+
+.app-version span,
+.app-privacy p {
+  color: var(--color-muted);
+}
+
+#app-flag {
+  display: block;
+  inline-size: min(100%, 11rem);
+  block-size: auto;
+  margin: 0.875rem auto;
+}
+
+.app-privacy {
+  margin-block-start: 1rem;
+}
+
+.app-privacy summary {
+  margin-inline: auto;
+}
+
+.app-privacy p {
+  text-align: start;
+}
+
 .clock-options,
 .numeral-options,
 .calendar-options,

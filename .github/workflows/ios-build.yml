@@ -1,0 +1,254 @@
+name: Build and smoke test iPad app
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ios-build.yml'
+      - 'ios/**'
+      - 'app/**'
+      - 'scripts/build-offline-assets.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipad-device-release:
+    runs-on: macos-15
+    timeout-minutes: 12
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Build the Release app for an iPad device
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcodebuild -project ios/eClock.xcodeproj -scheme eClock \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/eclock-device" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/eclock-device/Build/Products/Release-iphoneos/eClock.app"
+          echo "ECLOCK_DEVICE_APP=$app" >> "$GITHUB_ENV"
+
+      - name: Check iPad device architecture and release metadata
+        run: |
+          architecture=$(xcrun lipo -archs "$ECLOCK_DEVICE_APP/eClock")
+          [[ "$architecture" == arm64 ]]
+          echo "Device executable: $architecture"
+          python3 - <<'PY'
+          import filecmp
+          import os
+          from pathlib import Path
+          import plistlib
+
+          app = Path(os.environ["ECLOCK_DEVICE_APP"])
+          with (app / "Info.plist").open("rb") as file:
+              info = plistlib.load(file)
+          expected = {
+              "CFBundleIdentifier": "ae.eisashamsi.eclock",
+              "CFBundlePackageType": "APPL",
+              "CFBundleSupportedPlatforms": ["iPhoneOS"],
+              "UIDeviceFamily": [2],
+              "MinimumOSVersion": "17.0",
+          }
+          for key, value in expected.items():
+              assert info.get(key) == value, (key, info.get(key), value)
+          assert b"--eclock-ci-smoke" not in (app / info["CFBundleExecutable"]).read_bytes()
+          assert (app / "PrivacyInfo.xcprivacy").is_file()
+          assert filecmp.cmp("LICENSE", app / "LICENSE", shallow=False)
+          for name in ["index.html", "js/main.js", "assets/audio/adhan-fajr.mp3"]:
+              assert filecmp.cmp(Path("app") / name, app / "app" / name, shallow=False), name
+          print(f"Unsigned iPad device Release {info['CFBundleShortVersionString']} ({info['CFBundleVersion']}) passed package checks.")
+          PY
+
+  ipad-simulator:
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      ECLOCK_BUNDLE_ID: ae.eisashamsi.eclock
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Build the unsigned iPad simulator app
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          node scripts/build-offline-assets.js --check
+          xcodebuild -project ios/eClock.xcodeproj -scheme eClock \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/eclock-build" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/eclock-build/Build/Products/Debug-iphonesimulator/eClock.app"
+          test -d "$app"
+          echo "ECLOCK_APP=$app" >> "$GITHUB_ENV"
+
+      - name: Audit native metadata and bundled assets
+        run: |
+          mkdir -p "$RUNNER_TEMP/eclock-smoke"
+          cp "$ECLOCK_APP/Info.plist" "$RUNNER_TEMP/eclock-smoke/Info.plist"
+          python3 - <<'PY'
+          import filecmp
+          import os
+          from pathlib import Path
+          import plistlib
+          import re
+
+          bundle = Path(os.environ["ECLOCK_APP"])
+          with (bundle / "Info.plist").open("rb") as stream:
+              info = plistlib.load(stream)
+
+          expected = {
+              "CFBundleIdentifier": os.environ["ECLOCK_BUNDLE_ID"],
+              "CFBundlePackageType": "APPL",
+              "CFBundleSupportedPlatforms": ["iPhoneSimulator"],
+              "UIDeviceFamily": [2],
+              "MinimumOSVersion": "17.0",
+          }
+          for key, value in expected.items():
+              assert info.get(key) == value, (key, info.get(key), value)
+          assert set(info["UISupportedInterfaceOrientations~ipad"]) == {
+              "UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown",
+              "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight",
+          }, info
+          assert info["NSLocationWhenInUseUsageDescription"].strip(), info
+          assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", info["CFBundleShortVersionString"]), info
+          assert re.fullmatch(r"[0-9]+(?:\.[0-9]+){0,2}", info["CFBundleVersion"]), info
+          assert (bundle / info["CFBundleExecutable"]).is_file(), info
+          assert filecmp.cmp(Path("LICENSE"), bundle / "LICENSE", shallow=False), "The bundled MIT license differs from source"
+          with (bundle / "PrivacyInfo.xcprivacy").open("rb") as stream:
+              privacy = plistlib.load(stream)
+          assert privacy["NSPrivacyTracking"] is False and privacy["NSPrivacyCollectedDataTypes"] == [], privacy
+
+          def inventory(root):
+              return {path.relative_to(root): path for path in root.rglob("*") if path.is_file()}
+
+          source = inventory(Path("app"))
+          packaged = inventory(bundle / "app")
+          for name in ("index.html", "js/main.js", "assets/uae-flag.svg", "assets/audio/adhan.mp3"):
+              assert Path(name) in source, f"Expected application asset {name}"
+          missing = sorted(source.keys() - packaged.keys())
+          extra = sorted(packaged.keys() - source.keys())
+          assert not missing and not extra, f"Resource differences: missing {missing}, extra {extra}"
+          changed = [name for name, path in source.items() if not filecmp.cmp(path, packaged[name], shallow=False)]
+          assert not changed, f"Bundled resources differ from source: {changed}"
+          print(f"iPad-only deployment target {info['MinimumOSVersion']}; {len(source)} resources match source.")
+          PY
+
+      - name: Boot an iPad simulator
+        id: simulator
+        timeout-minutes: 4
+        run: |
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/eclock-simulators.json"
+          device=$(python3 - "$RUNNER_TEMP/eclock-simulators.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1]) as stream:
+              devices_by_runtime = json.load(stream)["devices"]
+          prefix = "com.apple.CoreSimulator.SimRuntime.iOS-"
+          candidates = []
+          for runtime, devices in devices_by_runtime.items():
+              if not runtime.startswith(prefix):
+                  continue
+              version = tuple(map(int, runtime.removeprefix(prefix).split("-")))
+              if version < (17,):
+                  continue
+              for device in devices:
+                  if device["isAvailable"] and device["name"].startswith("iPad"):
+                      name = device["name"]
+                      candidates.append((version, name, device["udid"]))
+          if not candidates:
+              sys.exit("No available iPad simulator running iPadOS 17 or later")
+          latest_version = max(candidate[0] for candidate in candidates)
+          version, name, udid = min(
+              (candidate for candidate in candidates if candidate[0] == latest_version),
+              key=lambda candidate: ("Pro" in candidate[1], candidate[1]),
+          )
+          print(f"Using {name} with iPadOS {'.'.join(map(str, version))}", file=sys.stderr)
+          print(udid)
+          PY
+          )
+          echo "udid=$device" >> "$GITHUB_OUTPUT"
+          xcrun simctl bootstatus "$device" -b
+
+      - name: Install the app in the iPad simulator
+        timeout-minutes: 3
+        env:
+          DEVICE_UDID: ${{ steps.simulator.outputs.udid }}
+        run: xcrun simctl install "$DEVICE_UDID" "$ECLOCK_APP"
+
+      - name: Launch and verify the bundled WebKit app
+        timeout-minutes: 4
+        env:
+          DEVICE_UDID: ${{ steps.simulator.outputs.udid }}
+          SIMCTL_CHILD_ECLOCK_SMOKE: '1'
+        run: |
+          echo "Launching $ECLOCK_BUNDLE_ID on the iPad simulator"
+          xcrun simctl launch --terminate-running-process "$DEVICE_UDID" "$ECLOCK_BUNDLE_ID" --eclock-ci-smoke
+          echo "Locating the WebKit smoke report"
+          container=$(xcrun simctl get_app_container "$DEVICE_UDID" "$ECLOCK_BUNDLE_ID" data)
+          result="$container/Documents/eclock-smoke.json"
+          stage="$container/Documents/eclock-smoke-stage.txt"
+          for attempt in {1..60}; do
+            [[ -f "$result" ]] && break
+            sleep 1
+          done
+          if [[ ! -f "$result" ]]; then
+            echo "WebKit did not report readiness within 60 seconds" >&2
+            if [[ -f "$stage" ]]; then
+              cat "$stage" | tee "$RUNNER_TEMP/eclock-smoke/stage.txt"
+            else
+              echo "The app did not write a startup checkpoint" >&2
+            fi
+            xcrun simctl spawn "$DEVICE_UDID" log show --last 3m --style compact \
+              --predicate 'process == "eClock"' | tail -80 || true
+            exit 1
+          fi
+          cp "$result" "$RUNNER_TEMP/eclock-smoke/result.json"
+          python3 - "$result" "$ECLOCK_APP/Info.plist" <<'PY'
+          import json
+          import plistlib
+          import sys
+
+          with open(sys.argv[1]) as stream:
+              smoke = json.load(stream)
+          with open(sys.argv[2], "rb") as stream:
+              info = plistlib.load(stream)
+          assert smoke.get("ok") is True, smoke
+          assert any(char.isdecimal() for char in smoke["clockValue"]), smoke
+          assert smoke["version"] == info["CFBundleShortVersionString"], smoke
+          assert smoke["build"] == info["CFBundleVersion"], smoke
+          assert smoke["origin"] == "eclock://app", smoke
+          assert smoke["locale"] == "ar-AE", smoke
+          assert set(smoke["fetched"]) == {"./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3"}, smoke
+          assert smoke["localStorage"] is True and smoke["indexedDB"] is True, smoke
+          print(json.dumps(smoke, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Capture the iPad simulator screen
+        if: ${{ always() && steps.simulator.outputs.udid != '' }}
+        timeout-minutes: 1
+        env:
+          DEVICE_UDID: ${{ steps.simulator.outputs.udid }}
+        run: xcrun simctl io "$DEVICE_UDID" screenshot "$RUNNER_TEMP/eclock-smoke/ipad.png"
+
+      - name: Upload simulator evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eclock-ipad-simulator
+          path: ${{ runner.temp }}/eclock-smoke/
+          if-no-files-found: ignore

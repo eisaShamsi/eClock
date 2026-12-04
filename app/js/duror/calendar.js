@@ -1,17 +1,17 @@
 import { arabic } from "../../locales/ar.js";
 import { english } from "../../locales/en.js";
-import { gregorianToOrdinal, ordinalToGregorian } from "../calendar/gregorian.js";
+import { gregorianCivilOrdinal, gregorianToOrdinal, ordinalToGregorian } from "../calendar/gregorian.js";
 import { hijriDateOnCivilDay, isHijriAdjustment } from "../calendar/modes.js";
 import { DUROR_LAYERS } from "./layers.js";
+import { SUHAIL_REFERENCE } from "./suhail.js";
 
 // The traditional Aug 15 reference and the Dirat wheel are from Eisa Rashid ALSHAMSI's Hijri Calendar.
 // https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/DIRAT_DUROR_SPEC.md
-const SUHAIL_MONTH = 8;
-const SUHAIL_DAY = 15;
 const LAYER_ORDER = [
   "season", "zodiac", "anwa", "duror", "winds", "marine", "seasons",
   "palms", "birds", "astronomy", "gregorian", "hijri",
 ];
+const SUHAIL_SHIFTED_LAYERS = new Set(["winds", "marine", "seasons"]);
 const SOLAR_QUARTERS = [
   { id: "summer", ar: "الصيف (القيظ)", en: "Summer (Qayz)" },
   { id: "autumn", ar: "الخريف (الصفري)", en: "Autumn (Safari)" },
@@ -37,8 +37,19 @@ function yearStart(year) {
   return dayOrdinal(year, 1, 1);
 }
 
-function suhailOrdinal(year) {
-  return dayOrdinal(year, SUHAIL_MONTH, SUHAIL_DAY);
+function normalizeSuhailStart(start) {
+  if (!start) return SUHAIL_REFERENCE;
+  const { month, day } = start;
+  return dayOrdinal(2025, month, day) === null ? SUHAIL_REFERENCE : { month, day };
+}
+
+function suhailOrdinal(year, start) {
+  if (year === 0) {
+    // Year zero is a leap year and can anchor the opening months of Gregorian year one.
+    const leapYearOffset = dayOrdinal(2000, start.month, start.day) - yearStart(2000);
+    return yearStart(1) - daysInYear(0) + leapYearOffset;
+  }
+  return gregorianCivilOrdinal({ year, ...start });
 }
 
 function splitAnnualSegment(id, startDay, endDay, dayCount, { ar, en, lane }) {
@@ -50,12 +61,14 @@ function splitAnnualSegment(id, startDay, endDay, dayCount, { ar, en, lane }) {
   return segments;
 }
 
-function fixedSegments({ id, entries }, year, firstOrdinal, dayCount) {
+function fixedSegments({ id, entries }, year, firstOrdinal, dayCount, offset) {
   return entries.flatMap((entry, index) => {
     const startDay = dayOrdinal(year, ...entry.start) - firstOrdinal;
     let endDay = dayOrdinal(year, ...entry.end) - firstOrdinal + 1;
     if (endDay <= startDay) endDay += dayCount;
-    return splitAnnualSegment(`${id}-${index + 1}`, startDay, endDay, dayCount, entry);
+    const shiftedStart = ((startDay + offset) % dayCount + dayCount) % dayCount;
+    const shiftedEnd = shiftedStart + (endDay - startDay);
+    return splitAnnualSegment(`${id}-${index + 1}`, shiftedStart, shiftedEnd, dayCount, entry);
   });
 }
 
@@ -69,17 +82,16 @@ function seasonSegments(topDay, dayCount) {
   });
 }
 
-function durorSegments(year, firstOrdinal, dayCount) {
-  const anchor = suhailOrdinal(year);
+function durorSegments(year, firstOrdinal, dayCount, suhailStart) {
   const lastOrdinal = firstOrdinal + dayCount;
   const segments = [];
   for (const cycleYear of [year - 1, year]) {
-    const cycleStart = cycleYear === year ? anchor : anchor - dayCount;
-    const cycleLength = daysInYear(cycleYear + 1);
+    const cycleStart = suhailOrdinal(cycleYear, suhailStart);
+    const cycleEnd = suhailOrdinal(cycleYear + 1, suhailStart);
     for (let index = 0; index <= MASARIQ_INDEX; index++) {
       const isMasariq = index === MASARIQ_INDEX;
       const startOrdinal = Math.max(cycleStart + index * 10, firstOrdinal);
-      const endOrdinal = Math.min(cycleStart + (isMasariq ? cycleLength : (index + 1) * 10), lastOrdinal);
+      const endOrdinal = Math.min(isMasariq ? cycleEnd : cycleStart + (index + 1) * 10, lastOrdinal);
       if (startOrdinal >= endOrdinal) continue;
       segments.push({
         id: `duror-${cycleYear}-${index + 1}`,
@@ -137,35 +149,43 @@ function hijriSegments(firstOrdinal, dayCount, adjustment) {
   return segments;
 }
 
-export function createDurorYear(year, hijriAdjustment = 0) {
+export function createDurorYear(year, hijriAdjustment = 0, suhailStart) {
   const firstOrdinal = yearStart(year);
   if (firstOrdinal === null) return null;
 
   const dayCount = daysInYear(year);
   const topDay = dayOrdinal(year, 6, 20) - firstOrdinal;
   const adjustment = isHijriAdjustment(hijriAdjustment) ? hijriAdjustment : 0;
+  const start = normalizeSuhailStart(suhailStart);
+  const anchor = suhailOrdinal(year, start);
+  const suhailStartDay = anchor - firstOrdinal;
+  const suhailOffset = anchor - suhailOrdinal(year, SUHAIL_REFERENCE);
   const layers = Object.fromEntries(DUROR_LAYERS.map((layer) => [
-    layer.id, fixedSegments(layer, year, firstOrdinal, dayCount),
+    layer.id, fixedSegments(layer, year, firstOrdinal, dayCount, SUHAIL_SHIFTED_LAYERS.has(layer.id) ? suhailOffset : 0),
   ]));
   layers.season = seasonSegments(topDay, dayCount);
-  layers.duror = durorSegments(year, firstOrdinal, dayCount);
+  layers.duror = durorSegments(year, firstOrdinal, dayCount, start);
   layers.gregorian = gregorianSegments(year, firstOrdinal, dayCount);
   layers.hijri = hijriSegments(firstOrdinal, dayCount, adjustment);
-  return { year, dayCount, topDay, layers: LAYER_ORDER.map((id) => ({ id, segments: layers[id] })) };
+  return {
+    year, dayCount, topDay, suhailStartDay,
+    layers: LAYER_ORDER.map((id) => ({ id, segments: layers[id] })),
+  };
 }
 
-export function getDurorReading(date) {
+export function getDurorReading(date, suhailStart) {
   const ordinal = date ? gregorianToOrdinal(date) : null;
   if (ordinal === null) return null;
 
-  const anchor = suhailOrdinal(date.year);
+  const startDate = normalizeSuhailStart(suhailStart);
+  const anchor = suhailOrdinal(date.year, startDate);
   const cycleYear = ordinal < anchor ? date.year - 1 : date.year;
-  const cycleLength = daysInYear(cycleYear + 1);
-  const start = cycleYear === date.year ? anchor : anchor - cycleLength;
+  const start = cycleYear === date.year ? anchor : suhailOrdinal(cycleYear, startDate);
+  const cycleLength = suhailOrdinal(cycleYear + 1, startDate) - start;
   return {
     selectedDay: ordinal - yearStart(date.year),
     cycleDay: ordinal - start + 1,
-    cycleStart: { year: cycleYear, month: SUHAIL_MONTH, day: SUHAIL_DAY },
+    cycleStart: { year: cycleYear, ...startDate },
     cycleLength,
   };
 }

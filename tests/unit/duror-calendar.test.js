@@ -110,3 +110,50 @@ test("aligns the Hijri band with the local calendar epoch and display adjustment
     assert.equal(activeSegments(layer(wheel, "hijri"), firstMonth.startDay - 1).length, 0);
   }
 });
+
+test("uses the local Suhail date for the same year's marker, reading and Durr intervals", () => {
+  const abuDhabi = { month: 8, day: 17 };
+  const wheel = createDurorYear(2026, 0, abuDhabi);
+  const date = { year: 2026, month: 8, day: 17 };
+  assert.deepEqual(getDurorCivilDate(2026, wheel.suhailStartDay), date);
+
+  const before = getDurorReading({ ...date, day: 16 }, abuDhabi);
+  const onSuhail = getDurorReading(date, abuDhabi);
+  assert.equal(before.cycleDay, 365);
+  assert.equal(onSuhail.cycleDay, 1);
+  assert.deepEqual(onSuhail.cycleStart, date);
+  const band = layer(wheel, "duror");
+  assert.equal(activeSegments(band, before.selectedDay)[0].ar, "المساريق");
+  assert.equal(activeSegments(band, onSuhail.selectedDay)[0].id, "duror-2026-1");
+  assert.equal(getDurorReading({ year: 2024, month: 8, day: 16 }, abuDhabi).cycleDay, 366);
+});
+
+test("shifts the weather bands while preserving their durations, wrap and fixed bands", () => {
+  const reference = createDurorYear(2026);
+  const abuDhabi = createDurorYear(2026, 0, { month: 8, day: 17 });
+  assert.equal(abuDhabi.suhailStartDay - reference.suhailStartDay, 2);
+
+  for (const id of ["winds", "marine", "seasons"]) {
+    const original = layer(reference, id);
+    const shifted = layer(abuDhabi, id);
+    const totalDays = (segments) => segments.reduce((total, { startDay, endDay }) => total + endDay - startDay, 0);
+    assert.equal(totalDays(shifted), totalDays(original), id);
+    assert.equal(shifted[0].startDay, original[0].startDay + 2, id);
+  }
+  for (const id of ["season", "zodiac", "anwa", "palms", "birds", "astronomy", "gregorian", "hijri"]) {
+    assert.deepEqual(layer(abuDhabi, id), layer(reference, id), id);
+  }
+
+  const winterStrike = "ثمانين الشتاء";
+  const february27 = getDurorReading({ year: 2026, month: 2, day: 27 }).selectedDay;
+  const february28 = getDurorReading({ year: 2026, month: 2, day: 28 }).selectedDay;
+  assert.ok(activeSegments(layer(abuDhabi, "marine"), february27).some(segment => segment.ar === winterStrike));
+  assert.ok(!activeSegments(layer(abuDhabi, "marine"), february28).some(segment => segment.ar === winterStrike));
+});
+
+test("uses the traditional reference for invalid recurring Suhail starts", () => {
+  const expected = createDurorYear(2026).suhailStartDay;
+  assert.equal(createDurorYear(2026, 0, { month: 2, day: 29 }).suhailStartDay, expected);
+  assert.equal(createDurorYear(2026, 0, { month: 9, day: 31 }).suhailStartDay, expected);
+  assert.equal(createDurorYear(2026, 0, null).suhailStartDay, expected);
+});

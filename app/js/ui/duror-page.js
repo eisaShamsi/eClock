@@ -1,7 +1,9 @@
 import { durorMessagesFor } from "../../locales/duror.js";
 import { gregorianToOrdinal, ordinalToGregorian } from "../calendar/gregorian.js";
 import { createDurorYear, getDurorCivilDate, getDurorReading } from "../duror/calendar.js";
+import { getSuhailRegion } from "../duror/suhail.js";
 import { convertDigits } from "../i18n/numerals.js";
+import { createDeviceLocation } from "../location/device-location.js";
 import { createDurorView } from "./duror-view.js";
 
 function dateKey({ year, month, day }) {
@@ -14,7 +16,7 @@ function dateAtUtcMidnight(date) {
   return result;
 }
 
-export function createDurorPage(document, refresh) {
+export function createDurorPage(document, geolocation, refresh) {
   const find = (id) => document.getElementById(id);
   const display = find("display");
   const page = find("duror-page");
@@ -32,11 +34,16 @@ export function createDurorPage(document, refresh) {
   const displayedDate = find("duror-date");
   const cycleDay = find("duror-cycle-day");
   const suhailStart = find("duror-suhail-start");
+  const useLocation = find("duror-use-location");
+  const useReference = find("duror-use-reference");
+  const locationStatus = find("duror-location-status");
+  const locationSource = find("duror-location-source");
   const labels = [
     [open, "title"], [heading, "title"], [back, "back"],
     [find("duror-setting-label"), "show"], [previous, "previousDay"], [today, "today"], [next, "nextDay"],
     [find("duror-cycle-day-label"), "cycleDay"], [find("duror-suhail-label"), "suhailStart"],
     [find("duror-source"), "source"], [unavailable, "unavailable"],
+    [useLocation, "useLocation"], [useReference, "useReferenceLocation"],
   ];
 
   let messages;
@@ -44,7 +51,38 @@ export function createDurorPage(document, refresh) {
   let selectedOrdinal = null;
   let yearModel;
   let yearAdjustment;
+  let yearStartKey;
   let lastRender;
+  let regionalStart;
+  let sourceMessage = "referenceLocation";
+  let requestMessage;
+
+  function renderLocation() {
+    const pending = requestMessage === "locationPending";
+    const showReferenceButton = pending || sourceMessage !== "referenceLocation";
+    useLocation.setAttribute("aria-disabled", String(pending));
+    if (!showReferenceButton && document.activeElement === useReference) useLocation.focus();
+    useReference.hidden = !showReferenceButton;
+    locationStatus.hidden = !requestMessage;
+    locationStatus.textContent = requestMessage ? messages[requestMessage] : "";
+    locationSource.textContent = messages[sourceMessage];
+  }
+
+  const location = createDeviceLocation(geolocation, () => {
+    const { status, position } = location.state;
+    if (status === "ready") {
+      regionalStart = getSuhailRegion(position.latitude, position.longitude) ?? undefined;
+      sourceMessage = regionalStart
+        ? (regionalStart.source === "zayed" ? "locationUsed" : "locationReferenceCity")
+        : "suhailNotVisible";
+      requestMessage = undefined;
+      location.clear();
+    } else {
+      requestMessage = status === "locating" ? "locationPending" : status;
+    }
+    renderLocation();
+    refresh();
+  });
 
   function selectDate(ordinal) {
     if (!ordinalToGregorian(ordinal)) return;
@@ -64,12 +102,15 @@ export function createDurorPage(document, refresh) {
   function showPage(visible) {
     display.hidden = visible;
     page.hidden = !visible;
+    location.setEnabled(visible);
+    if (!visible) requestMessage = undefined;
     lastRender = null;
   }
 
   open.addEventListener("click", () => {
     if (launcher.hidden) return;
     showPage(true);
+    renderLocation();
     refresh();
     heading.focus();
   });
@@ -83,18 +124,32 @@ export function createDurorPage(document, refresh) {
     selectedOrdinal = null;
     refresh();
   });
+  useLocation.addEventListener("click", location.request);
+  useReference.addEventListener("click", () => {
+    location.clear();
+    regionalStart = undefined;
+    sourceMessage = "referenceLocation";
+    requestMessage = undefined;
+    renderLocation();
+    refresh();
+  });
 
   return {
     applySettings({ showDuror, locale }) {
       setting.checked = showDuror;
       launcher.hidden = !showDuror;
-      if (!showDuror && !page.hidden) showPage(false);
+      if (!showDuror) {
+        if (!page.hidden) showPage(false);
+        regionalStart = undefined;
+        sourceMessage = "referenceLocation";
+      }
 
       const nextMessages = durorMessagesFor(locale);
       if (nextMessages !== messages) {
         messages = nextMessages;
         for (const [element, label] of labels) element.textContent = messages[label];
         navigation.setAttribute("aria-label", messages.date);
+        renderLocation();
       }
     },
     render(clockDate, { numberingSystem, hijriAdjustment, locale }, calendarMessages) {
@@ -109,16 +164,18 @@ export function createDurorPage(document, refresh) {
         lastRender = null;
         return;
       }
-      const renderKey = `${ordinal}/${locale}/${numberingSystem}/${hijriAdjustment}`;
+      const startKey = regionalStart ? `${regionalStart.month}/${regionalStart.day}` : "";
+      const renderKey = `${ordinal}/${locale}/${numberingSystem}/${hijriAdjustment}/${startKey}`;
       today.disabled = todayOrdinal === null;
       if (lastRender === renderKey) return;
       lastRender = renderKey;
 
-      if (yearModel?.year !== date.year || yearAdjustment !== hijriAdjustment) {
-        yearModel = createDurorYear(date.year, hijriAdjustment);
+      if (yearModel?.year !== date.year || yearAdjustment !== hijriAdjustment || yearStartKey !== startKey) {
+        yearModel = createDurorYear(date.year, hijriAdjustment, regionalStart);
         yearAdjustment = hijriAdjustment;
+        yearStartKey = startKey;
       }
-      const reading = getDurorReading(date);
+      const reading = getDurorReading(date, regionalStart);
       const available = Boolean(yearModel && reading);
       unavailable.hidden = available;
       readingSection.hidden = !available;

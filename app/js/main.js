@@ -6,9 +6,9 @@ import { createClockProjector } from "./clock/format.js";
 import { getSelectableTimeZones } from "./clock/time-zones.js";
 import { getLocale, resolveNumberingSystem } from "./i18n/locales.js";
 import { convertDigits } from "./i18n/numerals.js";
+import { createDeviceLocation } from "./location/device-location.js";
 import { registerOfflineSupport } from "./offline.js";
 import { findNearestCity, getCity, getCityName, searchCities } from "./prayer/cities.js";
-import { createPrayerLocation } from "./prayer/location.js";
 import { createPrayerSchedule } from "./prayer/schedule.js";
 import {
   PREFERENCES_KEY,
@@ -50,7 +50,7 @@ const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
 const adjustmentReset = document.getElementById("hijri-adjustment-reset");
 const applyDisplayPreferences = createDisplayView(document);
 const applyLanguage = createLanguageView(document, form.elements.namedItem("locale"), firstWeekdaySelect);
-const durorPage = createDurorPage(document, () => controller.refresh());
+const durorPage = createDurorPage(document, navigator.geolocation, () => controller.refresh());
 let messages;
 let selectTimeZone;
 let renderCalendar;
@@ -72,7 +72,7 @@ const renderPrayer = createPrayerView(document, {
     updatePreference("prayerCityId", city.id);
   },
 });
-const prayerLocation = createPrayerLocation(navigator.geolocation, () => {
+const prayerLocation = createDeviceLocation(navigator.geolocation, () => {
   if (prayerLocation.state.position && prayerCity) updatePreference("prayerCityId", null);
   else controller.refresh();
 });

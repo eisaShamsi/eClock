@@ -8,6 +8,7 @@
   --duror-frame: #cdae70;
   --duror-ink: #f8f1db;
   --duror-highlight: #ffe3a4;
+  --duror-suhail: #f38981;
   --duror-earth: #d4ad75;
   --duror-sky: #98bcdf;
   --duror-water: #7dc5c9;
@@ -24,6 +25,7 @@
   --duror-frame: #80602b;
   --duror-ink: #281e12;
   --duror-highlight: #723815;
+  --duror-suhail: #9c2b25;
   --duror-earth: #bf8c4e;
   --duror-sky: #769ebe;
   --duror-water: #67a8ac;
@@ -105,6 +107,22 @@
   margin-inline: 0;
   font-variant-numeric: tabular-nums;
   font-weight: 650;
+}
+
+.duror-location {
+  margin-block: 0.75rem 1.25rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.duror-location p {
+  margin-block: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+
+.duror-location button[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .duror-source {

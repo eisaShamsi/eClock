@@ -7,7 +7,7 @@ function readPosition(coordinates) {
   return { latitude, longitude, elevation: Number.isFinite(altitude) ? Math.max(0, altitude) : 0 };
 }
 
-export function createPrayerLocation(geolocation, onChange) {
+export function createDeviceLocation(geolocation, onChange) {
   let state = { enabled: false, status: "idle", position: null };
   let requestId = 0;
 

@@ -150,12 +150,26 @@ function drawBand(document, layer, frame, angleAtDay) {
   return { id: layer.id, group, segments };
 }
 
-function drawTicks(document, gregorianSegments, angleAtDay) {
+function drawTicks(document, gregorianSegments, angleAtDay, { suhailStartDay, messages }) {
   const group = svgNode(document, "g", { class: "duror-wheel-ticks" });
   for (const { startDay, endDay } of gregorianSegments) {
     for (let day = startDay; day < endDay; day += 1) {
       const dayOfMonth = day - startDay + 1;
       const angle = angleAtDay(day);
+      if (day === suhailStartDay) {
+        const marker = svgNode(document, "path", {
+          class: "duror-suhail-tick",
+          "data-suhail-start-day": day,
+          d: `M ${polar(336, angle)} L ${polar(354, angle)}`,
+          stroke: "var(--duror-suhail, var(--duror-highlight))",
+          "stroke-width": 3.5,
+        });
+        const title = svgNode(document, "title");
+        title.textContent = messages.suhailStart;
+        marker.append(title);
+        group.append(marker);
+        continue;
+      }
       const inner = dayOfMonth === 1 || dayOfMonth % 5 === 0 ? 339 : 342;
       group.append(svgNode(document, "path", { d: `M ${polar(inner, angle)} L ${polar(344, angle)}` }));
     }
@@ -228,6 +242,11 @@ export function createDurorView(document, { onDateChange }) {
 
   wheel.addEventListener("click", (event) => {
     if (!previous) return;
+    if (event.target.closest("[data-suhail-start-day]")) {
+      wheel.focus({ preventScroll: true });
+      onDateChange(previous.suhailStartDay);
+      return;
+    }
     const matrix = wheel.getScreenCTM();
     if (!matrix) return;
     const pointer = wheel.createSVGPoint();
@@ -261,15 +280,17 @@ export function createDurorView(document, { onDateChange }) {
   });
 
   return function renderDuror(frame) {
-    const { dayCount, topDay, selectedDay, dateLabel, layers, locale, numberingSystem, messages } = frame;
+    const { dayCount, topDay, selectedDay, dateLabel, layers, locale, numberingSystem, messages, suhailStartDay } = frame;
     const redraw = !previous || layers !== previous.layers || dayCount !== previous.dayCount
-      || topDay !== previous.topDay || locale !== previous.locale || numberingSystem !== previous.numberingSystem;
+      || topDay !== previous.topDay || locale !== previous.locale || numberingSystem !== previous.numberingSystem
+      || suhailStartDay !== previous.suhailStartDay;
     if (redraw) {
       const angleAtDay = (day) => (day - topDay) * TURN / dayCount;
       bands = layers.map((layer) => drawBand(document, layer, frame, angleAtDay));
       const face = svgNode(document, "circle", { class: "duror-wheel-face", cx: CENTER, cy: CENTER, r: OUTER });
       const gregorian = layers.find((layer) => layer.id === "gregorian");
-      artwork.replaceChildren(face, ...bands.map(({ group }) => group), drawTicks(document, gregorian.segments, angleAtDay), needle);
+      const ticks = drawTicks(document, gregorian.segments, angleAtDay, frame);
+      artwork.replaceChildren(face, ...bands.map(({ group }) => group), ticks, needle);
       wheel.setAttribute("aria-valuemax", dayCount - 1);
     }
 

@@ -142,7 +142,7 @@ export const DUROR_LAYERS = [
   {
     id: "astronomy",
     entries: [
-      { ar: "طلوع سهيل", en: "Canopus Rising", start: [8, 15], end: [8, 15] },
+      { ar: "طلوع سهيل (المرجع التراثي)", en: "Canopus Rising (traditional reference)", start: [8, 15], end: [8, 15] },
       { ar: "غروب سهيل (كنة سهيل)", en: "Canopus Setting", start: [5, 15], end: [5, 15] },
       { ar: "طلوع الثريا", en: "Pleiades Rising", start: [6, 7], end: [6, 7] },
       { ar: "غروب الثريا (كنة الثريا)", en: "Pleiades Setting", start: [4, 28], end: [4, 28] },

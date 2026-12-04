@@ -13,8 +13,10 @@ import {
   MIN_HIJRI_ORDINAL,
   shiftHijriMonth,
 } from "./hijri.js";
+import { supportsInternationalCalendar } from "./international.js";
 import { CALENDAR_MODES, hijriDateOnCivilDay, isHijriAdjustment } from "./modes.js";
-import { createMonthGrid } from "./shared.js";
+import { createMonthGrid, weekdayFromOrdinal } from "./shared.js";
+import { numberedWeek } from "./weeks.js";
 
 function hijriCivilDay(date, adjustment) {
   const ordinal = hijriToOrdinal(date);
@@ -139,21 +141,27 @@ export function createCalendarState() {
     const { primary, secondary } = CALENDAR_MODES[calendarMode];
     const calendar = CALENDARS[primary];
     const { weekdays, weeks } = calendar.createGrid(visibleMonth, firstWeekday, hijriAdjustment);
+    const firstOrdinal = calendar.toCivilDay({ year, month, day: 1 }, hijriAdjustment);
+    const leadingCells = (weekdayFromOrdinal(firstOrdinal) - firstWeekday + 7) % 7;
+    const weekNumbers = weeks.map((_, index) => numberedWeek(firstOrdinal - leadingCells + index * 7, firstWeekday));
+    const secondaryCalendar = CALENDARS[secondary];
     let secondaryWeeks = null;
-    if (secondary !== null) {
-      const firstOrdinal = calendar.toCivilDay({ year, month, day: 1 }, hijriAdjustment);
-      secondaryWeeks = weeks.map((week) => week.map((day) => (
-        day === null ? null : CALENDARS[secondary].dateOnCivilDay(firstOrdinal + day - 1, hijriAdjustment)
-      )));
+    if (secondaryCalendar || supportsInternationalCalendar(secondary)) {
+      secondaryWeeks = weeks.map((week) => week.map((day) => {
+        if (day === null) return null;
+        const ordinal = firstOrdinal + day - 1;
+        return secondaryCalendar ? secondaryCalendar.dateOnCivilDay(ordinal, hijriAdjustment) : { ordinal };
+      }));
     }
 
     cachedView = {
       calendarSystem: primary,
-      secondarySystem: secondary,
+      secondarySystem: secondaryWeeks ? secondary : null,
       year,
       month,
       weekdays,
       weeks,
+      weekNumbers,
       secondaryWeeks,
       todayDay,
       canPreviousMonth: calendar.shiftMonth(visibleMonth, -1) !== null,

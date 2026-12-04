@@ -59,6 +59,11 @@ export const arabic = {
     'Asia/Kathmandu': 'توقيت كاتماندو',
   },
   ui: {
+    secondaryCalendar: 'التقويم الثانوي',
+    noSecondaryCalendar: 'بدون تقويم ثانوي',
+    calendarUnavailable: 'التقويم الثانوي المحدد غير متاح في هذا المتصفح.',
+    weekNumber: 'رقم الأسبوع',
+    showWeekNumbers: 'إظهار أرقام الأسابيع',
     settings: 'الإعدادات',
     language: 'اللغة',
     clock: 'الساعة',

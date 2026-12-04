@@ -1,4 +1,5 @@
 import { gregorianCivilOrdinal } from "../calendar/gregorian.js";
+import { formatInternationalDate, formatInternationalDay, isInternationalCalendar } from "../calendar/international.js";
 import { CALENDAR_MODES, hijriDateOnCivilDay } from "../calendar/modes.js";
 import { weekdayFromOrdinal } from "../calendar/shared.js";
 import { convertDigits } from "../i18n/numerals.js";
@@ -12,15 +13,27 @@ function monthNames(system, messages, includeDay) {
   return (includeDay && messages[`${names}InDate`]) || messages[names];
 }
 
-function formatCalendarDate(date, system, numberingSystem, messages, includeDay = false) {
+function calendarFormats(system, messages) {
+  return system === "gregory" ? (messages.gregorianCalendarFormats ?? messages.calendarFormats)
+    : messages.calendarFormats;
+}
+
+function formatCalendarDate(date, system, numberingSystem, messages, includeDay = false, weekday) {
+  if (isInternationalCalendar(system)) {
+    return formatInternationalDate(date.ordinal, system, messages.locale, numberingSystem);
+  }
+
   const names = monthNames(system, messages, includeDay);
-  const pattern = includeDay ? messages.calendarFormats.date : messages.calendarFormats.month;
-  return convertDigits(fillPattern(pattern, {
+  const formats = calendarFormats(system, messages);
+  const pattern = (weekday && formats.fullDate) || (includeDay ? formats.date : formats.month);
+  const text = convertDigits(fillPattern(pattern, {
     day: date.day,
     month: names[date.month - 1],
     year: date.year,
     era: messages.calendarEra[system],
+    weekday,
   }), numberingSystem);
+  return weekday && !formats.fullDate ? fillPattern(formats.weekdayDate, { weekday, date: text }) : text;
 }
 
 function formatSecondaryRange(weeks, system, numberingSystem, messages) {
@@ -29,24 +42,36 @@ function formatSecondaryRange(weeks, system, numberingSystem, messages) {
 
   const first = dates[0];
   const last = dates.at(-1);
+  const { range, fullDate } = calendarFormats(system, messages);
+  if (isInternationalCalendar(system)) {
+    const start = formatCalendarDate(first, system, numberingSystem, messages, true);
+    const end = formatCalendarDate(last, system, numberingSystem, messages, true);
+    if (!start || !end) return start ?? end ?? "";
+    return dates.length === 1 ? start : fillPattern(range, { start, end });
+  }
+
   const end = formatCalendarDate(last, system, numberingSystem, messages);
   if (first.month === last.month && first.year === last.year) return end;
 
   const names = monthNames(system, messages, false);
-  const start = first.year === last.year ? names[first.month - 1]
+  const start = first.year === last.year && !fullDate ? names[first.month - 1]
     : formatCalendarDate(first, system, numberingSystem, messages);
-  return convertDigits(fillPattern(messages.calendarFormats.range, { start, end }), numberingSystem);
+  return convertDigits(fillPattern(range, { start, end }), numberingSystem);
 }
 
-export function formatHijriDate(gregorianDate, numberingSystem, messages, adjustment) {
+export function formatHijriDate(gregorianDate, numberingSystem, messages, adjustment, { includeWeekday = true } = {}) {
   const ordinal = gregorianCivilOrdinal(gregorianDate);
   const hijri = hijriDateOnCivilDay(ordinal, adjustment);
   if (!hijri) return null;
 
-  return fillPattern(messages.calendarFormats.weekdayDate, {
-    weekday: messages.weekdays[weekdayFromOrdinal(ordinal)],
-    date: formatCalendarDate(hijri, "hijri", numberingSystem, messages, true),
-  });
+  const weekday = includeWeekday ? messages.weekdays[weekdayFromOrdinal(ordinal)] : undefined;
+  return formatCalendarDate(hijri, "hijri", numberingSystem, messages, true, weekday);
+}
+
+export function formatSecondaryCalendarDate(gregorianDate, system, numberingSystem, messages) {
+  return formatInternationalDate(
+    gregorianCivilOrdinal(gregorianDate), system, messages.locale, numberingSystem,
+  );
 }
 
 export function createCalendarView(document, messages) {
@@ -70,17 +95,20 @@ export function createCalendarView(document, messages) {
   }));
   let lastView;
   let lastNumberingSystem;
+  let lastShowWeekNumbers;
 
-  return function renderCalendar(view, { calendarSystem, numberingSystem, hijriAdjustment }) {
-    const { primary, secondary } = CALENDAR_MODES[calendarSystem];
-    note.hidden = primary !== "hijri" && secondary !== "hijri";
-    adjustmentNote.hidden = hijriAdjustment === 0;
+  return function renderCalendar(view, { calendarSystem, numberingSystem, hijriAdjustment, showWeekNumbers = false }) {
+    const { primary, secondary: selectedSecondary } = CALENDAR_MODES[calendarSystem];
+    const usesCalculatedHijri = primary === "hijri" || selectedSecondary === "hijri";
+    note.hidden = !usesCalculatedHijri;
+    adjustmentNote.hidden = !usesCalculatedHijri || hijriAdjustment === 0;
     const adjustmentLabel = convertDigits(messages.hijriAdjustmentLabels[hijriAdjustment] ?? "", numberingSystem);
     if (adjustmentNote.textContent !== adjustmentLabel) adjustmentNote.textContent = adjustmentLabel;
 
-    if (view === lastView && numberingSystem === lastNumberingSystem) return;
+    if (view === lastView && numberingSystem === lastNumberingSystem && showWeekNumbers === lastShowWeekNumbers) return;
     lastView = view;
     lastNumberingSystem = numberingSystem;
+    lastShowWeekNumbers = showWeekNumbers;
 
     table.hidden = !view;
     today.disabled = !view;
@@ -93,6 +121,8 @@ export function createCalendarView(document, messages) {
       return;
     }
 
+    const { secondarySystem: secondary } = view;
+    const usesInternationalCalendar = isInternationalCalendar(secondary);
     const title = formatCalendarDate(view, primary, numberingSystem, messages);
     if (heading.textContent !== title) heading.textContent = title;
     const range = secondary
@@ -101,7 +131,7 @@ export function createCalendarView(document, messages) {
     secondaryHeading.hidden = !range;
     if (secondaryHeading.textContent !== range) secondaryHeading.textContent = range;
 
-    weekdayRow.replaceChildren(...view.weekdays.map((weekday) => {
+    const weekdayHeaders = view.weekdays.map((weekday) => {
       const header = document.createElement("th");
       header.scope = "col";
       header.setAttribute("aria-label", messages.weekdays[weekday]);
@@ -113,10 +143,25 @@ export function createCalendarView(document, messages) {
       short.textContent = messages.weekdayShort[weekday];
       header.append(full, short);
       return header;
-    }));
+    });
+    if (showWeekNumbers) {
+      const weekHeader = document.createElement("th");
+      weekHeader.scope = "col";
+      weekHeader.className = "week-number-heading";
+      weekHeader.textContent = messages.ui.weekNumber;
+      weekdayHeaders.unshift(weekHeader);
+    }
+    weekdayRow.replaceChildren(...weekdayHeaders);
 
     days.replaceChildren(...view.weeks.map((week, weekIndex) => {
       const row = document.createElement("tr");
+      if (showWeekNumbers) {
+        const weekHeader = document.createElement("th");
+        weekHeader.scope = "row";
+        weekHeader.className = "week-number";
+        weekHeader.textContent = convertDigits(String(view.weekNumbers[weekIndex]), numberingSystem);
+        row.append(weekHeader);
+      }
       week.forEach((day, weekdayIndex) => {
         const cell = document.createElement("td");
         if (day !== null) {
@@ -128,17 +173,22 @@ export function createCalendarView(document, messages) {
 
           const secondDate = view.secondaryWeeks?.[weekIndex][weekdayIndex];
           if (secondDate) {
-            const secondaryDay = document.createElement("span");
-            secondaryDay.className = "calendar-day-secondary";
-            secondaryDay.textContent = convertDigits(String(secondDate.day), numberingSystem);
-            cell.append(secondaryDay);
-            const firstDate = { year: view.year, month: view.month, day };
-            const primaryLabel = formatCalendarDate(firstDate, primary, numberingSystem, messages, true);
+            const secondaryText = usesInternationalCalendar
+              ? formatInternationalDay(secondDate.ordinal, secondary, messages.locale, numberingSystem)
+              : convertDigits(String(secondDate.day), numberingSystem);
             const secondaryLabel = formatCalendarDate(secondDate, secondary, numberingSystem, messages, true);
-            cell.setAttribute("aria-label", fillPattern(messages.calendarFormats.datePair, {
-              primary: primaryLabel,
-              secondary: secondaryLabel,
-            }));
+            if (secondaryText && secondaryLabel) {
+              const secondaryDay = document.createElement("span");
+              secondaryDay.className = "calendar-day-secondary";
+              secondaryDay.textContent = secondaryText;
+              cell.append(secondaryDay);
+              const firstDate = { year: view.year, month: view.month, day };
+              const primaryLabel = formatCalendarDate(firstDate, primary, numberingSystem, messages, true);
+              cell.setAttribute("aria-label", fillPattern(messages.calendarFormats.datePair, {
+                primary: primaryLabel,
+                secondary: secondaryLabel,
+              }));
+            }
           }
         }
         row.append(cell);

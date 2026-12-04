@@ -112,6 +112,20 @@ test("T-CLK-003 uses the same selected zone for time and date at midnight", () =
   assert.equal(afterDubai.instantMs, afterDevice.instantMs);
 });
 
+test("the clock projects the selected-zone weekday and both date formats in the active locale", () => {
+  const isoDate = "2026-02-17T20:05:00Z";
+  const instant = Date.parse(isoDate);
+  const timeZone = "Asia/Dubai";
+  for (const [locale, numberingSystem] of [["ar-AE", "arab"], ["en-US", "latn"], ["zh-CN", "latn"]]) {
+    const snapshot = at(isoDate, { locale, numberingSystem, timeZoneChoice: "abu-dhabi" });
+    const context = { calendar: "gregory", numberingSystem, timeZone };
+    const dateFields = { ...context, year: "numeric", month: "long", day: "numeric" };
+    assert.equal(snapshot.weekdayText, new Intl.DateTimeFormat(locale, { ...context, weekday: "long" }).format(instant));
+    assert.equal(snapshot.dateOnlyText, new Intl.DateTimeFormat(locale, dateFields).format(instant));
+    assert.equal(snapshot.dateText, new Intl.DateTimeFormat(locale, { ...dateFields, weekday: "long" }).format(instant));
+  }
+});
+
 test("T-CLK-003 supports a fractional UTC offset", () => {
   const snapshot = at("2026-01-02T00:00:00Z", { timeZoneChoice: "Asia/Kathmandu" });
 

@@ -23,6 +23,7 @@ export function createClockView(document, messages) {
   const time = document.getElementById("clock-time");
   const clockValue = document.getElementById("clock-value");
   const spokenTime = document.getElementById("clock-spoken");
+  const weekday = document.getElementById("clock-weekday");
   const date = document.getElementById("clock-date");
   const secondaryDate = document.getElementById("clock-secondary-date");
   const zone = document.getElementById("clock-zone");
@@ -71,6 +72,8 @@ export function createClockView(document, messages) {
       String(value).padStart(index === 0 ? 4 : 2, "0")
     )).join("-");
 
+    weekday.hidden = !snapshot.weekdayText;
+    updateText(weekday, snapshot.weekdayText ?? "");
     date.dateTime = civilDate;
     date.hidden = !snapshot.dateText;
     updateText(date, snapshot.dateText ?? "");

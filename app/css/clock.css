@@ -9,6 +9,8 @@
   --color-secondary-calendar: #85cce2;
   --color-secondary-calendar-on-accent: #144951;
   --color-calendar-weekend: #35463f;
+  --color-week-number-background: #26364a;
+  --color-week-number-text: #b9d9ff;
   --color-border: #6a7c70;
   --font-scale: 1;
   --page-padding: clamp(1rem, 4vw, 3.5rem);
@@ -30,6 +32,8 @@
   --color-secondary-calendar: #12656f;
   --color-secondary-calendar-on-accent: #a9ecee;
   --color-calendar-weekend: #c9dcd1;
+  --color-week-number-background: #d6e4f2;
+  --color-week-number-text: #214a76;
   --color-border: #65796e;
 }
 
@@ -43,6 +47,8 @@
   --color-secondary-calendar: #d6aaee;
   --color-secondary-calendar-on-accent: #5b2b72;
   --color-calendar-weekend: #4b341f;
+  --color-week-number-background: #432d39;
+  --color-week-number-text: #ffd6e2;
   --color-border: #a98358;
 }
 
@@ -286,6 +292,7 @@ body {
 }
 
 .clock-zone,
+.clock-weekday,
 .clock-date {
   display: block;
   margin: 0;
@@ -339,6 +346,13 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   letter-spacing: normal;
 }
 
+.clock-weekday {
+  margin-block-end: 0.125rem;
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.clock-weekday,
 .clock-date {
   font-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale));
 }
@@ -349,6 +363,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   font-size: calc(clamp(0.875rem, min(2.25vw, 3.5vh), 1.625rem) * var(--font-scale));
 }
 
+.clock-weekday[hidden],
 .clock-date[hidden] {
   display: none;
 }

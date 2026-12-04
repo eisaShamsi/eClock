@@ -68,13 +68,18 @@
           <div class="calendar-options">
             <label class="field">
               <span data-label="calendarSystem">نوع التقويم</span>
-              <select name="calendarSystem">
+              <select name="primaryCalendar">
                 <option value="gregory" data-label="calendarGregorian" selected>ميلادي</option>
                 <option value="hijri" data-label="calendarHijri">هجري محسوب</option>
-                <option value="gregory-hijri" data-label="calendarGregorianHijri">ميلادي رئيسي، هجري ثانوي</option>
-                <option value="hijri-gregory" data-label="calendarHijriGregorian">هجري رئيسي، ميلادي ثانوي</option>
               </select>
             </label>
+            <label class="field">
+              <span data-label="secondaryCalendar">التقويم الثانوي</span>
+              <select name="secondaryCalendar">
+                <option value="" selected>بدون تقويم ثانوي</option>
+              </select>
+            </label>
+            <p id="calendar-status" class="status" role="status"></p>
             <div class="calendar-adjustment" role="group" aria-labelledby="hijri-adjustment-label">
               <span id="hijri-adjustment-label" data-label="hijriAdjustment">تصحيح التاريخ الهجري</span>
               <div class="calendar-adjustment-controls">
@@ -95,6 +100,10 @@
                 <option value="5">الجمعة</option>
                 <option value="6" selected>السبت</option>
               </select>
+            </label>
+            <label class="choice">
+              <input name="showWeekNumbers" type="checkbox">
+              <span data-label="showWeekNumbers">إظهار أرقام الأسابيع</span>
             </label>
           </div>
         </fieldset>
@@ -151,6 +160,7 @@
         <bdi id="clock-value" dir="rtl">—</bdi>
         <span id="clock-spoken" class="visually-hidden" hidden></span>
       </time>
+      <p id="clock-weekday" class="clock-weekday" hidden></p>
       <time id="clock-date" class="clock-date"></time>
       <time id="clock-secondary-date" class="clock-date clock-secondary-date" hidden></time>
       <p id="zone-status" class="status" role="status"></p>

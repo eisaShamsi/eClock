@@ -33,6 +33,7 @@ test("numeral selection survives a new session independently of zone and time fo
     numberingSystem: "latn",
     calendarSystem: "gregory",
     firstWeekday: 6,
+    showWeekNumbers: false,
     hijriAdjustment: 0,
     layout: "balanced",
     theme: "dark",
@@ -43,6 +44,7 @@ test("numeral selection survives a new session independently of zone and time fo
 });
 
 test("language follows locale numerals by default and leaves explicit choices independent", () => {
+  const nativeDigits = { "ar-AE": "arab", "fa-IR": "arabext", "bn-BD": "beng", "my-MM": "mymr" };
   const storage = storedPreferences(null);
   const settings = createPreferences(storage);
   assert.equal(settings.preferences.locale, "ar-AE");
@@ -60,7 +62,7 @@ test("language follows locale numerals by default and leaves explicit choices in
     assert.equal(restored.timeZoneChoice, "abu-dhabi");
     assert.equal(
       resolveNumberingSystem(restored.numberingSystem, getLocale(locale)),
-      locale === "ar-AE" ? "arab" : "latn",
+      nativeDigits[locale] ?? new Intl.NumberFormat(locale).resolvedOptions().numberingSystem,
     );
   }
 
@@ -183,6 +185,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     ...legacy.calendar,
     locale: "ar-AE",
     hijriAdjustment: 0,
+    showWeekNumbers: false,
     layout: "calendar-first",
     theme: "amber",
     fontScale: 115,
@@ -190,7 +193,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
   });
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
     ...legacy,
-    calendar: { ...legacy.calendar, hijriAdjustment: 0 },
+    calendar: { ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false },
     display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system" },
   });
 });
@@ -280,7 +283,27 @@ test("all calendar modes save independently of the signed Hijri adjustment and o
 
   const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
   assert.equal(record.schemaVersion, 1);
-  assert.deepEqual(record.calendar, { calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0 });
+  assert.deepEqual(record.calendar, {
+    calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false,
+  });
+});
+
+test("week numbers and new secondary calendar choices persist independently", () => {
+  const storage = storedPreferences(null);
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.showWeekNumbers, false);
+
+  settings.update("showWeekNumbers", true);
+  settings.update("calendarSystem", "hijri-persian");
+  settings.update("firstWeekday", 1);
+
+  assert.equal(createPreferences(storage).preferences.showWeekNumbers, true);
+  assert.equal(createPreferences(storage).preferences.calendarSystem, "hijri-persian");
+  settings.update("showWeekNumbers", false);
+  const restored = createPreferences(storage).preferences;
+  assert.equal(restored.showWeekNumbers, false);
+  assert.equal(restored.calendarSystem, "hijri-persian");
+  assert.equal(restored.firstWeekday, 1);
 });
 
 test("unsupported calendar mode and adjustment values use their own defaults", () => {

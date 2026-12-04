@@ -74,15 +74,25 @@ Confirm that the last two headings and their populated cells are shaded for each
 
 Start with a fresh Gregorian view, then exercise Hijri alone and both primary/secondary orders. In each combined view, compare clock dates, today's marker, and both day numbers in occupied cells against known civil pairs. Inspect the secondary month range when it crosses a month or year. Navigate by month and year, rotate the display, and return to Today. Verify that grid navigation follows the primary calendar and that both views follow the selected time zone.
 
+Under the clock in paired mode, check that the weekday appears once on a centered line above the primary and secondary dates. Switch back to a single calendar and check that the weekday appears within its localized date line. Repeat across a selected-zone midnight and in locales with different weekday positions in the single-date format.
+
 ### T-CAL-008
 
 At 2026-02-18 in the selected time zone, verify that the tabular Hijri date is 1 Ramadan 1447. The decrement must show 29 Shaʽban, the increment must show 2 Ramadan, and reset must restore 1 Ramadan. Check both combined views, including primary-month selection, weekday alignment, and today's marker when the correction changes the Hijri month. Verify that the Gregorian date stays February 18, the controls stop at one day in either direction, and the saved correction survives reload.
+
+### T-CAL-009
+
+Pair both primary calendars with each resolved secondary calendar. Compare cell days and clock dates at the same civil ordinal. Include Hebrew and Chinese leap months, the Japanese era boundary on 1 May 2019, and Nowruz in the Persian calendar. Confirm that a saved option remains selected when a browser cannot resolve it, that the UI explains its availability, and that the primary calendar continues to work.
+
+### T-CAL-010
+
+Enable week numbers and check that each row receives one localized number. Check a December/January boundary for all seven starting weekdays, including Monday against ISO 8601. Repeat with a Hijri primary and a secondary calendar. Confirm that switching the first weekday recalculates the numbers, that the added column preserves weekend shading, and that disabling the setting or reloading preserves the chosen visibility.
 
 ## Interface tests
 
 ### T-UI-001
 
-Start with fresh settings and verify `ar-AE` and RTL. Switch through `en-US`, `fr-FR`, `es-ES`, `ru-RU`, and `zh-CN`, checking the resolved `lang`, the expected LTR direction, and preservation of the browsed calendar month. Verify that each pack has the Arabic pack's message keys. Review texts for native usage, Arabic shaping, Latin accents, Cyrillic and Chinese glyph coverage, mixed-direction isolation, and logical reading order. Check selected-zone date and weekday names, 12-hour day periods, and localized labels in both calendar views. Verify the compact RTL time layout and inspect long labels in both orientations at the largest font scale, with VoiceOver and the target Safari controls. Simulate an invalid saved locale and confirm that Arabic returns while valid independent preferences persist. [Language policy](LANGUAGE-POLICY.md) · [Preference independence](#t-fnd-001)
+Start with fresh settings and verify `ar-AE` and RTL. Switch through the bundled roster, checking the resolved `lang`, direction, and preservation of the browsed calendar month. Verify that each pack has the Arabic pack's message keys. Review texts for native usage, correct shaping and glyph coverage, mixed-direction isolation, and logical reading order. Check selected-zone date and weekday names, native numeral defaults, 12-hour day periods, and localized labels in both calendar views. Verify the compact RTL time layout and inspect long labels in both orientations at the largest font scale, with VoiceOver and the target Safari controls. Simulate an invalid saved locale and confirm that Arabic returns while valid independent preferences persist. [Language policy](LANGUAGE-POLICY.md) · [Preference independence](#t-fnd-001)
 
 ### T-UI-002
 

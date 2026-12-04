@@ -59,6 +59,11 @@ export const chinese = {
     'Asia/Kathmandu': '加德满都时间',
   },
   ui: {
+    secondaryCalendar: '辅助日历',
+    noSecondaryCalendar: '不显示辅助日历',
+    calendarUnavailable: '此浏览器不支持所选的辅助日历。',
+    weekNumber: '周数',
+    showWeekNumbers: '显示周数',
     settings: '设置',
     language: '语言',
     clock: '时钟',

@@ -9,7 +9,8 @@ import {
   PREFERENCES_KEY,
   createPreferences,
 } from "./settings/preferences.js";
-import { createCalendarView, formatHijriDate } from "./ui/calendar-view.js";
+import { createCalendarSettings } from "./ui/calendar-settings.js";
+import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from "./ui/calendar-view.js";
 import { createClockView } from "./ui/clock-view.js";
 import { createDisplayView } from "./ui/display-view.js";
 import { createLanguageView } from "./ui/language-view.js";
@@ -30,6 +31,11 @@ const hourCycleSelect = form.elements.namedItem("hourCycle");
 const timeZoneSelect = form.elements.namedItem("timeZoneChoice");
 const firstWeekdaySelect = form.elements.namedItem("firstWeekday");
 const fontScaleSelect = form.elements.namedItem("fontScale");
+const primaryCalendarSelect = form.elements.namedItem("primaryCalendar");
+const secondaryCalendarSelect = form.elements.namedItem("secondaryCalendar");
+const calendarSettings = createCalendarSettings(
+  primaryCalendarSelect, secondaryCalendarSelect, document.getElementById("calendar-status"),
+);
 const adjustmentValue = document.getElementById("hijri-adjustment-value");
 const adjustmentMinus = document.getElementById("hijri-adjustment-minus");
 const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
@@ -62,7 +68,7 @@ function synchronizeControls() {
 
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    layout, theme, fontScale, fontFamily, hijriAdjustment,
+    layout, theme, fontScale, fontFamily, hijriAdjustment, showWeekNumbers,
   } = effectivePreferences();
   hourCycleSelect.value = hourCycle;
   for (const option of hourCycleSelect.options) {
@@ -72,8 +78,9 @@ function synchronizeControls() {
   form.elements.namedItem("numberingSystem").value = settings.preferences.numberingSystem;
   form.elements.namedItem("showSeconds").checked = showSeconds;
   selectTimeZone(timeZoneChoice);
-  form.elements.namedItem("calendarSystem").value = calendarSystem;
+  calendarSettings.synchronize(calendarSystem, messages);
   firstWeekdaySelect.value = String(firstWeekday);
+  form.elements.namedItem("showWeekNumbers").checked = showWeekNumbers;
   const adjustmentText = convertDigits(
     hijriAdjustment < 0 ? "−1" : (hijriAdjustment > 0 ? "+1" : "0"),
     numberingSystem,
@@ -106,19 +113,30 @@ const controller = createClockController({
   projectClock: createClockProjector(),
   render(snapshot) {
     const preferences = effectivePreferences();
+    preferences.calendarSystem = calendarSettings.displayMode(preferences.calendarSystem);
     const {
       calendarSystem, firstWeekday, numberingSystem, timeZoneChoice, hourCycle, hijriAdjustment,
     } = preferences;
     const { primary, secondary } = CALENDAR_MODES[calendarSystem];
-    calendar.setToday(snapshot.gregorianDate);
+    const { gregorianDate, dateOnlyText } = snapshot;
+    calendar.setToday(gregorianDate);
     calendar.setCalendar(calendarSystem, hijriAdjustment);
-    const hijriDate = primary === "hijri" || secondary === "hijri"
-      ? formatHijriDate(snapshot.gregorianDate, numberingSystem, messages, hijriAdjustment)
-      : null;
-    const dateText = primary === "hijri" ? hijriDate : snapshot.dateText;
-    const secondaryDateText = secondary === "hijri" ? hijriDate
-      : secondary === "gregory" ? snapshot.dateText : null;
-    renderClock({ ...snapshot, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
+    let secondaryDateText = null;
+    if (secondary === "hijri") {
+      secondaryDateText = formatHijriDate(gregorianDate, numberingSystem, messages, hijriAdjustment, {
+        includeWeekday: false,
+      });
+    } else if (secondary === "gregory") {
+      secondaryDateText = dateOnlyText;
+    } else if (secondary) {
+      secondaryDateText = formatSecondaryCalendarDate(gregorianDate, secondary, numberingSystem, messages);
+    }
+    const showSharedWeekday = Boolean(secondaryDateText);
+    const dateText = primary === "hijri"
+      ? formatHijriDate(gregorianDate, numberingSystem, messages, hijriAdjustment, { includeWeekday: !showSharedWeekday })
+      : (showSharedWeekday ? dateOnlyText : snapshot.dateText);
+    const weekdayText = showSharedWeekday ? snapshot.weekdayText : null;
+    renderClock({ ...snapshot, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
     renderCalendar(calendar.getView(firstWeekday), preferences);
   },
 });
@@ -131,6 +149,10 @@ function updatePreference(name, value) {
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("change", ({ target }) => {
+  if (target === primaryCalendarSelect || target === secondaryCalendarSelect) {
+    updatePreference("calendarSystem", calendarSettings.getSelection());
+    return;
+  }
   const numericPreference = target.name === "firstWeekday" || target.name === "fontScale";
   const value = target.type === "checkbox" ? target.checked
     : numericPreference ? Number(target.value) : target.value;

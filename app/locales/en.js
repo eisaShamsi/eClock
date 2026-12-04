@@ -59,6 +59,11 @@ export const english = {
     'Asia/Kathmandu': 'Kathmandu time',
   },
   ui: {
+    secondaryCalendar: 'Secondary calendar',
+    noSecondaryCalendar: 'No secondary calendar',
+    calendarUnavailable: 'The selected secondary calendar is unavailable in this browser.',
+    weekNumber: 'Week number',
+    showWeekNumbers: 'Show week numbers',
     settings: 'Settings',
     language: 'Language',
     clock: 'Clock',

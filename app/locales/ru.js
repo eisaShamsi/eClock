@@ -65,6 +65,11 @@ export const russian = {
     'Asia/Kathmandu': 'Время в Катманду',
   },
   ui: {
+    secondaryCalendar: 'Дополнительный календарь',
+    noSecondaryCalendar: 'Без дополнительного календаря',
+    calendarUnavailable: 'Выбранный дополнительный календарь недоступен в этом браузере.',
+    weekNumber: 'Номер недели',
+    showWeekNumbers: 'Показывать номера недель',
     settings: 'Настройки',
     language: 'Язык',
     clock: 'Часы',

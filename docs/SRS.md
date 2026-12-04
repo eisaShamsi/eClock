@@ -45,6 +45,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 |---|---|---|
 | CAL-007 | Single or combined calendar display | Gregorian is the default. Hijri can be shown alone. Combined modes display both dates with either calendar primary, and navigation follows the primary grid. |
 | CAL-008 | Manual Hijri date correction | Saved controls advance or retard the displayed Hijri date by one day and restore the calculated date. Gregorian dates and the selected time zone remain independent. |
+| CAL-009 | Additional secondary calendars | The user can pair either primary calendar with a secondary calendar available in the browser, including Hebrew, Persian, Chinese and Japanese where supported. Both dates refer to the same civil day. |
+| CAL-010 | Optional week numbers | A saved setting displays a week number beside each row. The week starts on the selected weekday, and week 1 contains January 4 of the Gregorian week-year. |
 | UI-008 | Typeface selection | At most six independently saved typeface choices include Dubai and Calibri. Available device fonts are used with a bundled fallback when unavailable. |
 
 ## Foundational localization policy

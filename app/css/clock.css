@@ -529,6 +529,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 @media (max-width: 46rem), (max-height: 46rem) {
   :root[data-platform="ipad"] .display {
+    position: relative;
     align-content: start;
     align-content: safe center;
     overflow: auto;

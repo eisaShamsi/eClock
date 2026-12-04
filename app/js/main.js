@@ -1,16 +1,18 @@
 import { arabic } from "../locales/ar.js";
+import { CALENDAR_MODES } from "./calendar/modes.js";
 import { createCalendarState } from "./calendar/state.js";
 import { createClockController } from "./clock/controller.js";
 import { createClockProjector } from "./clock/format.js";
+import { getSelectableTimeZones } from "./clock/time-zones.js";
 import { convertDigits } from "./i18n/numerals.js";
 import {
-  CLOCK_TIME_ZONES,
   PREFERENCES_KEY,
   createPreferences,
 } from "./settings/preferences.js";
 import { createCalendarView, formatHijriDate } from "./ui/calendar-view.js";
 import { createClockView } from "./ui/clock-view.js";
 import { createDisplayView } from "./ui/display-view.js";
+import { createTimeZoneSelect } from "./ui/time-zone-view.js";
 
 function browserStorage() {
   try {
@@ -26,17 +28,20 @@ document.documentElement.dir = arabic.direction;
 const form = document.getElementById("clock-settings");
 const settingsStatus = document.getElementById("settings-status");
 const hourCycleSelect = form.elements.namedItem("hourCycle");
-const zoneSelect = form.elements.namedItem("timeZoneChoice");
+const selectTimeZone = createTimeZoneSelect(
+  form.elements.namedItem("timeZoneChoice"), getSelectableTimeZones(), arabic,
+);
 const fontScaleSelect = form.elements.namedItem("fontScale");
+const adjustmentValue = document.getElementById("hijri-adjustment-value");
+const adjustmentMinus = document.getElementById("hijri-adjustment-minus");
+const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
+const adjustmentReset = document.getElementById("hijri-adjustment-reset");
 const applyDisplayPreferences = createDisplayView(document);
-zoneSelect.replaceChildren(...CLOCK_TIME_ZONES.map((id) => (
-  new Option(id === "device" ? arabic.deviceZone : arabic.zones[id], id)
-)));
 
 function synchronizeControls() {
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    layout, theme, fontScale, fontFamily,
+    layout, theme, fontScale, fontFamily, hijriAdjustment,
   } = settings.preferences;
   hourCycleSelect.value = hourCycle;
   for (const option of hourCycleSelect.options) {
@@ -45,9 +50,17 @@ function synchronizeControls() {
   }
   form.elements.namedItem("numberingSystem").value = numberingSystem;
   form.elements.namedItem("showSeconds").checked = showSeconds;
-  zoneSelect.value = timeZoneChoice;
+  selectTimeZone(timeZoneChoice);
   form.elements.namedItem("calendarSystem").value = calendarSystem;
   form.elements.namedItem("firstWeekday").value = String(firstWeekday);
+  const adjustmentText = convertDigits(
+    hijriAdjustment < 0 ? "−1" : (hijriAdjustment > 0 ? "+1" : "0"),
+    numberingSystem,
+  );
+  if (adjustmentValue.value !== adjustmentText) adjustmentValue.value = adjustmentText;
+  adjustmentMinus.disabled = hijriAdjustment === -1;
+  adjustmentPlus.disabled = hijriAdjustment === 1;
+  adjustmentReset.disabled = hijriAdjustment === 0;
   form.elements.namedItem("layout").value = layout;
   form.elements.namedItem("theme").value = theme;
   form.elements.namedItem("fontFamily").value = fontFamily;
@@ -73,26 +86,44 @@ const controller = createClockController({
   readPreferences: () => ({ ...settings.preferences, locale: arabic.locale }),
   projectClock: createClockProjector(),
   render(snapshot) {
-    const { calendarSystem, firstWeekday, numberingSystem, timeZoneChoice, hourCycle } = settings.preferences;
+    const {
+      calendarSystem, firstWeekday, numberingSystem, timeZoneChoice, hourCycle, hijriAdjustment,
+    } = settings.preferences;
+    const { primary, secondary } = CALENDAR_MODES[calendarSystem];
     calendar.setToday(snapshot.gregorianDate);
-    calendar.setCalendar(calendarSystem);
-    const hijriDate = calendarSystem === "hijri"
-      ? formatHijriDate(snapshot.gregorianDate, numberingSystem, arabic)
+    calendar.setCalendar(calendarSystem, hijriAdjustment);
+    const hijriDate = primary === "hijri" || secondary === "hijri"
+      ? formatHijriDate(snapshot.gregorianDate, numberingSystem, arabic, hijriAdjustment)
       : null;
-    renderClock({ ...snapshot, dateText: hijriDate ?? snapshot.dateText }, timeZoneChoice, hourCycle);
+    const dateText = primary === "hijri" ? hijriDate : snapshot.dateText;
+    const secondaryDateText = secondary === "hijri" ? hijriDate
+      : secondary === "gregory" ? snapshot.dateText : null;
+    renderClock({ ...snapshot, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
     renderCalendar(calendar.getView(firstWeekday), settings.preferences);
   },
 });
+
+function updatePreference(name, value) {
+  settings.update(name, value);
+  synchronizeControls();
+  controller.refresh();
+}
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("change", ({ target }) => {
   const numericPreference = target.name === "firstWeekday" || target.name === "fontScale";
   const value = target.type === "checkbox" ? target.checked
     : numericPreference ? Number(target.value) : target.value;
-  settings.update(target.name, value);
-  synchronizeControls();
-  controller.refresh();
+  updatePreference(target.name, value);
 });
+
+adjustmentMinus.addEventListener("click", () => (
+  updatePreference("hijriAdjustment", Math.max(-1, settings.preferences.hijriAdjustment - 1))
+));
+adjustmentPlus.addEventListener("click", () => (
+  updatePreference("hijriAdjustment", Math.min(1, settings.preferences.hijriAdjustment + 1))
+));
+adjustmentReset.addEventListener("click", () => updatePreference("hijriAdjustment", 0));
 
 for (const button of document.querySelectorAll("[data-calendar-step]")) {
   button.addEventListener("click", () => {

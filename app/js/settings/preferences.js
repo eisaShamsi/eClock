@@ -1,13 +1,10 @@
+import { CALENDAR_MODES, isHijriAdjustment } from "../calendar/modes.js";
+import { CLOCK_TIME_ZONES } from "../clock/time-zones.js";
+
 export const PREFERENCES_KEY = "eclock.preferences";
 const SCHEMA_VERSION = 1;
 
-export const CLOCK_TIME_ZONES = Object.freeze([
-  "device",
-  "Asia/Dubai",
-  "UTC",
-  "America/New_York",
-  "Asia/Kathmandu",
-]);
+export { CLOCK_TIME_ZONES };
 
 const LAYOUTS = ["balanced", "clock-first", "calendar-first"];
 const THEMES = ["dark", "light", "amber"];
@@ -20,6 +17,7 @@ const DEFAULTS = Object.freeze({
   timeZoneChoice: "device",
   numberingSystem: "arab",
   calendarSystem: "gregory",
+  hijriAdjustment: 0,
   firstWeekday: 6,
   layout: "balanced",
   theme: "dark",
@@ -35,7 +33,12 @@ function normalize(values) {
       ? values.timeZoneChoice
       : DEFAULTS.timeZoneChoice,
     numberingSystem: values.numberingSystem === "latn" ? "latn" : DEFAULTS.numberingSystem,
-    calendarSystem: values.calendarSystem === "hijri" ? "hijri" : DEFAULTS.calendarSystem,
+    calendarSystem: Object.hasOwn(CALENDAR_MODES, values.calendarSystem)
+      ? values.calendarSystem
+      : DEFAULTS.calendarSystem,
+    hijriAdjustment: isHijriAdjustment(values.hijriAdjustment)
+      ? values.hijriAdjustment
+      : DEFAULTS.hijriAdjustment,
     firstWeekday: Number.isInteger(values.firstWeekday)
       && values.firstWeekday >= 0 && values.firstWeekday <= 6
       ? values.firstWeekday
@@ -79,6 +82,7 @@ export function createPreferences(storage) {
     preferences = normalize({
       ...saved?.clock,
       calendarSystem: saved?.calendar?.calendarSystem,
+      hijriAdjustment: saved?.calendar?.hijriAdjustment,
       firstWeekday: saved?.calendar?.firstWeekday,
       layout: saved?.display?.layout,
       theme: saved?.display?.theme,
@@ -105,12 +109,14 @@ export function createPreferences(storage) {
       if (!available) return;
 
       try {
-        const { calendarSystem, firstWeekday, layout, theme, fontScale, fontFamily, ...clock } = preferences;
+        const {
+          calendarSystem, hijriAdjustment, firstWeekday, layout, theme, fontScale, fontFamily, ...clock
+        } = preferences;
         storage.setItem(PREFERENCES_KEY, JSON.stringify({
           ...record,
           schemaVersion: SCHEMA_VERSION,
           clock: { ...record.clock, ...clock },
-          calendar: { ...record.calendar, calendarSystem, firstWeekday },
+          calendar: { ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday },
           display: { ...record.display, layout, theme, fontScale, fontFamily },
         }));
         pending = {};

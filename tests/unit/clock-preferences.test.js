@@ -31,6 +31,7 @@ test("numeral selection survives a new session independently of zone and time fo
     numberingSystem: "latn",
     calendarSystem: "gregory",
     firstWeekday: 6,
+    hijriAdjustment: 0,
     layout: "balanced",
     theme: "dark",
     fontScale: 100,
@@ -80,12 +81,14 @@ test("calendar selection and first weekday extend a saved clock-only record", ()
   const settings = createPreferences(storage);
   assert.equal(settings.preferences.calendarSystem, "gregory");
   assert.equal(settings.preferences.firstWeekday, 6);
+  assert.equal(settings.preferences.hijriAdjustment, 0);
 
   settings.update("calendarSystem", "hijri");
   settings.update("firstWeekday", 0);
   const restored = createPreferences(storage);
   assert.equal(restored.preferences.calendarSystem, "hijri");
   assert.equal(restored.preferences.firstWeekday, 0);
+  assert.equal(restored.preferences.hijriAdjustment, 0);
   assert.equal(restored.preferences.timeZoneChoice, "Asia/Dubai");
   assert.equal(restored.preferences.numberingSystem, "latn");
 });
@@ -144,6 +147,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
   assert.deepEqual(createPreferences(storage).preferences, {
     ...legacy.clock,
     ...legacy.calendar,
+    hijriAdjustment: 0,
     layout: "calendar-first",
     theme: "amber",
     fontScale: 115,
@@ -151,6 +155,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
   });
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
     ...legacy,
+    calendar: { ...legacy.calendar, hijriAdjustment: 0 },
     display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system" },
   });
 });
@@ -212,4 +217,51 @@ test("T-UI-008 saves six supported typefaces independently and rejects unknown c
 
   settings.update("fontFamily", "unsupported");
   assert.equal(createPreferences(storage).preferences.fontFamily, "system");
+});
+
+test("all calendar modes save independently of the signed Hijri adjustment and other preferences", () => {
+  const storage = storedPreferences(null);
+  const settings = createPreferences(storage);
+  settings.update("firstWeekday", 1);
+  settings.update("numberingSystem", "latn");
+  settings.update("timeZoneChoice", "Asia/Dubai");
+  settings.update("hijriAdjustment", 1);
+
+  for (const mode of ["gregory-hijri", "hijri-gregory", "hijri", "gregory"]) {
+    settings.update("calendarSystem", mode);
+    const restored = createPreferences(storage).preferences;
+    assert.equal(restored.calendarSystem, mode);
+    assert.equal(restored.hijriAdjustment, 1);
+    assert.equal(restored.firstWeekday, 1);
+    assert.equal(restored.numberingSystem, "latn");
+    assert.equal(restored.timeZoneChoice, "Asia/Dubai");
+  }
+
+  settings.update("calendarSystem", "gregory-hijri");
+  settings.update("hijriAdjustment", -1);
+  assert.equal(createPreferences(storage).preferences.hijriAdjustment, -1);
+  settings.update("hijriAdjustment", 0);
+  assert.equal(createPreferences(storage).preferences.hijriAdjustment, 0);
+
+  const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
+  assert.equal(record.schemaVersion, 1);
+  assert.deepEqual(record.calendar, { calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0 });
+});
+
+test("unsupported calendar mode and adjustment values use their own defaults", () => {
+  const storage = storedPreferences(JSON.stringify({
+    schemaVersion: 1,
+    calendar: { calendarSystem: "unknown", hijriAdjustment: "1", firstWeekday: 1 },
+  }));
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.calendarSystem, "gregory");
+  assert.equal(settings.preferences.hijriAdjustment, 0);
+  assert.equal(settings.preferences.firstWeekday, 1);
+
+  settings.update("calendarSystem", "hijri-gregory");
+  settings.update("hijriAdjustment", 2);
+  const restored = createPreferences(storage).preferences;
+  assert.equal(restored.calendarSystem, "hijri-gregory");
+  assert.equal(restored.hijriAdjustment, 0);
+  assert.equal(restored.firstWeekday, 1);
 });

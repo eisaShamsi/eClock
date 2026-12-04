@@ -25,14 +25,46 @@
   overflow-wrap: anywhere;
 }
 
-.calendar-nav {
+.calendar-secondary-heading {
+  margin: 0.125rem 0 0;
+  color: var(--color-secondary-calendar);
+  font-size: calc(clamp(0.875rem, 1.65vw, 1.125rem) * var(--font-scale));
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.calendar-nav,
+.calendar-adjustment-controls {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.375rem;
 }
 
-.calendar-nav button {
+.calendar-nav {
+  justify-content: center;
+}
+
+.calendar-adjustment {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--color-muted);
+}
+
+.calendar-adjustment-controls {
+  align-items: center;
+}
+
+.calendar-adjustment-controls output {
+  min-inline-size: 2rem;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+  unicode-bidi: isolate;
+}
+
+.calendar-nav button,
+.calendar-adjustment-controls button {
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   padding: 0.35rem 0.45rem;
@@ -51,7 +83,8 @@
   font-weight: 700;
 }
 
-.calendar-nav button:disabled {
+.calendar-nav button:disabled,
+.calendar-adjustment-controls button:disabled {
   border-style: dashed;
   color: var(--color-muted);
   cursor: default;
@@ -95,6 +128,28 @@
   font-weight: 700;
 }
 
+.calendar-grid td:has(.calendar-day-secondary) {
+  padding-block: 0.2rem;
+  line-height: 1.35;
+}
+
+.calendar-day-primary,
+.calendar-day-secondary {
+  display: block;
+}
+
+.calendar-day-secondary {
+  margin-block-start: 3px;
+  color: var(--color-secondary-calendar);
+  font-size: 0.57em;
+  font-weight: 500;
+}
+
+.calendar-grid :is(th, td):nth-last-child(-n + 2):not(:empty):not([aria-current="date"]) {
+  border-radius: 0.4rem;
+  background-color: var(--color-calendar-weekend);
+}
+
 .calendar-grid [aria-current="date"] {
   border-radius: 0.4rem;
   background: var(--color-accent);
@@ -102,9 +157,18 @@
   font-weight: 750;
 }
 
+.calendar-grid [aria-current="date"] .calendar-day-secondary {
+  color: var(--color-secondary-calendar-on-accent);
+}
+
 .calendar-note {
   margin: 0.75rem 0 0;
   color: var(--color-muted);
   font-size: calc(0.875rem * var(--font-scale));
   text-align: center;
+}
+
+.calendar-adjustment-note:not([hidden]) {
+  display: block;
+  margin-block-start: 0.25rem;
 }

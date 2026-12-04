@@ -8,35 +8,50 @@ import {
   shiftGregorianMonth,
 } from "./gregorian.js";
 import {
-  createHijriGrid,
   hijriToOrdinal,
   MAX_HIJRI_ORDINAL,
   MIN_HIJRI_ORDINAL,
-  ordinalToHijri,
   shiftHijriMonth,
 } from "./hijri.js";
+import { CALENDAR_MODES, hijriDateOnCivilDay, isHijriAdjustment } from "./modes.js";
+import { createMonthGrid } from "./shared.js";
+
+function hijriCivilDay(date, adjustment) {
+  const ordinal = hijriToOrdinal(date);
+  return ordinal === null ? null : ordinal - adjustment;
+}
+
+function createAdjustedHijriGrid(month, firstWeekday, adjustment) {
+  const firstOrdinal = hijriCivilDay({ ...month, day: 1 }, adjustment);
+  const nextMonth = shiftHijriMonth(month, 1);
+  const afterLastOrdinal = nextMonth
+    ? hijriCivilDay({ ...nextMonth, day: 1 }, adjustment)
+    : MAX_HIJRI_ORDINAL - adjustment + 1;
+  return createMonthGrid(firstOrdinal, afterLastOrdinal - firstOrdinal, firstWeekday);
+}
 
 const CALENDARS = {
   gregory: {
-    toOrdinal: gregorianToOrdinal,
-    fromOrdinal: ordinalToGregorian,
+    toCivilDay: gregorianToOrdinal,
+    dateOnCivilDay: ordinalToGregorian,
     firstOrdinal: MIN_GREGORIAN_ORDINAL,
     lastOrdinal: MAX_GREGORIAN_ORDINAL,
     createGrid: createGregorianGrid,
     shiftMonth: shiftGregorianMonth,
   },
   hijri: {
-    toOrdinal: hijriToOrdinal,
-    fromOrdinal: ordinalToHijri,
+    toCivilDay: hijriCivilDay,
+    dateOnCivilDay: hijriDateOnCivilDay,
     firstOrdinal: MIN_HIJRI_ORDINAL,
     lastOrdinal: MAX_HIJRI_ORDINAL,
-    createGrid: createHijriGrid,
+    createGrid: createAdjustedHijriGrid,
     shiftMonth: shiftHijriMonth,
   },
 };
 
 export function createCalendarState() {
-  let calendarSystem = "gregory";
+  let calendarMode = "gregory";
+  let hijriAdjustment = 0;
   let gregorianToday = null;
   let todayOrdinal = null;
   let today = null;
@@ -50,35 +65,59 @@ export function createCalendarState() {
 
     gregorianToday = { year, month, day };
     todayOrdinal = gregorianCivilOrdinal(gregorianToday);
-    today = CALENDARS[calendarSystem].fromOrdinal(todayOrdinal);
+    const { primary } = CALENDAR_MODES[calendarMode];
+    today = CALENDARS[primary].dateOnCivilDay(todayOrdinal, hijriAdjustment);
   }
 
-  function setCalendar(system) {
-    if (!Object.hasOwn(CALENDARS, system) || calendarSystem === system) return false;
+  function browsedDate(system, adjustment) {
+    const calendar = CALENDARS[system];
+    const offset = system === "hijri" ? adjustment : 0;
+    // Clip the destination view while preserving the original browsed anchor.
+    const ordinal = Math.min(
+      calendar.lastOrdinal - offset,
+      Math.max(calendar.firstOrdinal - offset, browsedOrdinal),
+    );
+    return calendar.dateOnCivilDay(ordinal, adjustment);
+  }
 
-    calendarSystem = system;
-    today = CALENDARS[calendarSystem].fromOrdinal(todayOrdinal);
+  function setCalendar(mode, adjustment = hijriAdjustment) {
+    if (!Object.hasOwn(CALENDAR_MODES, mode) || !isHijriAdjustment(adjustment)
+        || (calendarMode === mode && hijriAdjustment === adjustment)) {
+      return false;
+    }
+
+    const { primary } = CALENDAR_MODES[mode];
+    if (browsedOrdinal !== null && primary === "hijri" && CALENDAR_MODES[calendarMode].primary === primary
+        && hijriAdjustment !== adjustment) {
+      const before = browsedDate(primary, hijriAdjustment);
+      const after = browsedDate(primary, adjustment);
+      if (before.year !== after.year || before.month !== after.month) {
+        browsedOrdinal = hijriCivilDay({ ...before, day: 1 }, adjustment);
+      }
+    }
+
+    calendarMode = mode;
+    hijriAdjustment = adjustment;
+    today = CALENDARS[primary].dateOnCivilDay(todayOrdinal, hijriAdjustment);
+    cachedView = null;
     return true;
   }
 
   function visibleDate() {
-    if (browsedOrdinal === null) return today;
-
-    const calendar = CALENDARS[calendarSystem];
-    // Clip the destination view while preserving the original browsed anchor.
-    const ordinal = Math.min(calendar.lastOrdinal, Math.max(calendar.firstOrdinal, browsedOrdinal));
-    return calendar.fromOrdinal(ordinal);
+    const { primary } = CALENDAR_MODES[calendarMode];
+    return browsedOrdinal === null ? today : browsedDate(primary, hijriAdjustment);
   }
 
   function navigate(offsetMonths) {
     const visibleMonth = visibleDate();
     if (!visibleMonth || offsetMonths === 0) return false;
 
-    const calendar = CALENDARS[calendarSystem];
+    const { primary } = CALENDAR_MODES[calendarMode];
+    const calendar = CALENDARS[primary];
     const nextMonth = calendar.shiftMonth(visibleMonth, offsetMonths);
     if (!nextMonth) return false;
 
-    browsedOrdinal = calendar.toOrdinal({ ...nextMonth, day: 1 });
+    browsedOrdinal = calendar.toCivilDay({ ...nextMonth, day: 1 }, hijriAdjustment);
     return true;
   }
 
@@ -92,18 +131,30 @@ export function createCalendarState() {
 
     const { year, month } = visibleMonth;
     const todayDay = today?.year === year && today.month === month ? today.day : null;
-    if (cachedView?.calendarSystem === calendarSystem
-        && cachedView.year === year && cachedView.month === month
+    if (cachedView?.year === year && cachedView.month === month
         && cachedView.weekdays[0] === firstWeekday && cachedView.todayDay === todayDay) {
       return cachedView;
     }
 
-    const calendar = CALENDARS[calendarSystem];
+    const { primary, secondary } = CALENDAR_MODES[calendarMode];
+    const calendar = CALENDARS[primary];
+    const { weekdays, weeks } = calendar.createGrid(visibleMonth, firstWeekday, hijriAdjustment);
+    let secondaryWeeks = null;
+    if (secondary !== null) {
+      const firstOrdinal = calendar.toCivilDay({ year, month, day: 1 }, hijriAdjustment);
+      secondaryWeeks = weeks.map((week) => week.map((day) => (
+        day === null ? null : CALENDARS[secondary].dateOnCivilDay(firstOrdinal + day - 1, hijriAdjustment)
+      )));
+    }
+
     cachedView = {
-      calendarSystem,
+      calendarSystem: primary,
+      secondarySystem: secondary,
       year,
       month,
-      ...calendar.createGrid(visibleMonth, firstWeekday),
+      weekdays,
+      weeks,
+      secondaryWeeks,
       todayDay,
       canPreviousMonth: calendar.shiftMonth(visibleMonth, -1) !== null,
       canNextMonth: calendar.shiftMonth(visibleMonth, 1) !== null,

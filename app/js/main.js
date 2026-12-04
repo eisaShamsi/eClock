@@ -8,6 +8,8 @@ import { getLocale, resolveNumberingSystem } from "./i18n/locales.js";
 import { convertDigits } from "./i18n/numerals.js";
 import { createDeviceLocation } from "./location/device-location.js";
 import { registerOfflineSupport } from "./offline.js";
+import { createAdhanAudio } from "./prayer/adhan-audio.js";
+import { createAdhanTiming } from "./prayer/adhan-timing.js";
 import { findNearestCity, getCity, getCityName, searchCities } from "./prayer/cities.js";
 import { createPrayerSchedule } from "./prayer/schedule.js";
 import {
@@ -38,6 +40,7 @@ const hourCycleSelect = form.elements.namedItem("hourCycle");
 const timeZoneSelect = form.elements.namedItem("timeZoneChoice");
 const firstWeekdaySelect = form.elements.namedItem("firstWeekday");
 const prayerTimesOption = form.elements.namedItem("showPrayerTimes");
+const adhanAudioButton = document.getElementById("adhan-enable-audio");
 const fontScaleSelect = form.elements.namedItem("fontScale");
 const primaryCalendarSelect = form.elements.namedItem("primaryCalendar");
 const secondaryCalendarSelect = form.elements.namedItem("secondaryCalendar");
@@ -77,6 +80,11 @@ const prayerLocation = createDeviceLocation(navigator.geolocation, () => {
   else controller.refresh();
 });
 const projectPrayer = createPrayerSchedule();
+const isAdhanDue = createAdhanTiming();
+const adhanAudio = createAdhanAudio({
+  AudioContext: window.AudioContext ?? window.webkitAudioContext,
+  onChange: () => controller.refresh(),
+});
 
 function effectivePreferences() {
   const { numberingSystem, ...preferences } = settings.preferences;
@@ -101,10 +109,11 @@ function synchronizeControls() {
 
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    layout, theme, fontScale, fontFamily, hijriAdjustment, showWeekNumbers, showPrayerTimes, prayerCityId,
+    layout, theme, fontScale, fontFamily, hijriAdjustment, showWeekNumbers, showPrayerTimes, playAdhan, prayerCityId,
   } = effectivePreferences();
   prayerTimesOption.checked = showPrayerTimes;
   prayerLocation.setEnabled(showPrayerTimes);
+  if (!showPrayerTimes || !playAdhan) adhanAudio.stop();
   const nextPrayerCity = getCity(prayerCityId);
   if (nextPrayerCity && nextPrayerCity !== prayerCity) prayerLocation.clear();
   prayerCity = nextPrayerCity;
@@ -145,8 +154,13 @@ function synchronizeControls() {
 
 function renderPrayerTimes(instantMs, preferences) {
   const { enabled, status, position } = prayerLocation.state;
-  const times = projectPrayer(instantMs, enabled ? prayerCity ?? position : null, preferences);
+  const { times, active } = projectPrayer(instantMs, enabled ? prayerCity ?? position : null, preferences);
   const prayerMessages = prayerMessagesFor(preferences.locale);
+  const playAdhan = preferences.playAdhan;
+  const adhanEnabled = enabled && playAdhan;
+  if (isAdhanDue(active, instantMs, adhanEnabled && adhanAudio.status === "adhanReady" && !document.hidden)) {
+    adhanAudio.play(active.name);
+  }
   if (position !== previousPrayerPosition) {
     previousPrayerPosition = position;
     nearbyPrayerCity = position ? findNearestCity(position.latitude, position.longitude) : null;
@@ -164,6 +178,7 @@ function renderPrayerTimes(instantMs, preferences) {
   renderPrayer({
     enabled, cityName, times, selectedCity: prayerCity,
     status: settled && (prayerCity || position) ? (times ? "ready" : "calculationUnavailable") : status,
+    playAdhan, adhanStatus: adhanEnabled ? adhanAudio.status : null, activePrayer: active?.name ?? null,
     messages: prayerMessages,
     timeDirection: preferences.hourCycle === "h23" ? "ltr" : "auto",
   });
@@ -225,9 +240,15 @@ form.addEventListener("change", ({ target }) => {
   const value = target.type === "checkbox" ? target.checked
     : numericPreference ? Number(target.value) : target.value;
   updatePreference(target.name, value);
+  if (target.name === "playAdhan" && value && settings.preferences.showPrayerTimes && event.isTrusted) {
+    adhanAudio.activate();
+  }
 });
 
 document.getElementById("prayer-refresh-location").addEventListener("click", prayerLocation.request);
+adhanAudioButton.addEventListener("click", (event) => {
+  if (event.isTrusted && settings.preferences.showPrayerTimes && settings.preferences.playAdhan) adhanAudio.activate();
+});
 
 adjustmentMinus.addEventListener("click", () => (
   updatePreference("hijriAdjustment", Math.max(-1, settings.preferences.hijriAdjustment - 1))
@@ -257,6 +278,7 @@ window.addEventListener("storage", ({ key }) => {
 function updateVisibility() {
   if (document.hidden) {
     controller.pause();
+    adhanAudio.stop();
   } else {
     controller.resume();
   }
@@ -264,7 +286,10 @@ function updateVisibility() {
 
 document.addEventListener("visibilitychange", updateVisibility);
 window.addEventListener("pageshow", updateVisibility);
-window.addEventListener("pagehide", controller.pause);
+window.addEventListener("pagehide", () => {
+  controller.pause();
+  adhanAudio.stop();
+});
 window.addEventListener("focus", () => {
   if (!document.hidden) controller.refresh();
 });

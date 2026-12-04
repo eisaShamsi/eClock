@@ -33,3 +33,7 @@
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 يُذكر المساهمون بصورة مستقلة عن نسبة التأسيس. يخضع استخدام البرنامج وإعادة توزيعه لشروط ترخيص MIT. [المؤلفون](AUTHORS.md) · [الهوية الرسمية](docs/IDENTITY.md) · [ترخيص MIT](LICENSE)
+
+تخضع تسجيلات الأذان المضمّنة لتراخيصها الخاصة. [المصادر والتراخيص](app/assets/audio/credits.html)
+
+Bundled adhan recordings have their own licenses. [Recording credits and licenses](app/assets/audio/credits.html)

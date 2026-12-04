@@ -177,6 +177,17 @@
               <button id="prayer-refresh-location" type="button" aria-describedby="prayer-location-note">استخدام موقعي</button>
               <p id="prayer-status" class="status" role="status" aria-atomic="true" dir="auto"></p>
             </div>
+            <div class="prayer-adhan-settings">
+              <label class="choice">
+                <input id="play-adhan" name="playAdhan" type="checkbox" aria-controls="adhan-audio-controls">
+                <span id="play-adhan-label">تشغيل الأذان عند دخول وقت الصلاة</span>
+              </label>
+              <div id="adhan-audio-controls" class="prayer-controls" hidden>
+                <button id="adhan-enable-audio" type="button" aria-describedby="adhan-audio-status" hidden>تفعيل صوت الأذان</button>
+                <a id="adhan-credits" href="./assets/audio/credits.html" target="_blank" rel="noopener">مصدر الأذان وترخيصه</a>
+                <p id="adhan-audio-status" class="status" role="status" aria-atomic="true" dir="auto"></p>
+              </div>
+            </div>
           </div>
         </fieldset>
         <p id="settings-status" class="status settings-status" role="status"></p>
@@ -221,6 +232,7 @@
       <section id="prayer-times" class="prayer-times" aria-labelledby="prayer-heading" hidden>
         <h3 id="prayer-heading">أوقات الصلاة</h3>
         <p id="prayer-city-name" class="prayer-city-name" dir="auto" hidden></p>
+        <p id="prayer-active-status" class="visually-hidden" role="status" aria-atomic="true"></p>
         <dl id="prayer-schedule" class="prayer-schedule" hidden>
           <div data-prayer="fajr">
             <dt>الفجر</dt>

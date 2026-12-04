@@ -86,14 +86,15 @@
   position: absolute;
 }
 
-.prayer-controls {
+.prayer-controls:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 
-.prayer-controls button {
+.prayer-controls button,
+.prayer-controls a {
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   max-inline-size: 100%;
@@ -108,7 +109,14 @@
   cursor: pointer;
 }
 
-.prayer-controls button:disabled {
+.prayer-controls a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-accent);
+}
+
+.prayer-controls button:disabled,
+.prayer-controls button[aria-disabled="true"] {
   border-style: dashed;
   color: var(--color-muted);
   cursor: default;
@@ -122,6 +130,12 @@
 
 .prayer-controls .status:empty {
   position: absolute;
+}
+
+.prayer-adhan-settings {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
 }
 
 .prayer-schedule:not([hidden]) {
@@ -156,4 +170,19 @@
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.prayer-schedule [aria-current="true"] {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.prayer-schedule [aria-current="true"] dt {
+  color: inherit;
+}
+
+.prayer-schedule .prayer-active-marker {
+  align-self: start;
+  font-size: calc(0.75rem * var(--font-scale));
+  font-weight: 600;
 }

@@ -112,6 +112,13 @@ Start with fresh preferences and verify that the Dirat Al-Duror launcher is hidd
 
 [Pinned location model](https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/hijri.js#L1389-L1481) · [Design](SDD.md#dirat-al-duror) · [Location model fixtures](../tests/unit/suhail.test.js)
 
+### T-CAL-016
+
+1. Start with fresh preferences and a manual prayer city. Move an injected clock across the five scheduled minutes and sunrise. Confirm that each prayer tile is marked during its minute, with readable time and status in each theme, and that sunrise has no prayer mark. No audio should play with the default preference.
+2. Turn on the adhan in Prayer times settings. Confirm that the session can play audio after a user gesture. Verify the Fajr recording includes «الصلاة خير من النوم». Dhuhr, Asr, Maghrib and Isha use the regular recording. Change the clock format or display zone without changing the prayer city and verify the trigger still follows the displayed prayer minute. Include a daylight-saving or midnight boundary.
+3. Refresh the display within the matching minute and move the device clock backward across a previously played event. Verify that playback is not repeated in that session. Hide the app across a prayer minute, return after that minute, and verify that no missed call is replayed. Toggle the adhan off during playback and verify that it stops and the tile highlight remains.
+4. Reload after the service worker has cached the application. Verify the saved choice and the session activation control. Disconnect the browser, activate audio, and verify that both bundled recordings play. On the target iPad, test Safari and Home Screen use in the foreground, including reactivation after closing or interrupting the app. [Prayer schedule tests](../tests/unit/prayer-schedule.test.js) · [Adhan timing tests](../tests/unit/adhan-timing.test.js)
+
 ## Interface tests
 
 ### T-UI-001

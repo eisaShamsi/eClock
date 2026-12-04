@@ -25,6 +25,7 @@ const DEFAULTS = Object.freeze({
   showWeekNumbers: false,
   showDuror: false,
   showPrayerTimes: false,
+  playAdhan: false,
   prayerCityId: null,
   layout: "balanced",
   theme: "dark",
@@ -55,6 +56,7 @@ function normalize(values) {
     showWeekNumbers: values.showWeekNumbers === true,
     showDuror: values.showDuror === true,
     showPrayerTimes: values.showPrayerTimes === true,
+    playAdhan: values.playAdhan === true,
     prayerCityId: getCity(values.prayerCityId)?.id ?? DEFAULTS.prayerCityId,
     layout: LAYOUTS.includes(values.layout) ? values.layout : DEFAULTS.layout,
     theme: THEMES.includes(values.theme) ? values.theme : DEFAULTS.theme,
@@ -101,6 +103,7 @@ export function createPreferences(storage) {
       showWeekNumbers: saved?.calendar?.showWeekNumbers,
       showDuror: saved?.calendar?.showDuror,
       showPrayerTimes: saved?.calendar?.showPrayerTimes,
+      playAdhan: saved?.calendar?.playAdhan,
       prayerCityId: saved?.calendar?.prayerCityId,
       layout: saved?.display?.layout,
       theme: saved?.display?.theme,
@@ -128,7 +131,8 @@ export function createPreferences(storage) {
 
       try {
         const {
-          locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror, showPrayerTimes, prayerCityId,
+          locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
+          showPrayerTimes, playAdhan, prayerCityId,
           layout, theme, fontScale, fontFamily, ...clock
         } = preferences;
         storage.setItem(PREFERENCES_KEY, JSON.stringify({
@@ -138,7 +142,7 @@ export function createPreferences(storage) {
           clock: { ...record.clock, ...clock },
           calendar: {
             ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
-            showPrayerTimes, prayerCityId,
+            showPrayerTimes, playAdhan, prayerCityId,
           },
           display: { ...record.display, layout, theme, fontScale, fontFamily },
         }));

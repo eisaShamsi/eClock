@@ -61,8 +61,19 @@
               <select name="calendarSystem">
                 <option value="gregory" selected>ميلادي</option>
                 <option value="hijri">هجري محسوب</option>
+                <option value="gregory-hijri">ميلادي رئيسي، هجري ثانوي</option>
+                <option value="hijri-gregory">هجري رئيسي، ميلادي ثانوي</option>
               </select>
             </label>
+            <div class="calendar-adjustment" role="group" aria-labelledby="hijri-adjustment-label">
+              <span id="hijri-adjustment-label">تصحيح التاريخ الهجري</span>
+              <div class="calendar-adjustment-controls">
+                <button id="hijri-adjustment-plus" type="button" aria-label="إضافة يوم إلى التاريخ الهجري">+</button>
+                <output id="hijri-adjustment-value" dir="ltr" aria-labelledby="hijri-adjustment-label" aria-live="polite">٠</output>
+                <button id="hijri-adjustment-minus" type="button" aria-label="إنقاص يوم من التاريخ الهجري">−</button>
+                <button id="hijri-adjustment-reset" type="button" disabled>إعادة الضبط</button>
+              </div>
+            </div>
             <label class="field">
               أول أيام الأسبوع
               <select name="firstWeekday">
@@ -131,12 +142,16 @@
         <span id="clock-spoken" class="visually-hidden" hidden></span>
       </time>
       <time id="clock-date" class="clock-date"></time>
+      <time id="clock-secondary-date" class="clock-date clock-secondary-date" hidden></time>
       <p id="zone-status" class="status" role="status"></p>
       <noscript><p class="status">تحتاج الساعة إلى JavaScript لعرض وقت الجهاز.</p></noscript>
     </section>
     <section id="calendar" class="calendar" aria-labelledby="calendar-heading">
       <header class="calendar-header">
-        <h2 id="calendar-heading" aria-live="polite" aria-atomic="true">التقويم الميلادي</h2>
+        <div class="calendar-title">
+          <h2 id="calendar-heading" aria-live="polite" aria-atomic="true">التقويم الميلادي</h2>
+          <p id="calendar-secondary-heading" class="calendar-secondary-heading" hidden></p>
+        </div>
         <div class="calendar-nav" role="group" aria-label="التنقل في التقويم">
           <button type="button" data-calendar-step="-12">سنة سابقة</button>
           <button type="button" data-calendar-step="-1">شهر سابق</button>
@@ -149,7 +164,10 @@
         <thead><tr id="calendar-weekdays"></tr></thead>
         <tbody id="calendar-days"></tbody>
       </table>
-      <p id="calendar-note" class="calendar-note" hidden>هجري محسوب بطريقة التوفيقات الإلهامية. قد يختلف التاريخ عن إعلان الرؤية.</p>
+      <p id="calendar-note" class="calendar-note" hidden>
+        هجري محسوب بطريقة التوفيقات الإلهامية. قد يختلف التاريخ عن إعلان الرؤية.
+        <span id="calendar-adjustment-note" class="calendar-adjustment-note" hidden></span>
+      </p>
     </section>
   </main>
 </body>

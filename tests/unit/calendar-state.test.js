@@ -27,6 +27,12 @@ function assertView(calendar, year, month, todayDay, firstWeekday = 0) {
   return view;
 }
 
+function secondaryOn(view, day) {
+  const index = view.weeks.flat().indexOf(day);
+  assert.notEqual(index, -1);
+  return view.secondaryWeeks.flat()[index];
+}
+
 test("T-CAL-003 updates the today marker at Dubai midnight while the device is still on the prior day", () => {
   const calendar = createCalendarState();
   const before = "2026-01-01T19:59:59Z";
@@ -195,4 +201,109 @@ test("T-CAL-005 switches a browsed month using its first civil day and restores 
 
   calendar.setCalendar("gregory");
   assert.equal(assertView(calendar, 2026, 3, 20, firstWeekday).calendarSystem, "gregory");
+});
+
+test("Gregorian-primary mode pairs every occupied cell with a Hijri date across the Ramadan and Shawwal boundary", () => {
+  const calendar = createCalendarState();
+  calendar.setToday(civilDate("2026-03-19T20:00:00Z"));
+  calendar.setCalendar("gregory-hijri");
+
+  const march = assertView(calendar, 2026, 3, 20);
+  assert.equal(march.calendarSystem, "gregory");
+  assert.equal(march.secondarySystem, "hijri");
+  assert.deepEqual(
+    march.secondaryWeeks.map(week => week.map(date => date === null)),
+    march.weeks.map(week => week.map(day => day === null)),
+  );
+  assert.deepEqual(secondaryOn(march, 19), { year: 1447, month: 9, day: 30 });
+  assert.deepEqual(secondaryOn(march, 20), { year: 1447, month: 10, day: 1 });
+  assert.deepEqual(secondaryOn(march, 21), { year: 1447, month: 10, day: 2 });
+});
+
+test("Hijri adjustment changes the paired dates while preserving the selected-zone Gregorian day", () => {
+  const calendar = createCalendarState();
+  const dubaiMidnight = "2026-02-17T20:00:00Z";
+  calendar.setToday(civilDate(dubaiMidnight));
+  assert.equal(civilDate(dubaiMidnight, "device").day, 17);
+
+  const cases = [
+    [-1, [[8, 28], [8, 29], [9, 1]]],
+    [1, [[9, 1], [9, 2], [9, 3]]],
+    [0, [[8, 29], [9, 1], [9, 2]]],
+  ];
+  for (const [adjustment, dates] of cases) {
+    calendar.setCalendar("gregory-hijri", adjustment);
+    const february = assertView(calendar, 2026, 2, 18);
+    assert.deepEqual(
+      [17, 18, 19].map(day => secondaryOn(february, day)),
+      dates.map(([month, day]) => ({ year: 1447, month, day })),
+    );
+  }
+});
+
+test("Hijri-primary mode aligns adjusted weekdays and the same Gregorian date under its today marker", () => {
+  const calendar = createCalendarState();
+  const february18 = { year: 2026, month: 2, day: 18 };
+  calendar.setToday(february18);
+
+  calendar.setCalendar("hijri-gregory", 1);
+  const advanced = assertView(calendar, 1447, 9, 2);
+  assert.equal(advanced.calendarSystem, "hijri");
+  assert.equal(advanced.secondarySystem, "gregory");
+  assert.equal(advanced.weeks[0][2], 1);
+  assert.deepEqual(secondaryOn(advanced, 1), { year: 2026, month: 2, day: 17 });
+  assert.deepEqual(secondaryOn(advanced, advanced.todayDay), february18);
+
+  calendar.setCalendar("hijri-gregory", -1);
+  const delayed = assertView(calendar, 1447, 8, 29);
+  assert.equal(delayed.weeks.at(-1)[3], 29);
+  assert.deepEqual(secondaryOn(delayed, delayed.todayDay), february18);
+
+  calendar.setCalendar("hijri-gregory", 0);
+  const restored = assertView(calendar, 1447, 9, 1);
+  assert.equal(restored.weeks[0][3], 1);
+  assert.deepEqual(secondaryOn(restored, restored.todayDay), february18);
+
+  calendar.setCalendar("hijri", -1);
+  const single = assertView(calendar, 1447, 8, 29);
+  assert.equal(single.secondarySystem, null);
+  assert.equal(single.secondaryWeeks, null);
+  calendar.setCalendar("gregory");
+  assertView(calendar, 2026, 2, 18);
+});
+
+test("mixed modes navigate by their primary calendar and keep the adjustment when changing mode", () => {
+  const calendar = createCalendarState();
+  calendar.setToday(civilDate("2026-02-17T20:00:00Z"));
+  calendar.setCalendar("hijri-gregory", 1);
+
+  assert.equal(calendar.navigate(1), true);
+  const shawwal = assertView(calendar, 1447, 10, null);
+  assert.deepEqual(secondaryOn(shawwal, 1), { year: 2026, month: 3, day: 19 });
+  assert.equal(calendar.navigate(12), true);
+  assertView(calendar, 1448, 10, null);
+  assert.equal(calendar.navigate(-12), true);
+  assert.deepEqual(assertView(calendar, 1447, 10, null), shawwal);
+
+  calendar.setCalendar("gregory-hijri");
+  const march = assertView(calendar, 2026, 3, null);
+  assert.deepEqual(secondaryOn(march, 19), { year: 1447, month: 10, day: 1 });
+  assert.equal(calendar.navigate(1), true);
+  assertView(calendar, 2026, 4, null);
+  calendar.returnToToday();
+  const february = assertView(calendar, 2026, 2, 18);
+  assert.deepEqual(secondaryOn(february, 18), { year: 1447, month: 9, day: 2 });
+});
+
+test("changing the adjustment while browsing keeps the Hijri month and moves its paired first day", () => {
+  const calendar = createCalendarState();
+  calendar.setToday(civilDate("2026-02-17T20:00:00Z"));
+  calendar.setCalendar("hijri-gregory");
+  assert.equal(calendar.navigate(1), true);
+  const unadjusted = assertView(calendar, 1447, 10, null);
+  assert.deepEqual(secondaryOn(unadjusted, 1), { year: 2026, month: 3, day: 20 });
+
+  calendar.setCalendar("hijri-gregory", -1);
+  const delayed = assertView(calendar, 1447, 10, null);
+  assert.deepEqual(secondaryOn(delayed, 1), { year: 2026, month: 3, day: 21 });
 });

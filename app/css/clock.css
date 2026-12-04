@@ -329,6 +329,15 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   font-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale));
 }
 
+.clock-secondary-date {
+  margin-block-start: 0.125rem;
+  font-size: calc(clamp(0.875rem, min(2.25vw, 3.5vh), 1.625rem) * var(--font-scale));
+}
+
+.clock-date[hidden] {
+  display: none;
+}
+
 .status {
   margin: 0.75rem 0 0;
   color: var(--color-accent);

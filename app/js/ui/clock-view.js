@@ -24,6 +24,7 @@ export function createClockView(document, messages) {
   const clockValue = document.getElementById("clock-value");
   const spokenTime = document.getElementById("clock-spoken");
   const date = document.getElementById("clock-date");
+  const secondaryDate = document.getElementById("clock-secondary-date");
   const zone = document.getElementById("clock-zone");
   const zoneStatus = document.getElementById("zone-status");
   let timeNodes = [];
@@ -61,11 +62,16 @@ export function createClockView(document, messages) {
     }
     time.dateTime = new Date(snapshot.instantMs).toISOString();
     const { year, month, day } = snapshot.gregorianDate;
-    date.dateTime = [year, month, day].map((value, index) => (
+    const civilDate = [year, month, day].map((value, index) => (
       String(value).padStart(index === 0 ? 4 : 2, "0")
     )).join("-");
 
-    updateText(date, snapshot.dateText);
+    date.dateTime = civilDate;
+    date.hidden = !snapshot.dateText;
+    updateText(date, snapshot.dateText ?? "");
+    secondaryDate.dateTime = civilDate;
+    secondaryDate.hidden = !snapshot.secondaryDateText;
+    updateText(secondaryDate, snapshot.secondaryDateText ?? "");
     const deviceZone = timeZoneChoice === "device" || snapshot.timeZoneFallback;
     const zoneLabel = deviceZone
       ? messages.deviceZone

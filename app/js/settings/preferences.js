@@ -1,6 +1,7 @@
 import { CALENDAR_MODES, isHijriAdjustment } from "../calendar/modes.js";
 import { CLOCK_TIME_ZONES } from "../clock/time-zones.js";
 import { getLocale } from "../i18n/locales.js";
+import { getAdhanRecording } from "../prayer/adhan-recordings.js";
 import { getCity } from "../prayer/cities.js";
 
 export const PREFERENCES_KEY = "eclock.preferences";
@@ -26,6 +27,7 @@ const DEFAULTS = Object.freeze({
   showDuror: false,
   showPrayerTimes: false,
   playAdhan: false,
+  adhanRecordingId: getAdhanRecording().id,
   prayerCityId: null,
   layout: "balanced",
   theme: "dark",
@@ -57,6 +59,7 @@ function normalize(values) {
     showDuror: values.showDuror === true,
     showPrayerTimes: values.showPrayerTimes === true,
     playAdhan: values.playAdhan === true,
+    adhanRecordingId: getAdhanRecording(values.adhanRecordingId).id,
     prayerCityId: getCity(values.prayerCityId)?.id ?? DEFAULTS.prayerCityId,
     layout: LAYOUTS.includes(values.layout) ? values.layout : DEFAULTS.layout,
     theme: THEMES.includes(values.theme) ? values.theme : DEFAULTS.theme,
@@ -104,6 +107,7 @@ export function createPreferences(storage) {
       showDuror: saved?.calendar?.showDuror,
       showPrayerTimes: saved?.calendar?.showPrayerTimes,
       playAdhan: saved?.calendar?.playAdhan,
+      adhanRecordingId: saved?.calendar?.adhanRecordingId,
       prayerCityId: saved?.calendar?.prayerCityId,
       layout: saved?.display?.layout,
       theme: saved?.display?.theme,
@@ -132,7 +136,7 @@ export function createPreferences(storage) {
       try {
         const {
           locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
-          showPrayerTimes, playAdhan, prayerCityId,
+          showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
           layout, theme, fontScale, fontFamily, ...clock
         } = preferences;
         storage.setItem(PREFERENCES_KEY, JSON.stringify({
@@ -142,7 +146,7 @@ export function createPreferences(storage) {
           clock: { ...record.clock, ...clock },
           calendar: {
             ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
-            showPrayerTimes, playAdhan, prayerCityId,
+            showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
           },
           display: { ...record.display, layout, theme, fontScale, fontFamily },
         }));

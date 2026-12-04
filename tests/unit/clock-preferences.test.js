@@ -37,6 +37,7 @@ test("numeral selection survives a new session independently of zone and time fo
     showDuror: false,
     showPrayerTimes: false,
     playAdhan: false,
+    adhanRecordingId: "default",
     prayerCityId: null,
     hijriAdjustment: 0,
     layout: "balanced",
@@ -193,6 +194,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     showDuror: false,
     showPrayerTimes: false,
     playAdhan: false,
+    adhanRecordingId: "default",
     prayerCityId: null,
     layout: "calendar-first",
     theme: "amber",
@@ -203,7 +205,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     ...legacy,
     calendar: {
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
-      showPrayerTimes: false, playAdhan: false, prayerCityId: null,
+      showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
     },
     display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system" },
   });
@@ -296,7 +298,7 @@ test("all calendar modes save independently of the signed Hijri adjustment and o
   assert.equal(record.schemaVersion, 1);
   assert.deepEqual(record.calendar, {
     calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false,
-    showDuror: false, showPrayerTimes: false, playAdhan: false, prayerCityId: null,
+    showDuror: false, showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
   });
 });
 
@@ -338,6 +340,44 @@ test("Adhan uses an explicit boolean opt-in stored with the calendar preferences
 
   restored.update("playAdhan", false);
   assert.equal(createPreferences(storage).preferences.playAdhan, false);
+});
+
+test("legacy and invalid adhan recording preferences resolve to the default", () => {
+  for (const adhanRecordingId of [undefined, "unsupported", "__proto__", 1]) {
+    const raw = JSON.stringify({ schemaVersion: 1, calendar: { playAdhan: true, adhanRecordingId } });
+    const storage = storedPreferences(raw);
+    const settings = createPreferences(storage);
+
+    assert.equal(settings.preferences.adhanRecordingId, "default");
+    assert.equal(settings.preferences.playAdhan, true);
+    assert.equal(storage.getItem(PREFERENCES_KEY), raw);
+  }
+});
+
+test("adhan recordings persist with calendar preferences independently of playback and city", () => {
+  const storage = storedPreferences(null);
+  const settings = createPreferences(storage);
+  settings.update("prayerCityId", "292968");
+  settings.update("timeZoneChoice", "Asia/Dubai");
+
+  for (const adhanRecordingId of ["default", "makkah", "madinah", "azhar", "jerusalem"]) {
+    settings.update("adhanRecordingId", adhanRecordingId);
+    const restored = createPreferences(storage).preferences;
+    assert.equal(restored.adhanRecordingId, adhanRecordingId);
+    assert.equal(restored.playAdhan, false);
+    assert.equal(restored.prayerCityId, "292968");
+    assert.equal(restored.timeZoneChoice, "Asia/Dubai");
+    const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
+    assert.equal(record.calendar.adhanRecordingId, adhanRecordingId);
+    assert.equal(Object.hasOwn(record.clock, "adhanRecordingId"), false);
+  }
+
+  settings.update("playAdhan", true);
+  assert.equal(createPreferences(storage).preferences.adhanRecordingId, "jerusalem");
+  settings.update("adhanRecordingId", "unsupported");
+  const restored = createPreferences(storage).preferences;
+  assert.equal(restored.adhanRecordingId, "default");
+  assert.equal(restored.playAdhan, true);
 });
 
 test("Dirat Al-Duror is opt-in and persists independently of prayer times", () => {

@@ -8,6 +8,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- Saved adhan recording choice, with offline recordings from the Grand Mosque in Makkah and the Prophet’s Mosque in Madinah, and device-local audio files for Al-Azhar and Al-Aqsa. Missing Fajr tracks use the bundled dawn call when a regular recording is available.
+- A stop button during adhan playback. It ends the current call and leaves later calls enabled.
 - Prayer-tile highlighting and optional offline adhan with a distinct Fajr recording.
 - Optional offline Dirat Al-Duror seasonal wheel with a calendar launcher and return control.
 - Optional device location inside Dirat Al-Duror for a session-only Suhail start, with a control to restore the 15 August Liwa reference.

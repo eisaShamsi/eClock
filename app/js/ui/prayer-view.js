@@ -2,7 +2,7 @@ function updateText(element, text) {
   if (element.textContent !== text) element.textContent = text;
 }
 
-export function createPrayerView(document, { searchCities, cityLabel, onSelectCity }) {
+export function createPrayerView(document, { searchCities, cityLabel, onSelectCity, onAdhanFile }) {
   const section = document.getElementById("prayer-times");
   const option = document.getElementById("show-prayer-times");
   const controls = document.getElementById("prayer-settings-controls");
@@ -13,11 +13,32 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const adhanControls = document.getElementById("adhan-audio-controls");
   const adhanEnable = document.getElementById("adhan-enable-audio");
   const adhanAudioStatus = document.getElementById("adhan-audio-status");
+  const adhanRecording = document.getElementById("adhan-recording");
+  const adhanStop = document.getElementById("adhan-stop");
+  const adhanFileStatus = document.getElementById("adhan-file-status");
+  const adhanFajrFallback = document.getElementById("adhan-fajr-fallback");
+  const settingsSummary = document.querySelector(".settings-toggle");
+  const durorBack = document.getElementById("duror-back");
   const refresh = document.getElementById("prayer-refresh-location");
   const cityNameOutput = document.getElementById("prayer-city-name");
   const citySearch = document.getElementById("prayer-city-search");
   const cityResults = document.getElementById("prayer-city-results");
   const citySearchStatus = document.getElementById("prayer-city-search-status");
+  const recordingLabels = {
+    default: "adhanDefaultRecording", makkah: "adhanMakkah", madinah: "adhanMadinah",
+    azhar: "adhanAzhar", jerusalem: "adhanJerusalem",
+  };
+  const fileControls = [
+    ["regular", "adhanRegularFile"], ["fajr", "adhanFajrFile"],
+  ].map(([kind, labelKey]) => ({
+    kind,
+    group: document.getElementById(`adhan-${kind}-file-group`),
+    input: document.getElementById(`adhan-${kind}-file`),
+    remove: document.getElementById(`adhan-remove-${kind}`),
+    label: document.getElementById(`adhan-${kind}-file-label`),
+    choose: document.getElementById(`adhan-${kind}-file-choose`),
+    labelKey,
+  }));
   const labels = [
     [document.getElementById("prayer-settings-heading"), "title"],
     [document.getElementById("prayer-settings-label"), "settingsLabel"],
@@ -28,6 +49,13 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     [document.getElementById("play-adhan-label"), "adhanSetting"],
     [adhanEnable, "adhanActivate"],
     [document.getElementById("adhan-credits"), "adhanCredits"],
+    [document.getElementById("adhan-recording-label"), "adhanRecording"],
+    [adhanStop, "adhanStop"],
+    [adhanFajrFallback, "adhanFajrFallback"],
+    ...Array.from(adhanRecording.options, (entry) => [entry, recordingLabels[entry.value]]),
+    ...fileControls.flatMap(({ label, choose, remove, labelKey }) => (
+      [[label, labelKey], [choose, "adhanChooseFile"], [remove, "adhanRemoveFile"]]
+    )),
   ];
   const entries = Array.from(schedule.querySelectorAll("[data-prayer]"), (tile) => {
     const name = tile.dataset.prayer;
@@ -52,6 +80,15 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
       event.stopImmediatePropagation();
     }
   }, { capture: true });
+
+  for (const { kind, input, remove } of fileControls) {
+    input.addEventListener("change", () => {
+      const file = input.files[0];
+      input.value = "";
+      if (file) onAdhanFile?.(kind, file);
+    });
+    remove.addEventListener("click", () => onAdhanFile?.(kind, null));
+  }
 
   function updateCities(matches, statusText = "") {
     cities = matches;
@@ -159,6 +196,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   return function renderPrayer({
     enabled, status, times, messages, selectedCity, cityName = "", timeDirection = "auto",
     playAdhan = false, adhanStatus = null, activePrayer = null,
+    adhanRecordingId = "default", adhanPlaying = false, adhanFiles = {}, adhanFileFailed = false,
   }) {
     selectedLabel = selectedCity ? cityName : "";
     if (!editing && citySearch.value !== selectedLabel) citySearch.value = selectedLabel;
@@ -180,12 +218,29 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     adhanOption.checked = playAdhan;
     const adhanEnabled = enabled && playAdhan;
     adhanControls.hidden = !adhanEnabled;
-    if (adhanEnabled && adhanStatus === "adhanReady" && document.activeElement === adhanEnable) {
+    if (adhanRecording.value !== adhanRecordingId) adhanRecording.value = adhanRecordingId;
+    const hideActivator = ["adhanReady", "adhanRecordingUnavailable"].includes(adhanStatus);
+    if (adhanEnabled && hideActivator && document.activeElement === adhanEnable) {
       adhanOption.focus({ preventScroll: true });
     }
-    adhanEnable.hidden = !adhanEnabled || adhanStatus === "adhanReady";
+    adhanEnable.hidden = !adhanEnabled || hideActivator;
     adhanEnable.setAttribute("aria-disabled", String(adhanStatus === "adhanActivating"));
     updateText(adhanAudioStatus, adhanEnabled ? messages[adhanStatus] ?? "" : "");
+    for (const { kind, group, input, remove } of fileControls) {
+      const { editable = false, present = false } = adhanFiles?.[kind] ?? {};
+      group.hidden = !editable;
+      if (adhanEnabled && editable && !present && document.activeElement === remove) {
+        input.focus({ preventScroll: true });
+      }
+      remove.hidden = !present;
+    }
+    adhanFajrFallback.hidden = !adhanFiles?.fajr?.editable || adhanFiles.fajr.present;
+    updateText(adhanFileStatus, adhanEnabled && adhanFileFailed ? messages.adhanFileError : "");
+    if (!adhanPlaying && document.activeElement === adhanStop) {
+      const focusTarget = settingsSummary.getClientRects().length ? settingsSummary : durorBack;
+      focusTarget.focus({ preventScroll: true });
+    }
+    adhanStop.hidden = !adhanPlaying;
     section.hidden = !enabled;
     cityNameOutput.hidden = !cityName;
     updateText(cityNameOutput, cityName);

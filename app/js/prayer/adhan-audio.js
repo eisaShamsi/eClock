@@ -1,32 +1,72 @@
-const RECORDINGS = {
-  regular: new URL("../../assets/audio/adhan.mp3", import.meta.url),
-  fajr: new URL("../../assets/audio/adhan-fajr.mp3", import.meta.url),
-};
+import { getAdhanRecording } from "./adhan-recordings.js";
 
-export function createAdhanAudio({ AudioContext, onChange }) {
+const DEFAULT_RECORDING = getAdhanRecording("default");
+
+function createSelection(profile) {
+  return { profile, files: { regular: null, fajr: null } };
+}
+
+function track({ profile, files }, kind) {
+  return profile[kind] ?? files[kind];
+}
+
+function hasRecording(selection) {
+  return Boolean(track(selection, "regular") || track(selection, "fajr"));
+}
+
+export function createAdhanAudio({ AudioContext, fileStore, onChange }) {
   let context;
-  let recordings;
+  let activated = false;
+  let resumeAttempt = 0;
+  let resumeFailed = false;
   let source;
-  let loading = false;
-  let failed = false;
-  let activation = 0;
+  let selected = createSelection(DEFAULT_RECORDING);
+  const selections = new Map([[DEFAULT_RECORDING.id, selected]]);
 
   function status() {
-    if (!AudioContext || failed) return "adhanUnavailable";
-    if (loading) return "adhanActivating";
-    if (recordings && context.state === "running") return "adhanReady";
+    if (selected.reading || selected.saving || selected.decoding) return "adhanActivating";
+    if (!hasRecording(selected)) return "adhanRecordingUnavailable";
+    if (!AudioContext || resumeFailed || selected.decodeFailed) return "adhanUnavailable";
+    if (selected.decoded && context.state === "running") return "adhanReady";
     return "adhanNeedsActivation";
   }
 
-  function reportFailure() {
-    failed = true;
-    onChange();
+  function audioContext() {
+    if (!context) {
+      context = new AudioContext();
+      context.addEventListener("statechange", onChange);
+    }
+    return context;
   }
 
-  async function loadRecording(url) {
+  async function decode(trackSource) {
+    if (!trackSource) return null;
+    if (trackSource instanceof Blob) {
+      return audioContext().decodeAudioData(await trackSource.arrayBuffer());
+    }
+    const url = new URL(`../../assets/audio/${trackSource}`, import.meta.url);
     const response = await fetch(url);
     if (!response.ok) throw new Error("Adhan audio is unavailable");
-    return context.decodeAudioData(await response.arrayBuffer());
+    return audioContext().decodeAudioData(await response.arrayBuffer());
+  }
+
+  function prepare(selection) {
+    if (selected !== selection || !activated || selection.reading || selection.saving
+        || selection.decoding || selection.decoded || selection.decodeFailed || !hasRecording(selection)) return;
+
+    const regular = track(selection, "regular");
+    const fajr = track(selection, "fajr") ?? DEFAULT_RECORDING.fajr;
+    const request = Promise.all([decode(regular), decode(fajr)]);
+    selection.decoding = request;
+    request.then(([regular, fajr]) => {
+      if (selection.decoding === request) selection.decoded = { regular, fajr };
+    }, () => {
+      if (selection.decoding === request) selection.decodeFailed = true;
+    }).finally(() => {
+      if (selection.decoding !== request) return;
+      selection.decoding = null;
+      if (selected === selection) onChange();
+    });
   }
 
   function stop() {
@@ -40,55 +80,119 @@ export function createAdhanAudio({ AudioContext, onChange }) {
 
   return {
     get status() { return status(); },
-    activate() {
-      if (!AudioContext || loading || status() === "adhanReady") return;
-      const attempt = ++activation;
-      failed = false;
-
-      try {
-        if (!context) {
-          context = new AudioContext();
-          context.addEventListener("statechange", onChange);
-        }
-        // Call resume during the Settings gesture, before fetching or decoding.
-        context.resume().then(onChange, () => {
-          if (attempt === activation) reportFailure();
-        });
-      } catch {
-        reportFailure();
+    get playing() { return Boolean(source); },
+    get fileFailed() { return Boolean(selected.fileFailed); },
+    get files() {
+      return {
+        regular: { editable: !selected.reading && !selected.profile.regular, present: Boolean(selected.files.regular) },
+        fajr: { editable: !selected.reading && !selected.profile.fajr, present: Boolean(selected.files.fajr) },
+      };
+    },
+    select(id) {
+      const profile = getAdhanRecording(id);
+      if (profile.id === selected.profile.id) return;
+      stop();
+      selected.decoded = null;
+      selected.decoding = null;
+      selected.decodeFailed = false;
+      const previous = selections.get(profile.id);
+      if (previous) {
+        selected = previous;
+        prepare(previous);
         return;
       }
 
-      if (!recordings) {
-        loading = true;
-        Promise.all([loadRecording(RECORDINGS.regular), loadRecording(RECORDINGS.fajr)])
-          .then(([regular, fajr]) => { recordings = { regular, fajr }; })
-          .catch(() => { failed = true; })
-          .finally(() => {
-            loading = false;
+      const selection = createSelection(profile);
+      selected = selection;
+      selections.set(profile.id, selection);
+
+      selection.reading = true;
+      fileStore.read(profile.id).then((files) => {
+        selection.files = files;
+      }, () => {
+        selection.fileFailed = true;
+      }).finally(() => {
+        selection.reading = false;
+        if (selected !== selection) return;
+        prepare(selection);
+        onChange();
+      });
+    },
+    setFile(kind, file) {
+      const selection = selected;
+      if (!Object.hasOwn(selection.files, kind) || selection.profile[kind] || selection.reading) return;
+
+      const request = (selection.saving ?? Promise.resolve()).then(async () => {
+        selection.fileFailed = false;
+        try {
+          const blob = file?.slice(0, file.size, file.type) ?? null;
+          if (blob) await decode(blob);
+          await fileStore.write(selection.profile.id, kind, blob);
+          if (selected === selection) stop();
+          selection.files[kind] = blob;
+          selection.decoded = null;
+          selection.decoding = null;
+          selection.decodeFailed = false;
+        } catch {
+          selection.fileFailed = true;
+        }
+      });
+      selection.saving = request;
+      onChange();
+      request.then(() => {
+        if (selection.saving !== request) return;
+        selection.saving = null;
+        if (selected === selection) {
+          prepare(selection);
+          onChange();
+        }
+      });
+    },
+    activate() {
+      if (!AudioContext || selected.reading || selected.saving || !hasRecording(selected)
+          || status() === "adhanReady") return;
+      const attempt = ++resumeAttempt;
+      resumeFailed = false;
+      selected.decodeFailed = false;
+      try {
+        // Resume during the Settings gesture, before fetching the selected recordings.
+        audioContext().resume().then(onChange, () => {
+          if (attempt === resumeAttempt) {
+            resumeFailed = true;
             onChange();
-          });
+          }
+        });
+        activated = true;
+        prepare(selected);
+      } catch {
+        resumeFailed = true;
       }
       onChange();
     },
     play(name) {
       if (status() !== "adhanReady") return;
+      const buffer = name === "fajr" ? selected.decoded.fajr : selected.decoded.regular;
+      if (!buffer) return;
       stop();
 
       let next;
       try {
         next = context.createBufferSource();
-        next.buffer = name === "fajr" ? recordings.fajr : recordings.regular;
+        next.buffer = buffer;
         next.connect(context.destination);
         next.onended = () => {
           next.disconnect();
-          if (source === next) source = null;
+          if (source === next) {
+            source = null;
+            onChange();
+          }
         };
         next.start();
         source = next;
       } catch {
         next?.disconnect();
-        reportFailure();
+        selected.decodeFailed = true;
+        onChange();
       }
     },
     stop,

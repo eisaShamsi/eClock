@@ -159,7 +159,7 @@ function renderPrayerTimes(instantMs, preferences) {
   }
   const settled = status === "idle" || status === "ready";
   renderPrayer({
-    enabled, cityName, times,
+    enabled, cityName, times, selectedCity: prayerCity,
     status: settled && (prayerCity || position) ? (times ? "ready" : "calculationUnavailable") : status,
     messages: prayerMessages,
     timeDirection: preferences.hourCycle === "h23" ? "ltr" : "auto",

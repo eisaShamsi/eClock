@@ -11,7 +11,6 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const refresh = document.getElementById("prayer-refresh-location");
   const cityNameOutput = document.getElementById("prayer-city-name");
   const citySearch = document.getElementById("prayer-city-search");
-  const cityChoices = document.getElementById("prayer-city-choices");
   const cityResults = document.getElementById("prayer-city-results");
   const citySearchStatus = document.getElementById("prayer-city-search-status");
   const labels = [
@@ -20,7 +19,6 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     [document.getElementById("prayer-heading"), "title"],
     [document.getElementById("prayer-location-note"), "locationNote"],
     [document.getElementById("prayer-city-label"), "cityLabel"],
-    [document.getElementById("prayer-city-choices-label"), "chooseCity"],
     [refresh, "refreshLocation"],
   ];
   const entries = Array.from(schedule.querySelectorAll("[data-prayer]"), (entry) => ({
@@ -29,57 +27,131 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     value: entry.querySelector("bdi"),
   }));
   let lastMessages;
-  let cities = new Map();
-  let showIdleChoices = true;
+  let cities = [];
+  let activeIndex = -1;
+  let editing = false;
+  let composing = false;
+  let selectedLabel = "";
 
-  function synchronizeCities() {
-    const query = citySearch.value.trim();
-    const matches = query || showIdleChoices ? searchCities(query) : [];
-    cities = new Map(matches.map((city) => [city.id, city]));
-    cityChoices.hidden = !matches.length;
-    updateText(citySearchStatus, query && !matches.length ? lastMessages.noCities : "");
-
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.disabled = true;
-    placeholder.selected = true;
-    placeholder.textContent = lastMessages.chooseCity;
-    cityResults.replaceChildren(placeholder, ...matches.map((city) => {
-      const choice = document.createElement("option");
-      choice.value = city.id;
+  function updateCities(matches, statusText = "") {
+    cities = matches;
+    activeIndex = -1;
+    citySearch.removeAttribute("aria-activedescendant");
+    cityResults.replaceChildren(...cities.map((city) => {
+      const choice = document.createElement("li");
+      choice.id = `prayer-city-option-${city.id}`;
+      choice.dataset.cityId = city.id;
+      choice.dir = "auto";
+      choice.setAttribute("role", "option");
+      choice.setAttribute("aria-selected", "false");
       choice.textContent = cityLabel(city);
       return choice;
     }));
+    cityResults.scrollTop = 0;
+    cityResults.hidden = !cities.length;
+    const expanded = String(Boolean(cities.length));
+    if (citySearch.getAttribute("aria-expanded") !== expanded) {
+      citySearch.setAttribute("aria-expanded", expanded);
+    }
+    updateText(citySearchStatus, statusText);
+  }
+
+  function synchronizeCities(allowEmpty = false) {
+    const query = editing ? citySearch.value.trim() : "";
+    const hasQuery = /[\p{L}\p{N}]/u.test(query.replaceAll("\u0640", ""));
+    const matches = hasQuery || allowEmpty ? searchCities(hasQuery ? query : "", 20) : [];
+    updateCities(matches, hasQuery && !matches.length ? lastMessages.noCities : "");
+  }
+
+  function highlightCity(offset) {
+    const previous = cityResults.children[activeIndex];
+    previous?.setAttribute("aria-selected", "false");
+    activeIndex = activeIndex === -1 ? (offset > 0 ? 0 : cities.length - 1)
+      : (activeIndex + offset + cities.length) % cities.length;
+    const choice = cityResults.children[activeIndex];
+    choice.setAttribute("aria-selected", "true");
+    citySearch.setAttribute("aria-activedescendant", choice.id);
+    choice.scrollIntoView({ block: "nearest" });
+  }
+
+  function cancelEdit() {
+    editing = false;
+    composing = false;
+    citySearch.value = selectedLabel;
+    updateCities([]);
+  }
+
+  function chooseCity(city) {
+    editing = false;
+    updateCities([]);
+    citySearch.focus({ preventScroll: true });
+    onSelectCity(city);
   }
 
   citySearch.addEventListener("input", (event) => {
-    if (!event.isComposing) synchronizeCities();
+    editing = true;
+    if (!composing && !event.isComposing) synchronizeCities();
   });
-  citySearch.addEventListener("focus", () => {
-    if (showIdleChoices) return;
-    showIdleChoices = true;
-    synchronizeCities();
+  citySearch.addEventListener("compositionstart", () => {
+    editing = true;
+    composing = true;
+    updateCities([]);
   });
-  citySearch.addEventListener("compositionend", synchronizeCities);
-  cityResults.addEventListener("change", () => {
-    const city = cities.get(cityResults.value);
-    if (!city) return;
+  citySearch.addEventListener("compositionend", () => {
+    composing = false;
+    if (document.activeElement === citySearch) synchronizeCities();
+  });
+  citySearch.addEventListener("blur", cancelEdit);
+  citySearch.addEventListener("keydown", (event) => {
+    // Some WebKit versions flag the IME's committing Enter with keyCode 229 only.
+    if (composing || event.isComposing || event.keyCode === 229) return;
 
-    citySearch.value = "";
-    showIdleChoices = false;
-    synchronizeCities();
-    onSelectCity(city);
-    option.focus({ preventScroll: true });
+    if (event.key === "Escape" && (editing || !cityResults.hidden)) {
+      event.preventDefault();
+      cancelEdit();
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (cityResults.hidden) synchronizeCities(true);
+      if (cities.length) {
+        event.preventDefault();
+        highlightCity(event.key === "ArrowDown" ? 1 : -1);
+      }
+    }
+    if (event.key === "Enter" && !cityResults.hidden) {
+      event.preventDefault();
+      const index = activeIndex === -1 && cities.length === 1 ? 0 : activeIndex;
+      if (index !== -1) chooseCity(cities[index]);
+    }
+  });
+  cityResults.addEventListener("mousedown", (event) => {
+    if (event.button === 0 && event.target.closest("[role='option']")) event.preventDefault();
+  });
+  cityResults.addEventListener("click", (event) => {
+    const choice = event.target.closest("[role='option']");
+    if (!choice) return;
+
+    const city = cities.find(({ id }) => id === choice.dataset.cityId);
+    if (city) chooseCity(city);
   });
 
   // Keep a saved city's schedule visible while a replacement location is being requested.
-  return function renderPrayer({ enabled, status, times, messages, cityName = "", timeDirection = "auto" }) {
+  return function renderPrayer({
+    enabled, status, times, messages, selectedCity, cityName = "", timeDirection = "auto",
+  }) {
+    selectedLabel = selectedCity ? cityName : "";
+    if (!editing && citySearch.value !== selectedLabel) citySearch.value = selectedLabel;
+    if (!enabled && (editing || !cityResults.hidden)) cancelEdit();
+
     if (messages !== lastMessages) {
       for (const [element, key] of labels) updateText(element, messages[key]);
       for (const { name, label } of entries) updateText(label, messages[name]);
       citySearch.placeholder = messages.cityPlaceholder;
+      cityResults.setAttribute("aria-label", messages.chooseCity);
       lastMessages = messages;
-      synchronizeCities();
+      if (!composing && (editing || !cityResults.hidden)) {
+        synchronizeCities(!cityResults.hidden);
+      }
     }
 
     option.checked = enabled;

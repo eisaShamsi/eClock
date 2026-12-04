@@ -161,15 +161,11 @@
             <div class="prayer-city-chooser">
               <label class="field">
                 <span id="prayer-city-label">المدينة</span>
-                <input id="prayer-city-search" type="search" placeholder="ابحث عن مدينة"
-                       autocomplete="off" spellcheck="false" aria-controls="prayer-city-results">
+                <input id="prayer-city-search" type="text" role="combobox" dir="auto"
+                       placeholder="ابحث عن مدينة" autocomplete="off" spellcheck="false"
+                       aria-autocomplete="list" aria-expanded="false" aria-controls="prayer-city-results">
               </label>
-              <div id="prayer-city-choices" hidden>
-                <label class="field">
-                  <span id="prayer-city-choices-label">اختر مدينة</span>
-                  <select id="prayer-city-results"></select>
-                </label>
-              </div>
+              <ul id="prayer-city-results" class="prayer-city-results" role="listbox" aria-label="اختر مدينة" tabindex="-1" hidden></ul>
               <p id="prayer-city-search-status" class="status" role="status" aria-atomic="true"></p>
             </div>
             <div class="prayer-controls">

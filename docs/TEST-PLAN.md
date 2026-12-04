@@ -96,7 +96,7 @@ Compare all six calculated times against the approved Hijri Calendar reference w
 
 ### T-CAL-013
 
-After a successful online visit at `/eClock/`, wait for the page to be controlled by its service worker. Disconnect the test browser and reopen the app both by reload and in a new tab. Enable prayer times, search for a city, and confirm that its name appears above the six events and persists on another reopen. Change the city while offline. Use a device zone and clock display zone different from the chosen city and check each schedule against the chosen city's zone. Verify that searching and selecting a city make no GPS requests and that a refused device-location request preserves the manual schedule.
+After a successful online visit at `/eClock/`, wait for the page to be controlled by its service worker. Disconnect the test browser and reopen the app both by reload and in a new tab. Enable prayer times and type in the single city field. Verify that suggestions appear as the query changes, that tapping a suggestion or selecting it with the keyboard commits the city, and that dismissing suggestions preserves the saved city. Confirm that the field and the name above the six events show the selection after reopening. Change the city while offline. Use a device zone and clock display zone different from the chosen city and check each schedule against the chosen city's zone. Verify that searching and selecting a city make no GPS requests and that a refused device-location request preserves the manual schedule.
 
 ## Interface tests
 

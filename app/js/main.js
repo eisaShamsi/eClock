@@ -8,6 +8,7 @@ import { getLocale, resolveNumberingSystem } from "./i18n/locales.js";
 import { convertDigits } from "./i18n/numerals.js";
 import { createDeviceLocation } from "./location/device-location.js";
 import { registerOfflineSupport } from "./offline.js";
+import { createPlatform } from "./platform.js";
 import { createAdhanAudio } from "./prayer/adhan-audio.js";
 import { createAdhanFileStore } from "./prayer/adhan-file-store.js";
 import { createAdhanTiming } from "./prayer/adhan-timing.js";
@@ -17,6 +18,7 @@ import {
   PREFERENCES_KEY,
   createPreferences,
 } from "./settings/preferences.js";
+import { createApplicationView } from "./ui/application-view.js";
 import { createCalendarSettings } from "./ui/calendar-settings.js";
 import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from "./ui/calendar-view.js";
 import { createClockView } from "./ui/clock-view.js";
@@ -35,6 +37,7 @@ function browserStorage(name) {
 }
 
 const settings = createPreferences(browserStorage("localStorage"));
+const platform = createPlatform(window);
 const form = document.getElementById("clock-settings");
 const settingsStatus = document.getElementById("settings-status");
 const hourCycleSelect = form.elements.namedItem("hourCycle");
@@ -54,7 +57,8 @@ const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
 const adjustmentReset = document.getElementById("hijri-adjustment-reset");
 const applyDisplayPreferences = createDisplayView(document);
 const applyLanguage = createLanguageView(document, form.elements.namedItem("locale"), firstWeekdaySelect);
-const durorPage = createDurorPage(document, navigator.geolocation, () => controller.refresh());
+const applyApplicationLanguage = createApplicationView(document, platform);
+const durorPage = createDurorPage(document, platform.geolocation, () => controller.refresh());
 let messages;
 let selectTimeZone;
 let renderCalendar;
@@ -79,7 +83,7 @@ const renderPrayer = createPrayerView(document, {
     adhanAudio.setFile(kind, file);
   },
 });
-const prayerLocation = createDeviceLocation(navigator.geolocation, () => {
+const prayerLocation = createDeviceLocation(platform.geolocation, () => {
   if (prayerLocation.state.position && prayerCity) updatePreference("prayerCityId", null);
   else controller.refresh();
 });
@@ -105,6 +109,7 @@ function synchronizeControls() {
   if (messages !== locale) {
     messages = locale;
     applyLanguage(messages);
+    applyApplicationLanguage(messages.locale);
     selectTimeZone = createTimeZoneSelect(timeZoneSelect, getSelectableTimeZones(), messages);
     renderCalendar = createCalendarView(document, messages);
     renderClock = createClockView(document, messages);
@@ -263,6 +268,11 @@ document.getElementById("adhan-stop").addEventListener("click", () => {
   adhanAudio.stop();
   controller.refresh();
 });
+document.getElementById("app-reset").addEventListener("click", () => {
+  settings.reset();
+  synchronizeControls();
+  controller.refresh();
+});
 
 adjustmentMinus.addEventListener("click", () => (
   updatePreference("hijriAdjustment", Math.max(-1, settings.preferences.hijriAdjustment - 1))
@@ -314,12 +324,12 @@ updateVisibility();
 async function restorePrayerLocation() {
   if (!prayerLocation.state.enabled || prayerCity) return;
   try {
-    const permission = await navigator.permissions?.query({ name: "geolocation" });
-    if (permission?.state === "granted" && !prayerCity && prayerLocation.state.status === "idle") prayerLocation.request();
+    const permission = await platform.locationPermission();
+    if (permission === "granted" && !prayerCity && prayerLocation.state.status === "idle") prayerLocation.request();
   } catch {
     // Browsers without a permission query can still use the location button.
   }
 }
 
 restorePrayerLocation();
-registerOfflineSupport();
+if (!platform.native) registerOfflineSupport();

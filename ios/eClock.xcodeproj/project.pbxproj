@@ -1,0 +1,254 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A17100000000000000000020 /* eClockApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000010 /* eClockApp.swift */; };
+		A17100000000000000000021 /* BundledWebHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000011 /* BundledWebHandler.swift */; };
+		A17100000000000000000022 /* LocationBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000012 /* LocationBridge.swift */; };
+		A17100000000000000000023 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000013 /* Assets.xcassets */; };
+		A17100000000000000000024 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000015 /* PrivacyInfo.xcprivacy */; };
+		A17100000000000000000025 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000016 /* InfoPlist.strings */; };
+		A17100000000000000000026 /* app in Resources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000019 /* app */; };
+		A17100000000000000000027 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = A1710000000000000000001A /* LICENSE */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A17100000000000000000006 /* eClock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = eClock.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A17100000000000000000010 /* eClockApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = eClockApp.swift; sourceTree = "<group>"; };
+		A17100000000000000000011 /* BundledWebHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledWebHandler.swift; sourceTree = "<group>"; };
+		A17100000000000000000012 /* LocationBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationBridge.swift; sourceTree = "<group>"; };
+		A17100000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A17100000000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A17100000000000000000015 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A17100000000000000000017 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A17100000000000000000018 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A17100000000000000000019 /* app */ = {isa = PBXFileReference; lastKnownFileType = folder; name = app; path = ../app; sourceTree = "<group>"; };
+		A1710000000000000000001A /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../LICENSE; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A17100000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A17100000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				A17100000000000000000003 /* eClock */,
+				A17100000000000000000019 /* app */,
+				A1710000000000000000001A /* LICENSE */,
+				A17100000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A17100000000000000000003 /* eClock */ = {
+			isa = PBXGroup;
+			children = (
+				A17100000000000000000010 /* eClockApp.swift */,
+				A17100000000000000000011 /* BundledWebHandler.swift */,
+				A17100000000000000000012 /* LocationBridge.swift */,
+				A17100000000000000000013 /* Assets.xcassets */,
+				A17100000000000000000014 /* Info.plist */,
+				A17100000000000000000016 /* InfoPlist.strings */,
+				A17100000000000000000015 /* PrivacyInfo.xcprivacy */,
+			);
+			path = eClock;
+			sourceTree = "<group>";
+		};
+		A17100000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A17100000000000000000006 /* eClock.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A17100000000000000000005 /* eClock */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1710000000000000000000B /* Build configuration list for PBXNativeTarget "eClock" */;
+			buildPhases = (
+				A17100000000000000000007 /* Sources */,
+				A17100000000000000000008 /* Frameworks */,
+				A17100000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = eClock;
+			productName = eClock;
+			productReference = A17100000000000000000006 /* eClock.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A17100000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = A1710000000000000000000A /* Build configuration list for PBXProject "eClock" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ar;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ar,
+				en,
+			);
+			mainGroup = A17100000000000000000002;
+			productRefGroup = A17100000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A17100000000000000000005 /* eClock */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A17100000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A17100000000000000000023 /* Assets.xcassets in Resources */,
+				A17100000000000000000024 /* PrivacyInfo.xcprivacy in Resources */,
+				A17100000000000000000025 /* InfoPlist.strings in Resources */,
+				A17100000000000000000026 /* app in Resources */,
+				A17100000000000000000027 /* LICENSE in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A17100000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A17100000000000000000020 /* eClockApp.swift in Sources */,
+				A17100000000000000000021 /* BundledWebHandler.swift in Sources */,
+				A17100000000000000000022 /* LocationBridge.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		A17100000000000000000016 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A17100000000000000000017 /* ar */,
+				A17100000000000000000018 /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		A1710000000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A1710000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		A1710000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = eClock/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ae.eisashamsi.eclock;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		A1710000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = eClock/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ae.eisashamsi.eclock;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1710000000000000000000A /* Build configuration list for PBXProject "eClock" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1710000000000000000000C /* Debug */,
+				A1710000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1710000000000000000000B /* Build configuration list for PBXNativeTarget "eClock" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1710000000000000000000E /* Debug */,
+				A1710000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A17100000000000000000001 /* Project object */;
+}

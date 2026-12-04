@@ -1,0 +1,2 @@
+"CFBundleDisplayName" = "eClock";
+"NSLocationWhenInUseUsageDescription" = "On request, eClock uses your device location to calculate prayer times and the local Suhail calendar start on this iPad.";

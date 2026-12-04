@@ -1,6 +1,6 @@
 # eClock — Software Requirements Specification (SRS)
 
-**Status:** Approved functional baseline; implementation not yet started. **Target:** iPad Pro, iPadOS 17.7.11, Safari/WebKit. **Architecture:** Arabic-first, globally multilingual, offline-first PWA.
+**Status** — Approved baseline with development and release acceptance in progress. **Target** — iPadOS 17 and later on iPad only, with iPad Pro on iPadOS 17.7.11 in the acceptance matrix. **Architecture** — Arabic-first, globally multilingual, offline-first app with a bundled WebKit engine for the clock and calendar.
 
 ## Foundational attribution
 
@@ -36,6 +36,17 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 | SYS-005 | Display version | About shows actual packaged release |
 | SYS-006 | No personal data collection | No tracking, analytics or personal-data export |
 
+## Owner-approved iPad distribution refinement
+
+The public distribution target is the App Store for iPadOS 17 and later. The original PWA installation and caching criteria above record the approved baseline. Apply these refinements to the iPad release.
+
+| ID | Release acceptance criterion |
+|---|---|
+| SYS-001 | After installation completes, the first launch works with the network disconnected. The installed bundle provides the clock, calendars, settings, released locale packs, and required resources for the approved optional features. |
+| SYS-004 | The signed app installs on an eligible iPad through Apple's distribution and launches the intended app from its own Home Screen icon. TestFlight supplies pre-release installation evidence. This supersedes the Safari Add to Home Screen procedure for the official release. |
+
+The native app bundles the shared WebKit frontend. Browser builds remain available for local development and regression testing. References to browser capabilities in feature criteria apply to the app's WebKit runtime. References to cached essential resources mean bundled resources for the App Store build.
+
 ## Owner-approved display refinements
 
 - `CLK-001`, `CLK-002` · The 24-hour display joins the two hour digits and two minute digits without a colon. Optional seconds are smaller than those four digits and separated by a space. The 12-hour display uses colons.
@@ -59,7 +70,7 @@ The project owner adopted Hijri Calendar as the reference for prayer times and s
 
 ## Foundational localization policy
 
-Arabic is the primary language; additional RTL, Latin, Cyrillic, East/South Asian and other scripts are supported architecturally via Unicode, BCP 47, external translation resources, CSS logical properties and BiDi isolation. Language, direction, numerals, calendar, time zone and first weekday must be configurable independently. Languages must be validated before advertised as shipped. Offline resources must be cached. The exact V1 translation roster is not yet approved.
+Arabic is the primary language. The architecture supports additional RTL, Latin, Cyrillic, East/South Asian and other scripts through Unicode, BCP 47, separate translation resources, CSS logical properties and bidirectional isolation. Language, direction, numerals, calendar, time zone and first weekday must be configurable independently. Languages must be validated before advertised as shipped. Bundle the released language resources for offline use. The exact V1 translation roster is not yet approved.
 
 ## Foundational identity
 
@@ -67,7 +78,7 @@ The official About screen must place the UAE flag centrally with its correct 2:1
 
 ## Implementation constraints and tests
 
-Use the device system time; calculate the *selected time-zone* civil date independently of device zone. Avoid adding fixed 24-hour durations for calendar-day navigation across DST. Validate browser support for the selected Hijri calculation and document moon-sighting differences. Use a versioned offline service worker compatible with GitHub Pages' `/eClock/` base path; never assume background clock timers continue. Store validated versioned settings locally. Test leap years, DST, midnight, localization, portrait/landscape, themes, offline launch, reset, font scaling, accessibility, and 72-hour foreground reliability on real hardware. No production release before tests pass.
+Use device system time and calculate the *selected time-zone* civil date independently of device zone. Avoid adding fixed 24-hour durations for calendar-day navigation across DST. Validate the selected Hijri calculation in the target runtime and document moon-sighting differences. The installed iPad app obtains essential assets from its package. Retain versioned service-worker caching for browser development checks under `/eClock/`. Do not assume background clock timers continue. Store validated versioned settings locally. Test leap years, DST, midnight, localization, portrait and landscape, themes, offline launch, reset, font scaling, accessibility, and 72-hour foreground reliability on real hardware. Release after the required acceptance cases pass. [App Store release plan](APP-STORE-RELEASE.md)
 
 ## Deferred scope
 

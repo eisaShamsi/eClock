@@ -1,10 +1,14 @@
 .calendar {
+  container: calendar / inline-size;
   inline-size: 100%;
   min-inline-size: 0;
-  max-inline-size: 38rem;
   padding: clamp(0.75rem, 2.2vw, 1.5rem);
   border-radius: 0.875rem;
   background: var(--color-surface);
+}
+
+.display[data-layout="clock-first"] .calendar {
+  max-inline-size: 46rem;
 }
 
 .calendar-header {
@@ -16,7 +20,7 @@
 
 .calendar-header h2 {
   margin: 0;
-  font-size: clamp(1.25rem, 2.7vw, 1.875rem);
+  font-size: calc(clamp(1.25rem, 2.7vw, 1.875rem) * var(--font-scale));
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -37,7 +41,7 @@
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--font-scale));
   cursor: pointer;
 }
 
@@ -48,7 +52,8 @@
 }
 
 .calendar-nav button:disabled {
-  opacity: 0.55;
+  border-style: dashed;
+  color: var(--color-muted);
   cursor: default;
 }
 
@@ -64,14 +69,29 @@
   padding-block-end: 0.375rem;
   border-block-end: 1px solid var(--color-border);
   color: var(--color-muted);
-  font-size: clamp(0.75rem, 1.8vw, 1rem);
+  font-size: calc(clamp(0.75rem, 1.8vw, 1rem) * var(--font-scale));
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.weekday-full {
+  display: none;
+}
+
+@container calendar (min-width: 34rem) {
+  .weekday-short {
+    display: none;
+  }
+
+  .weekday-full {
+    display: inline;
+  }
 }
 
 .calendar-grid td {
-  block-size: clamp(1.75rem, 4.6vmin, 2.75rem);
+  block-size: calc(clamp(1.75rem, 4.6vmin, 2.75rem) * var(--font-scale));
   padding: 0;
-  font-size: clamp(1rem, 2.1vw, 1.375rem);
+  font-size: calc(clamp(1rem, 2.1vw, 1.375rem) * var(--font-scale));
 }
 
 .calendar-grid [aria-current="date"] {
@@ -84,6 +104,6 @@
 .calendar-note {
   margin: 0.75rem 0 0;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--font-scale));
   text-align: center;
 }

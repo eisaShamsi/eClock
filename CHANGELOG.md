@@ -8,6 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- Prayer-tile highlighting and optional offline adhan with a distinct Fajr recording.
 - Optional offline Dirat Al-Duror seasonal wheel with a calendar launcher and return control.
 - Optional device location inside Dirat Al-Duror for a session-only Suhail start, with a control to restore the 15 August Liwa reference.
 - Offline city search for prayer times, with a saved city selection and its name above the schedule.

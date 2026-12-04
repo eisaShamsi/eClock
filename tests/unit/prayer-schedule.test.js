@@ -16,7 +16,7 @@ test("the UAE profile agrees within a minute with the published Dubai sample", (
   // IACAD Dubai Ramadan 2026 calendar, 18 February, page 3. Imsak is a separate event.
   // https://iacad.gov.ae/assets/b4d53ecb/ramadan-in-dubai-2026-ad-1447-ah.aspx#page=3
   const reference = { fajr: "05:34", sunrise: "06:48", dhuhr: "12:36", asr: "15:50", maghrib: "18:18", isha: "19:32" };
-  const times = project(Date.parse("2026-02-18T08:00:00Z"), dubai, preferences);
+  const { times } = project(Date.parse("2026-02-18T08:00:00Z"), dubai, preferences);
   for (const [event, expected] of Object.entries(reference)) {
     assert.ok(Math.abs(minuteOfDay(times[event]) - minuteOfDay(expected)) <= 1, event);
   }
@@ -28,18 +28,18 @@ test("the offset at each prayer instant applies on a daylight-saving transition 
   const beforeTransition = project(Date.parse("2026-03-08T05:00:00Z"), newYork, preferences);
   const afterTransition = project(Date.parse("2026-03-08T14:00:00Z"), newYork, preferences);
 
-  assert.equal(beforeTransition.fajr, "0548");
-  assert.equal(beforeTransition.isha, "2020");
+  assert.equal(beforeTransition.times.fajr, "0548");
+  assert.equal(beforeTransition.times.isha, "2020");
   assert.equal(afterTransition, beforeTransition);
-  assert.equal(project(Date.parse("2026-03-08T14:00:00Z"), null, preferences), null);
+  assert.deepEqual(project(Date.parse("2026-03-08T14:00:00Z"), null, preferences), { times: null, active: null });
 });
 
 test("a saved city supplies its own zone and prayer times use both clock formats", () => {
   const project = createPrayerSchedule({ resolveTimeZone() { throw new Error("expected a city zone"); } });
   const instant = Date.parse("2026-06-03T09:00:00Z");
   const abuDhabi = getCity("292968");
-  const compact = project(instant, abuDhabi, { ...preferences, locale: "en-US" });
-  const twelveHour = project(instant, abuDhabi, { ...preferences, locale: "en-US", hourCycle: "h12" });
+  const { times: compact } = project(instant, abuDhabi, { ...preferences, locale: "en-US" });
+  const { times: twelveHour } = project(instant, abuDhabi, { ...preferences, locale: "en-US", hourCycle: "h12" });
 
   assert.ok(Object.values(compact).every((value) => /^\d{4}$/.test(value)));
   for (const [event, time] of Object.entries(compact)) {
@@ -47,4 +47,35 @@ test("a saved city supplies its own zone and prayer times use both clock formats
     const period = hour < 12 ? "AM" : "PM";
     assert.equal(twelveHour[event].replace(/\s+/g, " "), `${hour % 12 || 12}:${time.slice(2)} ${period}`);
   }
+});
+
+test("marks only the prayer's actual minute in a saved city's zone", () => {
+  const project = createPrayerSchedule({ resolveTimeZone: () => "America/Los_Angeles" });
+  const dubai = { latitude: 25.2048, longitude: 55.2708, elevation: 20, timeZone: "Asia/Dubai" };
+  const fajr = Date.parse("2026-02-18T01:33:00Z");
+  const sunrise = Date.parse("2026-02-18T02:48:00Z");
+  assert.equal(project(fajr - 1, dubai, preferences).active, null);
+  const sample = project(fajr + 59_999, dubai, preferences);
+  assert.deepEqual(sample.active, { name: "fajr", instantMs: fajr });
+  assert.equal(sample.times.fajr, "0533");
+  assert.equal(project(fajr + 60_000, dubai, preferences).active, null);
+  const sunriseSample = project(sunrise, dubai, preferences);
+  assert.equal(sunriseSample.times.sunrise, "0648");
+  assert.equal(sunriseSample.active, null);
+});
+
+test("pairs an overnight adjacent-day active event with the time displayed in its tile", () => {
+  const project = createPrayerSchedule();
+  const reykjavik = { latitude: 64.1466, longitude: -21.9426, timeZone: "Atlantic/Reykjavik" };
+  // The 19 June solar day sets at about 24.0536 UTC using the pinned MWL calculation.
+  const lateMaghrib = Date.parse("2026-06-20T00:03:00Z");
+  const before = project(lateMaghrib - 1, reykjavik, preferences);
+  assert.equal(before.times.maghrib, "0004");
+  assert.equal(before.active, null);
+  const sample = project(lateMaghrib, reykjavik, preferences);
+  assert.deepEqual(sample.active, { name: "maghrib", instantMs: lateMaghrib });
+  assert.equal(sample.times.maghrib, "0003");
+  const after = project(lateMaghrib + 60_000, reykjavik, preferences);
+  assert.equal(after.active, null);
+  assert.equal(after.times.maghrib, "0004");
 });

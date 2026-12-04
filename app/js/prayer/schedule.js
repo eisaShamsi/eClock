@@ -1,11 +1,13 @@
-import { gregorianCivilOrdinal } from "../calendar/gregorian.js";
+import { gregorianCivilOrdinal, ordinalToGregorian } from "../calendar/gregorian.js";
 import { hijriDateOnCivilDay } from "../calendar/modes.js";
 import { createClockProjector } from "../clock/format.js";
+import { ADHAN_PRAYERS } from "./adhan-timing.js";
 import { calculatePrayerHours, PRAYER_EVENTS } from "./hijri-calculator.js";
 
 const UNIX_EPOCH = gregorianCivilOrdinal({ year: 1970, month: 1, day: 1 });
 const MILLISECONDS_PER_DAY = 86_400_000;
 const MILLISECONDS_PER_MINUTE = 60_000;
+const EMPTY_SCHEDULE = Object.freeze({ times: null, active: null });
 
 // Select regional profiles from Hijri Calendar. Other zones use its MWL default.
 const REGIONAL_METHODS = new Map([
@@ -24,6 +26,22 @@ function readDeviceTimeZone() {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+function prayerInstants(date, ordinal, position, method) {
+  const hours = calculatePrayerHours(date, position, {
+    method,
+    asrFactor: method === "karachi" ? 2 : 1,
+    highLatitude: "angleBased",
+    isRamadan: method === "ummAlQura" && hijriDateOnCivilDay(ordinal)?.month === 9,
+  });
+  const midnightUtc = (ordinal - UNIX_EPOCH) * MILLISECONDS_PER_DAY;
+  return Object.fromEntries(PRAYER_EVENTS.map((event) => {
+    const hour = hours[event];
+    const eventInstant = Number.isFinite(hour)
+      ? midnightUtc + Math.round(hour * 60) * MILLISECONDS_PER_MINUTE : null;
+    return [event, eventInstant];
+  }));
+}
+
 export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = {}) {
   const projectClock = createClockProjector({ resolveDeviceZone: resolveTimeZone });
   let zone;
@@ -33,7 +51,7 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
   return function projectSchedule(instantMs, position, { locale, numberingSystem, hourCycle, dayPeriods }) {
     if (!position) {
       cached = null;
-      return null;
+      return EMPTY_SCHEDULE;
     }
     const timeZone = position.timeZone ?? resolveTimeZone();
     if (timeZone !== zone || civilFormatter === undefined) {
@@ -49,38 +67,58 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
         civilFormatter = null;
       }
     }
-    if (!civilFormatter) return null;
+    if (!civilFormatter) return EMPTY_SCHEDULE;
     const parts = civilFormatter.formatToParts(instantMs);
     const date = Object.fromEntries(parts.filter(({ type }) => type !== "literal")
       .map(({ type, value }) => [type, Number(value)]));
     const ordinal = gregorianCivilOrdinal(date);
-    if (ordinal === null) return null;
+    if (ordinal === null) return EMPTY_SCHEDULE;
 
-    const formatKey = JSON.stringify([locale, numberingSystem, hourCycle]);
+    const minuteStart = Math.floor(instantMs / MILLISECONDS_PER_MINUTE) * MILLISECONDS_PER_MINUTE;
+    const formatKey = JSON.stringify([locale, numberingSystem, hourCycle, dayPeriods?.am, dayPeriods?.pm]);
     if (cached?.ordinal === ordinal && cached.position === position && cached.formatKey === formatKey) {
-      return cached.times;
+      return cached.activeSchedules.get(minuteStart) ?? cached.inactiveSchedule;
     }
 
     const method = REGIONAL_METHODS.get(timeZone) ?? "mwl";
-    const hours = calculatePrayerHours(date, position, {
-      method,
-      asrFactor: method === "karachi" ? 2 : 1,
-      highLatitude: "angleBased",
-      isRamadan: method === "ummAlQura" && hijriDateOnCivilDay(ordinal)?.month === 9,
-    });
     const clockPreferences = {
       locale, numberingSystem, hourCycle, dayPeriods, showSeconds: false,
       timeZoneChoice: timeZone ?? "device",
     };
-    const midnightUtc = (ordinal - UNIX_EPOCH) * MILLISECONDS_PER_DAY;
-    const times = Object.fromEntries(PRAYER_EVENTS.map((event) => {
-      const hour = hours[event];
-      if (!Number.isFinite(hour)) return [event, null];
-      const utcEvent = midnightUtc + Math.round(hour * 60) * MILLISECONDS_PER_MINUTE;
-      const { timeParts } = projectClock(utcEvent, clockPreferences);
-      return [event, timeParts.map(({ value }) => value).join("")];
-    }));
-    cached = { ordinal, position, formatKey, times: Object.values(times).some(Boolean) ? times : null };
-    return cached.times;
+    function formatTime(eventInstant) {
+      const { timeParts } = projectClock(eventInstant, clockPreferences);
+      return timeParts.map(({ value }) => value).join("");
+    }
+
+    const dailyInstants = prayerInstants(date, ordinal, position, method);
+    const times = Object.fromEntries(PRAYER_EVENTS.map((name) => [
+      name, dailyInstants[name] === null ? null : formatTime(dailyInstants[name]),
+    ]));
+    const activeSchedules = new Map();
+    for (const name of ADHAN_PRAYERS) {
+      const eventInstant = dailyInstants[name];
+      if (eventInstant !== null && !activeSchedules.has(eventInstant)) {
+        activeSchedules.set(eventInstant, { times, active: { name, instantMs: eventInstant } });
+      }
+    }
+
+    // A solar event for an adjacent date can fall after midnight in the location's civil day.
+    for (const adjacent of [ordinal - 1, ordinal + 1]) {
+      const adjacentDate = ordinalToGregorian(adjacent);
+      if (!adjacentDate) continue;
+      const neighboringInstants = prayerInstants(adjacentDate, adjacent, position, method);
+      for (const name of ADHAN_PRAYERS) {
+        const eventInstant = neighboringInstants[name];
+        if (eventInstant === null || activeSchedules.has(eventInstant)) continue;
+        activeSchedules.set(eventInstant, {
+          times: { ...times, [name]: formatTime(eventInstant) },
+          active: { name, instantMs: eventInstant },
+        });
+      }
+    }
+
+    const inactiveSchedule = Object.values(times).some(Boolean) ? { times, active: null } : EMPTY_SCHEDULE;
+    cached = { ordinal, position, formatKey, activeSchedules, inactiveSchedule };
+    return activeSchedules.get(minuteStart) ?? inactiveSchedule;
   };
 }

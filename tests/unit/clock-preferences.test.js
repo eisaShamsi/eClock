@@ -36,6 +36,7 @@ test("numeral selection survives a new session independently of zone and time fo
     showWeekNumbers: false,
     showDuror: false,
     showPrayerTimes: false,
+    playAdhan: false,
     prayerCityId: null,
     hijriAdjustment: 0,
     layout: "balanced",
@@ -191,6 +192,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     showWeekNumbers: false,
     showDuror: false,
     showPrayerTimes: false,
+    playAdhan: false,
     prayerCityId: null,
     layout: "calendar-first",
     theme: "amber",
@@ -201,7 +203,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     ...legacy,
     calendar: {
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
-      showPrayerTimes: false, prayerCityId: null,
+      showPrayerTimes: false, playAdhan: false, prayerCityId: null,
     },
     display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system" },
   });
@@ -294,7 +296,7 @@ test("all calendar modes save independently of the signed Hijri adjustment and o
   assert.equal(record.schemaVersion, 1);
   assert.deepEqual(record.calendar, {
     calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false,
-    showDuror: false, showPrayerTimes: false, prayerCityId: null,
+    showDuror: false, showPrayerTimes: false, playAdhan: false, prayerCityId: null,
   });
 });
 
@@ -314,6 +316,28 @@ test("prayer times visibility is opt-in and persists independently of the clock 
 
   settings.update("prayerCityId", "unknown");
   assert.equal(createPreferences(storage).preferences.prayerCityId, null);
+});
+
+test("Adhan uses an explicit boolean opt-in stored with the calendar preferences", () => {
+  const storage = storedPreferences(JSON.stringify({
+    schemaVersion: 1,
+    calendar: { showPrayerTimes: true, prayerCityId: "292968", playAdhan: "true" },
+  }));
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.playAdhan, false);
+
+  settings.update("playAdhan", true);
+  settings.update("showPrayerTimes", false);
+  const restored = createPreferences(storage);
+  assert.equal(restored.preferences.showPrayerTimes, false);
+  assert.equal(restored.preferences.playAdhan, true);
+  assert.equal(restored.preferences.prayerCityId, "292968");
+  const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
+  assert.equal(record.calendar.playAdhan, true);
+  assert.equal(Object.hasOwn(record.clock, "playAdhan"), false);
+
+  restored.update("playAdhan", false);
+  assert.equal(createPreferences(storage).preferences.playAdhan, false);
 });
 
 test("Dirat Al-Duror is opt-in and persists independently of prayer times", () => {

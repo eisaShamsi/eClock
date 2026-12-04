@@ -87,6 +87,10 @@ Calculate the five prayers and sunrise with the astronomical model and method pr
 
 Use the pinned Hijri Calendar implementation as the reference for calculation results. Published local timetables provide supplementary checks for specific dates and locations. [Prayer schedule verification](TEST-PLAN.md#t-cal-011)
 
+During the scheduled minute, accent the matching prayer tile and expose a text marker and a polite status announcement. Use the same rounded event instant for display and scheduling so a user's language, numerals, 12/24-hour mode, and separate clock zone leave the trigger unchanged. Sunrise stays visible in the schedule. It has no prayer trigger.
+
+Store the adhan choice separately within Prayer times settings. It defaults to off. Turning it on through Settings activates Web Audio in the current browser session. The browser can require another gesture after reopening or interrupting audio, so Settings offers a session activation button when needed. On activation, decode the locally bundled recordings for Fajr and the other four prayers. The foreground clock checks the active prayer minute and remembers the latest observed prayer instants to suppress repeats on refresh or clock correction. It skips missed calls after the matching minute and stops playback on opt-out, hiding the prayer schedule, or leaving the foreground. Confirm actual playback and the gesture requirements on the target Safari device. [Recording credits](../app/assets/audio/credits.html) · [Adhan verification](TEST-PLAN.md#t-cal-016)
+
 ### Dirat Al-Duror
 
 An independent calendar setting reveals the launcher below the month grid and any prayer schedule. It opens a dedicated view within the local app shell. Return restores the browsed month and moves focus to the launcher. First opening and the Today button use the current civil day in the selected clock time zone.

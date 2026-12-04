@@ -8,6 +8,11 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const controls = document.getElementById("prayer-settings-controls");
   const schedule = document.getElementById("prayer-schedule");
   const statusMessage = document.getElementById("prayer-status");
+  const activeStatus = document.getElementById("prayer-active-status");
+  const adhanOption = document.getElementById("play-adhan");
+  const adhanControls = document.getElementById("adhan-audio-controls");
+  const adhanEnable = document.getElementById("adhan-enable-audio");
+  const adhanAudioStatus = document.getElementById("adhan-audio-status");
   const refresh = document.getElementById("prayer-refresh-location");
   const cityNameOutput = document.getElementById("prayer-city-name");
   const citySearch = document.getElementById("prayer-city-search");
@@ -20,18 +25,33 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     [document.getElementById("prayer-location-note"), "locationNote"],
     [document.getElementById("prayer-city-label"), "cityLabel"],
     [refresh, "refreshLocation"],
+    [document.getElementById("play-adhan-label"), "adhanSetting"],
+    [adhanEnable, "adhanActivate"],
+    [document.getElementById("adhan-credits"), "adhanCredits"],
   ];
-  const entries = Array.from(schedule.querySelectorAll("[data-prayer]"), (entry) => ({
-    name: entry.dataset.prayer,
-    label: entry.querySelector("dt"),
-    value: entry.querySelector("bdi"),
-  }));
+  const entries = Array.from(schedule.querySelectorAll("[data-prayer]"), (tile) => {
+    const name = tile.dataset.prayer;
+    const marker = name === "sunrise" ? null : document.createElement("dd");
+    if (marker) {
+      marker.className = "prayer-active-marker";
+      marker.hidden = true;
+      tile.append(marker);
+    }
+    return { name, label: tile.querySelector("dt"), value: tile.querySelector("bdi"), tile, marker };
+  });
   let lastMessages;
   let cities = [];
   let activeIndex = -1;
   let editing = false;
   let composing = false;
   let selectedLabel = "";
+
+  adhanEnable.addEventListener("click", (event) => {
+    if (adhanEnable.getAttribute("aria-disabled") === "true") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, { capture: true });
 
   function updateCities(matches, statusText = "") {
     cities = matches;
@@ -138,6 +158,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   // Keep a saved city's schedule visible while a replacement location is being requested.
   return function renderPrayer({
     enabled, status, times, messages, selectedCity, cityName = "", timeDirection = "auto",
+    playAdhan = false, adhanStatus = null, activePrayer = null,
   }) {
     selectedLabel = selectedCity ? cityName : "";
     if (!editing && citySearch.value !== selectedLabel) citySearch.value = selectedLabel;
@@ -156,6 +177,15 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
 
     option.checked = enabled;
     controls.hidden = !enabled;
+    adhanOption.checked = playAdhan;
+    const adhanEnabled = enabled && playAdhan;
+    adhanControls.hidden = !adhanEnabled;
+    if (adhanEnabled && adhanStatus === "adhanReady" && document.activeElement === adhanEnable) {
+      adhanOption.focus({ preventScroll: true });
+    }
+    adhanEnable.hidden = !adhanEnabled || adhanStatus === "adhanReady";
+    adhanEnable.setAttribute("aria-disabled", String(adhanStatus === "adhanActivating"));
+    updateText(adhanAudioStatus, adhanEnabled ? messages[adhanStatus] ?? "" : "");
     section.hidden = !enabled;
     cityNameOutput.hidden = !cityName;
     updateText(cityNameOutput, cityName);
@@ -164,11 +194,24 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     const statusText = status === "ready" ? cityName : messages[status] ?? "";
     updateText(statusMessage, enabled ? statusText : "");
 
-    if (!schedule.hidden) {
-      for (const { name, value } of entries) {
+    let activeName;
+    for (const { name, value, tile, marker } of entries) {
+      if (!schedule.hidden) {
         if (value.dir !== timeDirection) value.dir = timeDirection;
         updateText(value, times[name] ?? "—");
       }
+      if (!marker) continue;
+
+      const isActive = enabled && !schedule.hidden && name === activePrayer;
+      if (marker.hidden !== !isActive) marker.hidden = !isActive;
+      if (isActive) {
+        activeName = name;
+        if (tile.getAttribute("aria-current") !== "true") tile.setAttribute("aria-current", "true");
+        updateText(marker, messages.prayerDue);
+      } else {
+        tile.removeAttribute("aria-current");
+      }
     }
+    updateText(activeStatus, activeName ? messages.prayerNow.replace("{prayer}", () => messages[activeName]) : "");
   };
 }

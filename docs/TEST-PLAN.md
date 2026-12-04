@@ -1,6 +1,6 @@
 # eClock Software Test Plan
 
-**Status** — The clock and calendar milestones have automated coverage. This plan defines the remaining verification for V1.0, including acceptance on the target iPad. [Current evidence](REQUIREMENTS-TRACEABILITY.md#clock-and-calendar-milestone-coverage)
+**Status** — The clock, calendar, and interface milestones have verification evidence. This plan defines the remaining checks for V1.0, including acceptance on the target iPad. [Current evidence](REQUIREMENTS-TRACEABILITY.md#current-milestone-coverage)
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 

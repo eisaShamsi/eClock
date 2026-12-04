@@ -4,6 +4,7 @@
 
 ### Added
 
+- Balanced, clock-first, and calendar-first layouts, with light, dark, and amber themes and four text sizes. Display preferences are saved locally.
 - Gregorian and calculated Hijri month views, with selected-zone Today, month and year navigation, and a saved first-weekday preference. The Hijri view uses the al-Tawfiqāt al-Ilhāmiyyah method from Hijri Calendar.
 - Arabic-first clock display with device time, 12/24-hour format, optional seconds, selectable time zones, and locally saved clock preferences including numeral style.
 - Foundation review with the repository assessment, technical risks, and open decisions.

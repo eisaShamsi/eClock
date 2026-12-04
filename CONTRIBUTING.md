@@ -11,7 +11,7 @@ The engineering foundation defines the requirements, architecture, traceability,
 
 Keep direct commits off `main` and preserve shared branch history. For documentation changes, check links, terminology, and applicable requirement and test references. Keep tests and traceability in sync with the implemented behavior. Record the hardware, OS and app version when reporting target-device results, and identify whether the check used Safari or the Home Screen app. Use the device acceptance plan before making a compatibility claim. [Design](docs/SDD.md) · [Traceability](docs/REQUIREMENTS-TRACEABILITY.md) · [Test plan](docs/TEST-PLAN.md)
 
-## Local clock and calendar checks
+## Local application checks
 
 Run the unit suite with Node.js 24 LTS.
 
@@ -25,7 +25,7 @@ For manual browser checks, serve the application directory over HTTP.
 python3 -m http.server 5173 --bind 127.0.0.1 --directory app
 ```
 
-Open [the local app](http://127.0.0.1:5173/) and use the settings to switch time format, seconds, display time zone, and numerals. Try both calendars, change the first weekday, browse another month or year, and return to Today. Reload to check the saved clock and calendar preferences.
+Open [the local app](http://127.0.0.1:5173/) and use the settings to switch time format, seconds, display time zone, and numerals. Try both calendars, change the first weekday, browse another month or year, and return to Today. Check each layout and theme in portrait and landscape with standard and large text. Reload to check the saved preferences.
 
 ## Localization, identity, and licensing
 

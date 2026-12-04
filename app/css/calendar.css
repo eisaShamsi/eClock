@@ -91,9 +91,10 @@
 }
 
 .calendar-grid {
+  --calendar-row-gap: 0.25rem;
   inline-size: 100%;
   table-layout: fixed;
-  border-spacing: 0.125rem 0.25rem;
+  border-spacing: 0.125rem var(--calendar-row-gap);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -113,9 +114,32 @@
 
 .calendar-grid .week-number,
 .calendar-grid .week-number-heading {
-  color: var(--color-secondary-calendar);
-  border-inline-end: 1px solid var(--color-border);
-  font-size: calc(clamp(0.65rem, 1.45vw, 0.9rem) * var(--font-scale));
+  border: 0;
+  background-color: var(--color-week-number-background);
+  color: var(--color-week-number-text);
+}
+
+.calendar-grid .week-number-heading,
+.calendar-grid tbody tr:not(:last-child) .week-number {
+  box-shadow: 0 var(--calendar-row-gap) 0 var(--color-week-number-background);
+}
+
+.calendar-grid .week-number-heading {
+  border-radius: 0.4rem 0.4rem 0 0;
+  padding: 0.25rem 0;
+  font-size: calc(clamp(0.7rem, 1.5vw, 0.9rem) * var(--font-scale));
+  line-height: 1.2;
+}
+
+.calendar-grid .week-number {
+  padding: 0;
+  font-size: calc(clamp(1.125rem, 2.35vw, 1.5rem) * var(--font-scale));
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.calendar-grid tbody tr:last-child .week-number {
+  border-radius: 0 0 0.4rem 0.4rem;
 }
 
 #calendar-status:empty {

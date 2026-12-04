@@ -13,7 +13,7 @@ final class LocationBridge: NSObject, WKScriptMessageHandlerWithReply, @preconcu
         return manager
     }()
     private var pendingReply: ((Any?, String?) -> Void)?
-    private var timeout: DispatchWorkItem?
+    private var timeout: Task<Void, Never>?
     private var locating = false
 
     func userContentController(_ userContentController: WKUserContentController,
@@ -62,9 +62,11 @@ final class LocationBridge: NSObject, WKScriptMessageHandlerWithReply, @preconcu
         case .authorizedAlways, .authorizedWhenInUse:
             guard !locating else { return }
             locating = true
-            let deadline = DispatchWorkItem { [weak self] in self?.finish(["code": 3]) }
-            timeout = deadline
-            DispatchQueue.main.asyncAfter(deadline: .now() + 15, execute: deadline)
+            timeout = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(15))
+                guard !Task.isCancelled else { return }
+                self?.finish(["code": 3])
+            }
             manager.requestLocation()
         case .restricted, .denied:
             finish(["code": 1])

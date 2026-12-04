@@ -3,7 +3,14 @@ import UIKit
 import WebKit
 
 @main
+@MainActor
 struct EClockApp: App {
+    #if DEBUG
+    init() {
+        SmokeTrace.mark("app-init smoke=\(SmokeTrace.requested)")
+    }
+    #endif
+
     var body: some Scene {
         WindowGroup {
             NativeClockView()
@@ -67,6 +74,11 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
     func load(_ webView: WKWebView) {
         needsReload = false
+        #if DEBUG
+        let index = Bundle.main.bundleURL.appendingPathComponent("app/index.html")
+        SmokeTrace.mark("load bundled-index=\(FileManager.default.fileExists(atPath: index.path))")
+        startSmokeWatchdog()
+        #endif
         webView.load(URLRequest(url: BundledWebHandler.startURL, cachePolicy: .reloadIgnoringLocalCacheData))
     }
 
@@ -90,21 +102,27 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
             decisionHandler(.cancel)
             return
         }
+        let isBundled = BundledWebHandler.owns(url)
+        #if DEBUG
+        if SmokeTrace.requested {
+            let target = navigationAction.targetFrame.map { $0.isMainFrame ? "main" : "subframe" } ?? "none"
+            SmokeTrace.mark("policy bundled=\(isBundled) type=\(navigationAction.navigationType.rawValue) target=\(target)")
+        }
+        #endif
+        if isBundled {
+            decisionHandler(navigationAction.targetFrame?.isMainFrame == false ? .cancel : .allow)
+            return
+        }
         guard let target = navigationAction.targetFrame else {
             // The UI delegate is the sole handler for links requesting a new window.
-            let supported = BundledWebHandler.owns(url) || url.scheme?.lowercased() == "https"
-            decisionHandler(navigationAction.navigationType == .linkActivated && supported ? .allow : .cancel)
+            let isExternalLink = navigationAction.navigationType == .linkActivated && url.scheme?.lowercased() == "https"
+            decisionHandler(isExternalLink ? .allow : .cancel)
             return
         }
         guard target.isMainFrame else {
             decisionHandler(.cancel)
             return
         }
-        if BundledWebHandler.owns(url) {
-            decisionHandler(.allow)
-            return
-        }
-
         decisionHandler(.cancel)
         if navigationAction.navigationType == .linkActivated, url.scheme?.lowercased() == "https" {
             UIApplication.shared.open(url)
@@ -124,6 +142,12 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        #if DEBUG
+        if SmokeTrace.requested {
+            SmokeTrace.mark("content-process-terminated")
+            finishSmoke(["ok": false, "error": "WebKit content process terminated"])
+        }
+        #endif
         location.cancel()
         if UIApplication.shared.applicationState == .active {
             load(webView)
@@ -133,48 +157,76 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     }
 
     #if DEBUG
-    private let smokeRequested = ProcessInfo.processInfo.arguments.contains("--eclock-ci-smoke")
     private var smokeStarted = false
+    private var smokeFinished = false
+    private var smokeWatchdog: Task<Void, Never>?
+
+    private func startSmokeWatchdog() {
+        guard SmokeTrace.requested, !smokeFinished, smokeWatchdog == nil else { return }
+        smokeWatchdog = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(30))
+            guard !Task.isCancelled else { return }
+            self?.finishSmoke(["ok": false, "error": "Native smoke watchdog expired"])
+        }
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        if SmokeTrace.requested {
+            SmokeTrace.mark("did-commit bundled=\(BundledWebHandler.owns(webView.url))")
+        }
+    }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard smokeRequested, !smokeStarted, BundledWebHandler.owns(webView.url) else { return }
+        guard SmokeTrace.requested, !smokeFinished else { return }
+        let isBundled = BundledWebHandler.owns(webView.url)
+        SmokeTrace.mark("did-finish bundled=\(isBundled)")
+        guard !smokeStarted, isBundled else { return }
         smokeStarted = true
+        SmokeTrace.mark("before-js")
 
-        webView.callAsyncJavaScript(Self.smokeScript, arguments: [:], in: nil, in: .page) { result in
+        webView.callAsyncJavaScript(Self.smokeScript, arguments: [:], in: nil, in: .page) { [weak self] result in
+            let report: [String: Any]
             switch result {
             case let .success(value):
-                let report = value as? [String: Any] ?? ["ok": false, "error": "Invalid WebKit smoke result"]
-                Self.writeSmokeReport(report)
+                report = value as? [String: Any] ?? ["ok": false, "error": "Invalid WebKit smoke result"]
             case let .failure(error):
-                Self.writeSmokeReport(["ok": false, "error": error.localizedDescription])
+                report = ["ok": false, "error": error.localizedDescription]
+            }
+            Task { @MainActor in
+                self?.finishSmoke(report)
             }
         }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
                  withError error: Error) {
-        reportNavigationFailure(error)
+        reportNavigationFailure("did-fail-provisional", error)
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        reportNavigationFailure(error)
+        reportNavigationFailure("did-fail", error)
     }
 
-    private func reportNavigationFailure(_ error: Error) {
-        guard smokeRequested, !smokeStarted else { return }
-        smokeStarted = true
-        Self.writeSmokeReport(["ok": false, "error": error.localizedDescription])
+    private func reportNavigationFailure(_ stage: String, _ error: Error) {
+        guard SmokeTrace.requested else { return }
+        let failure = error as NSError
+        SmokeTrace.mark("\(stage) domain=\(failure.domain) code=\(failure.code)")
+        finishSmoke(["ok": false, "error": error.localizedDescription])
     }
 
-    private static func writeSmokeReport(_ value: [String: Any]) {
-        guard let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            return
-        }
+    private func finishSmoke(_ value: [String: Any]) {
+        guard !smokeFinished else { return }
+        smokeFinished = true
+        smokeWatchdog?.cancel()
+        smokeWatchdog = nil
+        var report = value
+        report["nativeStage"] = SmokeTrace.lastStage
         do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let data = try JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys])
-            try data.write(to: directory.appendingPathComponent("eclock-smoke.json"), options: .atomic)
+            let data = try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])
+            try SmokeTrace.write(data, name: "eclock-smoke.json")
+            SmokeTrace.mark("report-written ok=\(value["ok"] as? Bool == true)")
         } catch {
+            SmokeTrace.mark("report-write-failed")
             NSLog("Could not write the WebKit smoke report: %@", error.localizedDescription)
         }
     }
@@ -182,8 +234,18 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     private static let smokeScript = #"""
     const origin = location.protocol + "//" + location.host;
     const webKitOrigin = location.origin;
+    let phase = "origin";
+    const bounded = (promise, duration = 5000) => {
+      const taskPhase = phase;
+      let timeout;
+      const deadline = new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(taskPhase + " timed out")), duration);
+      });
+      return Promise.race([promise, deadline]).finally(() => clearTimeout(timeout));
+    };
     try {
       if (origin !== "eclock://app") throw new Error("Wrong bundled origin");
+      phase = "clock";
       const readClock = () => document.getElementById("clock-value")?.textContent.trim() ?? "";
       let clockValue = readClock();
       for (let attempt = 0; attempt < 50 && !/\p{Nd}/u.test(clockValue); attempt++) {
@@ -192,21 +254,24 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       }
       if (!/\p{Nd}/u.test(clockValue)) throw new Error("The clock did not render");
 
+      phase = "metadata";
       const { version, build } = window.eClockNative ?? {};
       const versionLabel = document.getElementById("app-version-number")?.textContent.trim();
       if (!version || !build || versionLabel !== `${version} (${build})`) {
         throw new Error("The native app version did not render");
       }
 
+      phase = "assets";
       const paths = ["./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3"];
       const expectedTypes = ["text/javascript", "text/css", "audio/mpeg"];
-      const fetched = await Promise.all(paths.map(async (path, index) => {
-        const response = await fetch(path);
+      const fetched = await bounded(Promise.all(paths.map(async (path, index) => {
+        const response = await fetch(new URL(path, location.href));
         if (!response.ok || !response.headers.get("content-type")?.includes(expectedTypes[index])
             || !(await response.arrayBuffer()).byteLength) throw new Error("Could not load " + path);
         return path;
-      }));
+      })));
 
+      phase = "local-storage";
       const storageKey = "__eclock_ci_probe";
       const previous = localStorage.getItem(storageKey);
       try {
@@ -217,23 +282,54 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         else localStorage.setItem(storageKey, previous);
       }
 
-      const { createAdhanFileStore } = await import("./js/prayer/adhan-file-store.js");
-      const recordings = createAdhanFileStore(indexedDB);
-      try {
-        await recordings.write(storageKey, "regular", new Blob(["check"], { type: "audio/mpeg" }));
-        const { regular } = await recordings.read(storageKey);
-        if (!regular || await regular.text() !== "check") throw new Error("IndexedDB Blob did not round-trip");
-      } finally {
-        await recordings.write(storageKey, "regular", null);
-      }
+      phase = "file-store-module";
+      const moduleURL = new URL("./js/prayer/adhan-file-store.js", location.href).href;
+      const { createAdhanFileStore } = await bounded(import(moduleURL));
+      phase = "indexed-db";
+      await bounded((async () => {
+        const recordings = createAdhanFileStore(indexedDB);
+        try {
+          await recordings.write(storageKey, "regular", new Blob(["check"], { type: "audio/mpeg" }));
+          const { regular } = await recordings.read(storageKey);
+          if (!regular || await regular.text() !== "check") throw new Error("IndexedDB Blob did not round-trip");
+        } finally {
+          await recordings.write(storageKey, "regular", null);
+        }
+      })());
 
       return {
-        ok: true, clockValue, version, build, origin, webKitOrigin, fetched,
+        ok: true, phase: "complete", clockValue, version, build, origin, webKitOrigin, fetched,
         locale: document.documentElement.lang, localStorage: true, indexedDB: true
       };
     } catch (error) {
-      return { ok: false, origin, webKitOrigin, error: String(error) };
+      return { ok: false, phase, origin, webKitOrigin, error: String(error) };
     }
     """#
     #endif
 }
+
+#if DEBUG
+@MainActor
+private enum SmokeTrace {
+    static let requested = ProcessInfo.processInfo.arguments.contains("--eclock-ci-smoke")
+        || ProcessInfo.processInfo.environment["ECLOCK_SMOKE"] == "1"
+    private static var stages: [String] = []
+    static var lastStage: String? { stages.last }
+
+    static func mark(_ stage: String) {
+        stages.append(stage)
+        do {
+            try write(Data((stages.joined(separator: "\n") + "\n").utf8), name: "eclock-smoke-stage.txt")
+        } catch {
+            NSLog("Could not write the WebKit smoke stage: %@", error.localizedDescription)
+        }
+    }
+
+    static func write(_ data: Data, name: String) throws {
+        let directory = try FileManager.default.url(
+            for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )
+        try data.write(to: directory.appendingPathComponent(name), options: .atomic)
+    }
+}
+#endif

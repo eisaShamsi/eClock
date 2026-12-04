@@ -44,6 +44,7 @@ test("numeral selection survives a new session independently of zone and time fo
     theme: "dark",
     fontScale: 100,
     fontFamily: "system",
+    autoDim: false,
   });
   assert.equal(restored.unsaved, false);
 });
@@ -156,7 +157,7 @@ test("T-UI-002, T-UI-003 and T-UI-005 preserve every supported display setting o
     assert.equal(restored.unsaved, false);
     const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
     assert.equal(record.schemaVersion, 1);
-    assert.deepEqual(record.display, { layout, theme, fontScale, fontFamily: "system" });
+    assert.deepEqual(record.display, { layout, theme, fontScale, fontFamily: "system", autoDim: false });
   }
 });
 
@@ -200,6 +201,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     theme: "amber",
     fontScale: 115,
     fontFamily: "system",
+    autoDim: false,
   });
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
     ...legacy,
@@ -207,7 +209,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
       showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
     },
-    display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system" },
+    display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false },
   });
 });
 
@@ -473,4 +475,19 @@ test("an explicit restore replaces a newer schema and can recover after a failed
   assert.equal(record.display.theme, "amber");
   assert.equal(Object.hasOwn(record, "newerPreference"), false);
   assert.equal(settings.unsaved, false);
+});
+
+test("automatic dimming is opt-in and persists independently of the theme", () => {
+  const storage = storedPreferences(JSON.stringify({ schemaVersion: 1, display: { theme: "light" } }));
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.autoDim, false);
+
+  settings.update("autoDim", true);
+  const reopened = createPreferences(storage);
+  assert.equal(reopened.preferences.autoDim, true);
+  assert.equal(reopened.preferences.theme, "light");
+  assert.equal(JSON.parse(storage.getItem(PREFERENCES_KEY)).display.autoDim, true);
+
+  reopened.reset();
+  assert.equal(createPreferences(storage).preferences.autoDim, false);
 });

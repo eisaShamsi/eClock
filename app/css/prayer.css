@@ -190,8 +190,8 @@
 
 .prayer-schedule:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.125rem, 0.8cqi, 0.5rem);
   margin-block: 0.75rem 0;
 }
 
@@ -200,9 +200,9 @@
   grid-template-rows: 1fr auto 1fr;
   justify-items: center;
   min-inline-size: 0;
-  aspect-ratio: 1;
-  padding-block: 0.375rem;
-  padding-inline: 0.5rem;
+  min-block-size: clamp(2.75rem, 11cqi, 6rem);
+  padding-block: 0.25rem;
+  padding-inline: clamp(0.1rem, 0.7cqi, 0.5rem);
   border-radius: 0.5rem;
   background-color: var(--color-bg);
   text-align: center;
@@ -211,14 +211,17 @@
 .prayer-schedule dt {
   align-self: end;
   color: var(--color-muted);
-  font-size: calc(0.875rem * var(--font-scale));
+  font-size: min(calc(0.875rem * var(--font-scale)), max(0.6rem, 3cqi));
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .prayer-schedule dd {
   margin: 0;
+  font-size: min(calc(1rem * var(--font-scale)), max(0.65rem, 3.2cqi));
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
@@ -233,6 +236,50 @@
 
 .prayer-schedule .prayer-active-marker {
   align-self: start;
-  font-size: calc(0.75rem * var(--font-scale));
+  font-size: min(calc(0.75rem * var(--font-scale)), max(0.58rem, 2.65cqi));
   font-weight: 600;
+}
+
+:root[data-platform="ipad"] .prayer-times:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.5rem;
+  margin-block-start: 0.35rem;
+  padding-block-start: 0.25rem;
+}
+
+:root[data-platform="ipad"] .prayer-times h3 {
+  font-size: min(calc(0.95rem * var(--font-scale)), max(0.72rem, 2.2cqh));
+}
+
+:root[data-platform="ipad"] .prayer-city-name {
+  margin-block: 0;
+  font-size: min(calc(0.85rem * var(--font-scale)), max(0.65rem, 2cqh));
+}
+
+:root[data-platform="ipad"] .prayer-schedule:not([hidden]) {
+  flex-basis: 100%;
+  row-gap: 0;
+  min-inline-size: 0;
+  margin-block-start: 0.25rem;
+}
+
+:root[data-platform="ipad"] .prayer-schedule div {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-block-size: clamp(2.25rem, 6.75cqh, 4rem);
+}
+
+:root[data-platform="ipad"] .prayer-schedule dt {
+  font-size: min(calc(0.81rem * var(--font-scale)), max(0.6rem, 2.55cqi), max(0.6rem, 1.95cqh));
+}
+
+:root[data-platform="ipad"] .prayer-schedule dd {
+  font-size: min(calc(0.95rem * var(--font-scale)), max(0.65rem, 3cqi), max(0.65rem, 2.2cqh));
+}
+
+:root[data-platform="ipad"] .prayer-schedule .prayer-active-marker {
+  font-size: min(calc(0.675rem * var(--font-scale)), max(0.58rem, 2.35cqi), max(0.58rem, 1.75cqh));
 }

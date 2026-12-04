@@ -33,6 +33,7 @@ const DEFAULTS = Object.freeze({
   theme: "dark",
   fontScale: 100,
   fontFamily: "system",
+  autoDim: false,
 });
 
 function normalize(values) {
@@ -65,6 +66,7 @@ function normalize(values) {
     theme: THEMES.includes(values.theme) ? values.theme : DEFAULTS.theme,
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
     fontFamily: FONT_FAMILIES.includes(values.fontFamily) ? values.fontFamily : DEFAULTS.fontFamily,
+    autoDim: values.autoDim === true,
   };
 }
 
@@ -114,6 +116,7 @@ export function createPreferences(storage) {
       theme: saved?.display?.theme,
       fontScale: saved?.display?.fontScale,
       fontFamily: saved?.display?.fontFamily,
+      autoDim: saved?.display?.autoDim,
       ...pending,
     });
     return record;
@@ -128,7 +131,7 @@ export function createPreferences(storage) {
       const {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
         showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-        layout, theme, fontScale, fontFamily, ...clock
+        layout, theme, fontScale, fontFamily, autoDim, ...clock
       } = preferences;
       storage.setItem(PREFERENCES_KEY, JSON.stringify({
         ...record,
@@ -139,7 +142,7 @@ export function createPreferences(storage) {
           ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
           showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
         },
-        display: { ...record.display, layout, theme, fontScale, fontFamily },
+        display: { ...record.display, layout, theme, fontScale, fontFamily, autoDim },
       }));
       resetting = false;
       available = true;

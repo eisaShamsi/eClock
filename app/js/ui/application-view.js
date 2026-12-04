@@ -4,6 +4,10 @@ export function createApplicationView(document, platform) {
   const labels = ["about", "version", "privacy", "reset"].map((name) => (
     [name, document.getElementById(`app-${name}`)]
   ));
+  labels.push(
+    ["autoDim", document.getElementById("app-auto-dim")],
+    ["autoDimNote", document.getElementById("app-auto-dim-note")],
+  );
   const flag = document.getElementById("app-flag");
   if (platform.version) {
     document.getElementById("app-version-number").textContent = platform.build

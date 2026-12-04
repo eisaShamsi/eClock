@@ -4,7 +4,7 @@
 
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
-The planned release targets iPad only and requires iPadOS 17 or later. Include a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release in the acceptance matrix. The Xcode project uses internal candidate version `0.5.0` (build `1`). Treat `ae.eisashamsi.eclock` as the proposed bundle identifier until the owner confirms its availability in the signing team. The project has no published App Store release. Signed Xcode builds, TestFlight distribution, and physical-device acceptance require separate evidence.
+The planned release targets iPad only and requires iPadOS 17 or later. Include a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release in the acceptance matrix. The Xcode project uses internal candidate version `0.5.0` (build `2`). Treat `ae.eisashamsi.eclock` as the proposed bundle identifier until the owner confirms its availability in the signing team. The project has no published App Store release. Signed Xcode builds, TestFlight distribution, and physical-device acceptance require separate evidence.
 
 ## Application package
 

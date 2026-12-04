@@ -26,6 +26,7 @@ import { createDisplayView } from "./ui/display-view.js";
 import { createDurorPage } from "./ui/duror-page.js";
 import { createLanguageView } from "./ui/language-view.js";
 import { createPrayerView } from "./ui/prayer-view.js";
+import { createRoomDimming } from "./ui/room-dimming.js";
 import { createTimeZoneSelect } from "./ui/time-zone-view.js";
 
 function browserStorage(name) {
@@ -38,6 +39,11 @@ function browserStorage(name) {
 
 const settings = createPreferences(browserStorage("localStorage"));
 const platform = createPlatform(window);
+if (platform.native) {
+  document.documentElement.dataset.platform = "ipad";
+  document.getElementById("auto-dim-settings").hidden = false;
+}
+const applyRoomDimming = createRoomDimming(document.documentElement, window, platform);
 const form = document.getElementById("clock-settings");
 const settingsStatus = document.getElementById("settings-status");
 const hourCycleSelect = form.elements.namedItem("hourCycle");
@@ -119,7 +125,7 @@ function synchronizeControls() {
 
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    layout, theme, fontScale, fontFamily, hijriAdjustment, showWeekNumbers,
+    layout, theme, fontScale, fontFamily, autoDim, hijriAdjustment, showWeekNumbers,
     showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
   } = effectivePreferences();
   prayerTimesOption.checked = showPrayerTimes;
@@ -151,6 +157,7 @@ function synchronizeControls() {
   form.elements.namedItem("layout").value = layout;
   form.elements.namedItem("theme").value = theme;
   form.elements.namedItem("fontFamily").value = fontFamily;
+  form.elements.namedItem("autoDim").checked = autoDim;
   fontScaleSelect.value = String(fontScale);
   const percent = new Intl.NumberFormat(messages.locale, { style: "percent", numberingSystem });
   for (const option of fontScaleSelect.options) {
@@ -158,6 +165,7 @@ function synchronizeControls() {
     if (option.textContent !== label) option.textContent = label;
   }
   applyDisplayPreferences(settings.preferences);
+  applyRoomDimming(autoDim);
   durorPage.applySettings(settings.preferences);
 
   const status = settings.unsaved ? messages.saveUnavailable : "";

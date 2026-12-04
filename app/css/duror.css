@@ -329,3 +329,239 @@
     grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr);
   }
 }
+
+:root[data-platform="ipad"] .duror-page:not([hidden]) {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+  gap: 0.375rem;
+  padding-block: 0.375rem;
+}
+
+:root[data-platform="ipad"] .duror-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 0.375rem;
+}
+
+:root[data-platform="ipad"] .duror-back {
+  justify-content: start;
+}
+
+:root[data-platform="ipad"] .duror-header h2 {
+  line-height: 1.2;
+  text-align: center;
+}
+
+:root[data-platform="ipad"] .duror-page button {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+:root[data-platform="ipad"] #duror-reading:not([hidden]) {
+  display: grid;
+  grid-template:
+    "date location" auto
+    "wheel wheel" minmax(0, 1fr)
+    "details details" fit-content(33%)
+    "source source" auto
+    / minmax(0, 1fr) minmax(0, 1fr);
+  min-block-size: 0;
+  gap: 0.375rem;
+}
+
+:root[data-platform="ipad"] .duror-date-controls {
+  grid-area: date;
+}
+
+:root[data-platform="ipad"] .duror-location-controls {
+  grid-area: location;
+}
+
+:root[data-platform="ipad"] :is(.duror-date-controls, .duror-location-controls) {
+  display: grid;
+  align-self: center;
+  gap: 0.375rem;
+}
+
+:root[data-platform="ipad"] .duror-current-date,
+:root[data-platform="ipad"] .duror-navigation,
+:root[data-platform="ipad"] .duror-metrics,
+:root[data-platform="ipad"] .duror-location,
+:root[data-platform="ipad"] .duror-source {
+  margin-block: 0;
+}
+
+:root[data-platform="ipad"] .duror-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+
+:root[data-platform="ipad"] .duror-metrics dt,
+:root[data-platform="ipad"] .duror-location {
+  font-size: 0.875em;
+}
+
+:root[data-platform="ipad"] .duror-location p {
+  line-height: 1.25;
+}
+
+:root[data-platform="ipad"] .duror-body {
+  display: contents;
+}
+
+:root[data-platform="ipad"] .duror-wheel-space {
+  display: grid;
+  grid-area: wheel;
+  place-items: center;
+  container: duror-wheel-space / size;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+:root[data-platform="ipad"] #duror-wheel {
+  inline-size: min(calc(100cqi - 0.75rem), calc(100cqb - 0.75rem), 47.5rem);
+}
+
+:root[data-platform="ipad"] #duror-details {
+  grid-area: details;
+  min-block-size: 0;
+  padding: 0.25rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+:root[data-platform="ipad"] #duror-details:focus-visible {
+  outline-offset: -0.15rem;
+}
+
+:root[data-platform="ipad"] #duror-details h3 {
+  margin-block-end: 0.375rem;
+  line-height: 1.2;
+}
+
+:root[data-platform="ipad"] #duror-details dl {
+  display: block;
+  columns: 4;
+  column-gap: 0.25rem;
+}
+
+:root[data-platform="ipad"] .duror-detail {
+  margin-block-end: 0.25rem;
+  padding: 0.25rem 0.4rem;
+  line-height: 1.2;
+  break-inside: avoid;
+}
+
+:root[data-platform="ipad"] .duror-detail ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+}
+
+:root[data-platform="ipad"] .duror-source {
+  grid-area: source;
+  text-align: center;
+}
+
+@media (max-width: 42rem) {
+  :root[data-platform="ipad"] .duror-header {
+    display: flex;
+  }
+
+  :root[data-platform="ipad"] .duror-header h2 {
+    flex: 1;
+  }
+
+  :root[data-platform="ipad"] #duror-details dl {
+    columns: 3;
+  }
+}
+
+@media (max-width: 29rem) {
+  :root[data-platform="ipad"] #duror-reading:not([hidden]) {
+    grid-template:
+      "date" auto
+      "location" auto
+      "wheel" minmax(0, 1fr)
+      "details" fit-content(20%)
+      "source" auto
+      / minmax(0, 1fr);
+  }
+
+  :root[data-platform="ipad"] #duror-details dl {
+    columns: 2;
+  }
+
+  :root[data-platform="ipad"] :is(.duror-date-controls, .duror-location-controls) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  :root[data-platform="ipad"] .duror-metrics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    font-size: 0.85em;
+  }
+
+  :root[data-platform="ipad"] :is(.duror-header button, .duror-location) {
+    font-size: 0.82em;
+  }
+
+  :root[data-platform="ipad"] .duror-header h2 {
+    font-size: 1.125em;
+  }
+
+  :root[data-platform="ipad"] .duror-current-date {
+    font-size: 1em;
+  }
+}
+
+@media (max-width: 29rem), (orientation: landscape) and (min-width: 48rem) {
+  :root[data-platform="ipad"] .duror-navigation {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(2.75rem, 1fr));
+  }
+
+  :root[data-platform="ipad"] .duror-navigation button {
+    padding-inline: 0.25rem;
+    font-size: 0.8em;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 48rem) {
+  :root[data-platform="ipad"] #duror-reading:not([hidden]) {
+    grid-template:
+      "date wheel location" minmax(0, 1fr)
+      "details details details" fit-content(43%)
+      "source source source" auto
+      / minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr);
+    column-gap: 0.625rem;
+  }
+
+  :root[data-platform="ipad"] .duror-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root[data-platform="ipad"] #duror-details dl {
+    columns: 5;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 48rem) and (max-height: 36rem) {
+  :root[data-platform="ipad"] #duror-reading:not([hidden]) {
+    grid-template-rows: minmax(0, 1fr) fit-content(23%) auto;
+  }
+
+  :root[data-platform="ipad"] .duror-current-date {
+    font-size: 1.1em;
+  }
+
+  :root[data-platform="ipad"] .duror-metrics {
+    font-size: 0.9em;
+  }
+}

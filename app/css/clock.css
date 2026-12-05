@@ -415,6 +415,10 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   --ipad-safe-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+:root[data-platform="ipad"]:has(input[name="numberingSystem"][value="arab"]:checked) {
+  --ipad-clock-seconds-width: 19.75cqi;
+}
+
 :root[data-platform="ipad"] body {
   block-size: 100dvh;
   min-block-size: 0;
@@ -452,7 +456,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   --clock-size: clamp(2rem, 30cqi, 18rem);
   --clock-with-seconds-size: clamp(1.75rem, 19.5cqi, 15.5rem);
   --clock-width-limit: 34cqi;
-  --clock-seconds-width-limit: 21.5cqi;
+  --clock-seconds-width-limit: var(--ipad-clock-seconds-width, 21.5cqi);
   --clock-size-limit: 54cqh;
   container-type: size;
   display: flex;
@@ -478,6 +482,10 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 :root[data-platform="ipad"] .clock-face:lang(fa),
 :root[data-platform="ipad"][data-font-family="arial"] .clock-face:lang(ar) {
   --clock-seconds-width-limit: 19.75cqi;
+}
+
+:root[data-platform="ipad"][data-font-family="noto-naskh-arabic"] .clock-face:lang(ar) {
+  --clock-seconds-width-limit: 21.5cqi;
 }
 
 @media (orientation: landscape) and (min-width: 40rem) {

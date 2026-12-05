@@ -1,6 +1,6 @@
 # eClock Software Test Plan
 
-**Status** — Development checks cover the clock, calendar, and interface. The owner confirmed that `0.5.0 (2)` was uploaded to TestFlight. Build `0.5.0 (3)` is a candidate. Its signed distribution and full physical iPad acceptance remain to be verified. [Current evidence](REQUIREMENTS-TRACEABILITY.md#current-milestone-coverage) · [Release plan](APP-STORE-RELEASE.md)
+**Status** — The owner confirmed the TestFlight upload of `0.5.0 (2)` and supplied feedback from running `0.5.0 (3)` on an iPad. Build `0.5.0 (4)` is the next candidate. Its signed distribution and full physical iPad acceptance remain to be verified. [Current evidence](REQUIREMENTS-TRACEABILITY.md#current-milestone-coverage) · [Release plan](APP-STORE-RELEASE.md)
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 
@@ -141,7 +141,7 @@ Start with fresh settings and verify `ar-AE` and RTL. Switch through the bundled
 ### T-UI-002
 
 1. Start with both fresh preferences and a profile from build 2 that had a different layout selected. Verify that Settings has no Layout control and that both profiles use the same balanced responsive layout. Confirm that unrelated preferences persist.
-2. In the installed iPad app, check the calendar uses the space remaining after the clock and optional sections. Measure the 4 CSS px gap between the clock and calendar edge boxes horizontally in landscape and vertically in portrait, in RTL and LTR. Check the month grid with optional sections off and with them all enabled. Use [T-UI-006](#t-ui-006) and [T-UI-007](#t-ui-007) for full-page fit.
+2. In the installed iPad app, verify the largest clock that fits its pane without clipping the time, date, or optional seconds. Keep the full month grid and enabled extras visible. Measure the 4 CSS px gap between the clock and calendar edge boxes horizontally in landscape and vertically in portrait, in RTL and LTR. Repeat with optional sections off and with them all enabled, with long dates and at 130% font size. Use [T-UI-006](#t-ui-006) and [T-UI-007](#t-ui-007) for full-page fit.
 3. In Arabic, check that the seven full weekday names remain visible without abbreviations, clipping, or wrapping into adjacent headings. Inspect the computed font size across the same row to confirm all seven headings match. Repeat with each primary calendar, optional week numbers, a changed first weekday, both orientations, and the largest supported text setting. Run responsive browser checks with the native layout fixture and repeat the interaction on the target iPad.
 
 ### T-UI-003
@@ -175,9 +175,10 @@ Verify that settings offer six typeface choices at most and include Dubai and Ca
 ### T-UI-009
 
 1. Launch the installed iPad app with fresh settings. Confirm Automatic dimming is off and that the localized explanation matches device behavior. Verify the control is absent in the browser harness. Opt in, relaunch, and verify the setting persists. Restore defaults and confirm it is off again.
-2. Select the light theme. Disable iPad Auto-Brightness and adjust screen brightness manually from bright to dim and back. With automatic dimming on, verify that readings below 0.35 temporarily switch the rendered theme to dark and smoothly dim the content, with a minimum brightness factor of 0.70. Verify that a reading of exactly 0.35 or higher restores the light theme and full content brightness. Use a controlled brightness fixture or debugging inspection for exact boundary values.
-3. Repeat with the amber theme, turn off automatic dimming while the reading is below 0.35, and verify that the amber theme and full content brightness return. Relaunch to confirm that the saved theme selection survived the temporary override. Repeat with the dark theme selected to check that the filter still applies and the selected dark theme returns at full content brightness. Verify that toggling dimming leaves the iPad brightness setting unchanged.
-4. Enable iPad Auto-Brightness and move the foreground app between brighter and darker rooms. Allow iPadOS brightness to settle and verify that both the effective theme and content brightness follow the reported value. Move the app to the background, change brightness, then verify the current value is applied upon return. Record the iPad model, OS, system setting, reported brightness, saved and rendered themes, and observed content factor. Repeat the low-brightness case without networking and confirm the clock, month, prayer tiles, and settings remain readable.
+2. Select the light theme and supply controlled readings `0.40 → 0.32 → 0.29 → 0.34 → 0.35`. Expect light, light, dark, dark, and light, respectively. In dark mode check for smooth content dimming with a minimum factor of 0.70. In light mode check full content brightness. Verify that the initial reading only establishes the reference and that successive lower readings preserve it.
+3. Start a fresh sequence `0.25 → 0.1875 → 0.21 → 0.21875`. Expect light, dark, dark, and light. The first crossing equals one-quarter of the reference and the last equals half that drop. Repeat with `0.10 → 0.08 → 0.06 → 0.09` to test the minimum 0.03 trigger. Provide an invalid reading during an override and confirm immediate restoration. Verify that the next valid reading establishes a fresh reference, and that disabling and re-enabling the setting and relaunching do the same.
+4. Repeat with the amber theme, then turn off automatic dimming while dark is active and verify that the amber theme and full content brightness return. Relaunch to confirm that the chosen theme persists. Repeat with dark selected to check that the filter still applies and full content brightness returns. On iPad, temporarily disable system Auto-Brightness and move the slider to verify that the app reacts to manual changes and leaves the system setting unchanged when dimming is toggled.
+5. Enable iPad Auto-Brightness and move the foreground app between brighter and darker rooms. Let iPadOS brightness settle and check the effective theme and content factor against the actual reading and reference. Move the app to the background, change brightness, and verify it reads the current value upon return. Record the iPad model, OS, system setting, reported brightness, reference, saved and rendered themes, and observed factor. Repeat without networking and check that the clock, month, prayer tiles, and settings stay readable.
 
 ## System tests
 
@@ -208,6 +209,12 @@ Compare the version and build shown in About with the signed bundle metadata. Ve
 ### T-SYS-006
 
 Inspect source, signed archive, local storage, IndexedDB, app-level network logs, and the packaged bilingual policy. Cover a clean installation, normal use, location permission allowed and denied, file addition and removal, a signed update, and offline use. Distinguish Apple installation and updates or manually opened support/license links from in-app runtime requests. Verify no data uploads, trackers, analytics, or unnecessary network requests from app features. Check that location coordinates remain in memory and the optional city identifier and imported audio remain local. Verify the public policy URL and its corresponding in-app policy. Store evidence without personal identifiers or unrelated traffic. [Privacy policy](PRIVACY.md)
+
+### T-SYS-007
+
+1. On iPad, select a short iPadOS Auto-Lock interval and leave Guided Access off for this test. Open a fresh installed build and confirm that Keep screen awake is on by default. Leave the iPad untouched beyond the interval and verify that the clock remains visible and continues updating while eClock is the active foreground app.
+2. Turn off Keep screen awake. Wait beyond the same interval and verify that iPadOS dims and locks as configured. Relaunch eClock, including while disconnected, and confirm that the preference remains off. Use Restore Defaults and verify that the setting is back on. In the development browser, verify that the native-only switch is absent.
+3. With the setting on, switch to another app or the Home Screen and wait until Auto-Lock applies. Return to eClock and check that it holds the active display again. Exercise app inactivity and view teardown with the native test harness. If two eClock windows are active, close one and verify that the remaining enabled window retains the hold. Close or deactivate the last active window and verify release. Test manual locking separately and record actual outcomes. [UIKit idle timer](https://developer.apple.com/documentation/uikit/uiapplication/isidletimerdisabled)
 
 ## Foundational verification
 

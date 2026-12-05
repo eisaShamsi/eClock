@@ -50,6 +50,24 @@ test("the web development entry uses the browser's own location interfaces", asy
   assert.equal(platform.native, false);
   assert.equal(platform.geolocation, geolocation);
   assert.equal(await platform.locationPermission(), "granted");
+  assert.equal(platform.setKeepAwake, undefined);
+});
+
+test("the native keep-awake bridge sends the initial and changed selections", () => {
+  const requests = [];
+  const platform = createPlatform({
+    eClockNative: {},
+    webkit: { messageHandlers: { eClockStayAwake: {
+      postMessage(keepAwake) { requests.push(keepAwake); },
+    } } },
+  });
+  platform.setKeepAwake(true);
+  platform.setKeepAwake(true);
+  platform.setKeepAwake(false);
+  platform.setKeepAwake(false);
+  platform.setKeepAwake(true);
+  assert.deepEqual(requests, [true, false, true]);
+  assert.doesNotThrow(() => createPlatform({ eClockNative: {} }).setKeepAwake(true));
 });
 
 test("all installed packs label app information, privacy, and restore defaults", () => {

@@ -237,6 +237,7 @@ jobs:
           assert smoke["localStorage"] is True and smoke["indexedDB"] is True, smoke
           assert smoke["nativeDisplayFit"] is True, smoke
           assert smoke["nativeHeaderControls"] is True, smoke
+          assert smoke["nativeStayAwake"] is True, smoke
           print(json.dumps(smoke, ensure_ascii=False, indent=2))
           PY
 

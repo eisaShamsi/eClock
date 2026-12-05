@@ -1,6 +1,6 @@
 # eClock Software Test Plan
 
-**Status** — Development checks cover the clock, calendar, and interface. Signed Xcode builds, TestFlight, and physical iPad acceptance remain pending. [Current evidence](REQUIREMENTS-TRACEABILITY.md#current-milestone-coverage)
+**Status** — Development checks cover the clock, calendar, and interface. The owner confirmed that `0.5.0 (2)` was uploaded to TestFlight. Build `0.5.0 (3)` is a candidate. Its signed distribution and full physical iPad acceptance remain to be verified. [Current evidence](REQUIREMENTS-TRACEABILITY.md#current-milestone-coverage) · [Release plan](APP-STORE-RELEASE.md)
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 
@@ -95,13 +95,17 @@ Verify that prayer times start off and that the Prayer times group in Settings p
 
 Compare all six calculated times against the approved Hijri Calendar reference with the same date, location, elevation, time zone, and method. Use a published city timetable as a separate spot check and record the difference for each event. [Calculation tests](../tests/unit/hijri-prayer-calculator.test.js) · [Dubai spot check](../tests/unit/prayer-schedule.test.js)
 
+With a selected city, verify that the prayer title, city label, and six tiles form three distinct lines in that order. Check that the title and city are centered over the six-tile row and that all times remain readable in portrait and landscape. Repeat with a long city name and RTL and LTR text.
+
 ### T-CAL-013
 
 With the installed iPad app disconnected from the network, enable prayer times and type in the single city field. Verify that suggestions appear as the query changes, that tapping a suggestion or selecting it with the keyboard commits the city, and that dismissing suggestions preserves the saved city. Confirm that the field and name above the schedule show the selection after an offline cold launch. Change the city while offline. Use a device zone and clock display zone different from the chosen city and check each schedule against the chosen city's zone. Verify that searching and selecting a city make no location requests and that refused permission preserves the manual schedule. In the browser harness, repeat after a successful service-worker installation under `/eClock/` and reopen by both reload and a new tab.
 
 ### T-CAL-014
 
-Start with fresh preferences and verify that the Dirat Al-Duror launcher is hidden. Enable it in calendar settings and check its position both with and without the prayer schedule. Browse to a different month, open Dirat Al-Duror, and confirm that its initial date is today in the selected clock time zone. Select a different day using the controls and the wheel, including touch and keyboard input. Check the end of Al-Masariq on 14 August and the new cycle on 15 August in a common and leap cycle. Return to the same calendar month and verify focus. Repeat with RTL and LTR, in portrait and landscape, and verify localized labels and numerals. Reload for preference persistence. Disable while in the wheel and verify that the calendar returns and the launcher is hidden. Repeat the launch and navigation after a service-worker-controlled offline reload. On the target iPad, with Settings closed, verify that the header, wheel, date and location controls, and details fit the visible screen in both orientations without page scrolling. [Calendar model tests](../tests/unit/duror-calendar.test.js)
+1. Start with fresh preferences and verify that the Dirat Al-Duror launcher is hidden. Enable it in calendar settings and check its position both with and without the prayer schedule. Browse to a different month, open Dirat Al-Duror, and confirm that its initial date is today in the selected clock time zone. Select another day through the controls and wheel with touch and keyboard. Check the end of Al-Masariq on 14 August and the new cycle on 15 August in a common and leap cycle. [Calendar model tests](../tests/unit/duror-calendar.test.js)
+2. On the target iPad, check that the wheel and its date and location controls fit the visible screen in both orientations with Settings closed. Open the seasonal details and confirm they occupy a separate full-page view. With long content, scroll the details and verify that the return control stays available. Check that the details open for the wheel's selected date and reflect its active Suhail start.
+3. Return to the wheel and verify that its selected date and active local Suhail start or Liwa reference are unchanged. Check focus after returning to the wheel and again after returning to the browsed dashboard month. Repeat with RTL and LTR and verify localized labels and numerals. Reload to verify the enabled preference. Disable the feature while the wheel is open and verify that the calendar returns and the launcher is hidden. Repeat the launch and navigation offline in the installed app, then repeat in the browser harness after its service worker has cached the app.
 
 ### T-CAL-015
 
@@ -136,7 +140,9 @@ Start with fresh settings and verify `ar-AE` and RTL. Switch through the bundled
 
 ### T-UI-002
 
-Select each of the three layout variants defined for the release. At the target portrait and landscape sizes, check that each layout changes arrangement as designed, renders the intended sections, and keeps its controls usable. Run responsive browser checks and repeat with touch on the target iPad.
+1. Start with both fresh preferences and a profile from build 2 that had a different layout selected. Verify that Settings has no Layout control and that both profiles use the same balanced responsive layout. Confirm that unrelated preferences persist.
+2. In the installed iPad app, check the calendar uses the space remaining after the clock and optional sections. Measure the 4 CSS px gap between the clock and calendar edge boxes horizontally in landscape and vertically in portrait, in RTL and LTR. Check the month grid with optional sections off and with them all enabled. Use [T-UI-006](#t-ui-006) and [T-UI-007](#t-ui-007) for full-page fit.
+3. In Arabic, check that the seven full weekday names remain visible without abbreviations, clipping, or wrapping into adjacent headings. Inspect the computed font size across the same row to confirm all seven headings match. Repeat with each primary calendar, optional week numbers, a changed first weekday, both orientations, and the largest supported text setting. Run responsive browser checks with the native layout fixture and repeat the interaction on the target iPad.
 
 ### T-UI-003
 
@@ -152,13 +158,15 @@ Exercise the minimum, normal, and maximum supported font settings and any interm
 
 ### T-UI-006
 
-In the installed app on the target iPad in landscape, operate clock settings, both calendars and their controls, and About by touch. Repeat with the three layouts and representative text sizes. Rotate into landscape mid-session and confirm that settings and the visible calendar context survive.
+In the installed app on the target iPad in landscape, operate clock settings, both calendars and their controls, and About by touch. Repeat at representative text sizes. Rotate into landscape mid-session and confirm that settings and the visible calendar context survive.
 
-With Settings closed and a valid prayer city selected, check a six-row month with both calendars, week numbers, prayer times, and the Dirat Al-Duror launcher enabled. Repeat across the three layouts and at the default and largest text sizes. Verify that the app name and Settings button remain stationary, the clock and calendar content fit without page scrolling, and all six time tiles occupy one row. Check for clipped values and overlapping controls. Test a long city name and representative RTL and LTR languages. Capture the actual iPad content bounds and screenshot.
+With Settings closed and a valid prayer city selected, check a six-row month with both calendars, week numbers, prayer times, and the Dirat Al-Duror launcher enabled. Repeat at the default and largest text sizes. Confirm that the dashboard fits without page scrolling and that the centered prayer title and city appear above one row of six time tiles. Check for clipped values and overlapping controls. Use a long city name and representative RTL and LTR languages. Capture the actual iPad content bounds and screenshot.
+
+Starting with the header visible, wait five seconds without touch or keyboard input and verify the app title and Settings control hide while the calendar and clock stay in place. Touch the dashboard and confirm the header reappears. Verify interaction restarts the timer. Leave Settings open for more than five seconds and confirm its controls and scrolling remain usable. Use a hardware keyboard and VoiceOver to reach Settings after the idle period. Keep focus on a header control and verify it stays visible beyond the timeout.
 
 ### T-UI-007
 
-Repeat the full target-device interaction and screen-fit checks from [T-UI-006](#t-ui-006) in portrait. Verify representative long labels and larger fonts, access to controls in all three layouts, and readable content when rotating back to portrait in the installed app.
+Repeat the full target-device interaction, header timing, and screen-fit checks from [T-UI-006](#t-ui-006) in portrait. Verify long labels, larger text settings, access to controls, and readable content when rotating back to portrait in the installed app.
 
 ### T-UI-008
 
@@ -167,8 +175,9 @@ Verify that settings offer six typeface choices at most and include Dubai and Ca
 ### T-UI-009
 
 1. Launch the installed iPad app with fresh settings. Confirm Automatic dimming is off and that the localized explanation matches device behavior. Verify the control is absent in the browser harness. Opt in, relaunch, and verify the setting persists. Restore defaults and confirm it is off again.
-2. On an iPad, disable system Auto-Brightness and adjust the screen brightness manually from bright to dim and back. Verify the app content dims only below the device-reported 0.35 threshold while that setting is enabled, remains no dimmer than factor 0.70, and returns to full app-content brightness on disabling the feature. Use a controlled brightness fixture or debugging inspection for the exact numerical bounds. Check that toggling the feature leaves the iPad brightness setting unchanged.
-3. Enable iPad Auto-Brightness and move the foreground app between brighter and darker room lighting. Allow the system brightness to settle and verify the app follows the brightness values reported by iPadOS. Move it to the background, change brightness, then verify the current brightness is applied on return. Record the device and OS, system setting, brightness and observed content factor. Repeat the low-brightness case with no network. Confirm clock, month, prayer tiles, and settings remain readable in each theme.
+2. Select the light theme. Disable iPad Auto-Brightness and adjust screen brightness manually from bright to dim and back. With automatic dimming on, verify that readings below 0.35 temporarily switch the rendered theme to dark and smoothly dim the content, with a minimum brightness factor of 0.70. Verify that a reading of exactly 0.35 or higher restores the light theme and full content brightness. Use a controlled brightness fixture or debugging inspection for exact boundary values.
+3. Repeat with the amber theme, turn off automatic dimming while the reading is below 0.35, and verify that the amber theme and full content brightness return. Relaunch to confirm that the saved theme selection survived the temporary override. Repeat with the dark theme selected to check that the filter still applies and the selected dark theme returns at full content brightness. Verify that toggling dimming leaves the iPad brightness setting unchanged.
+4. Enable iPad Auto-Brightness and move the foreground app between brighter and darker rooms. Allow iPadOS brightness to settle and verify that both the effective theme and content brightness follow the reported value. Move the app to the background, change brightness, then verify the current value is applied upon return. Record the iPad model, OS, system setting, reported brightness, saved and rendered themes, and observed content factor. Repeat the low-brightness case without networking and confirm the clock, month, prayer tiles, and settings remain readable.
 
 ## System tests
 

@@ -10,12 +10,17 @@
   overflow-wrap: anywhere;
 }
 
-html[data-platform="ipad"][data-room-dim] :is(#display, #duror-page) {
+html[data-platform="ipad"] .app-header[data-controls-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-platform="ipad"][data-room-dim] :is(#display, #duror-page, #duror-seasonal-page) {
   filter: brightness(var(--room-brightness, 1));
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-platform="ipad"] :is(#display, #duror-page) {
+  html[data-platform="ipad"] :is(#display, #duror-page, #duror-seasonal-page) {
     transition: filter 180ms ease-out;
   }
 }

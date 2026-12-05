@@ -240,14 +240,10 @@
   font-weight: 600;
 }
 
-:root[data-platform="ipad"] .prayer-times:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  column-gap: 0.5rem;
+:root[data-platform="ipad"] .prayer-times {
   margin-block-start: 0.35rem;
   padding-block-start: 0.25rem;
+  line-height: 1.2;
 }
 
 :root[data-platform="ipad"] .prayer-times h3 {
@@ -255,12 +251,11 @@
 }
 
 :root[data-platform="ipad"] .prayer-city-name {
-  margin-block: 0;
+  margin-block: 0.125rem 0;
   font-size: min(calc(0.85rem * var(--font-scale)), max(0.65rem, 2cqh));
 }
 
 :root[data-platform="ipad"] .prayer-schedule:not([hidden]) {
-  flex-basis: 100%;
   row-gap: 0;
   min-inline-size: 0;
   margin-block-start: 0.25rem;

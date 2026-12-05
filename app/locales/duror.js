@@ -7,7 +7,7 @@ const labelKeys = [
   "overview", "unavailable",
   "useLocation", "locationPending", "locationDenied", "locationUnavailable",
   "locationUsed", "referenceLocation", "suhailNotVisible", "useReferenceLocation",
-  "locationReferenceCity",
+  "locationReferenceCity", "backToWheel",
 ];
 
 const translations = {
@@ -23,6 +23,7 @@ const translations = {
     "حُسب التاريخ وفق خط عرض موقعك.", "يُعرض تاريخ ليوا المرجعي.",
     "لا يحدد النموذج تاريخًا محليًا لهذا الموقع. يُعرض تاريخ ليوا المرجعي.",
     "استخدام تاريخ ليوا المرجعي", "حُسب التاريخ تقديريًا وفق أقرب منطقة مرجعية.",
+    "العودة إلى ديرة الدرور",
   ],
   "en-US": [
     "Dirat al-Duror", "Show Dirat al-Duror", "Back to the calendar", "Previous day", "Next day", "Today",
@@ -36,6 +37,7 @@ const translations = {
     "Calculated using your device’s latitude.", "Showing the Liwa reference date.",
     "The model has no local date for this latitude. The Liwa reference date is shown.",
     "Use the Liwa reference date", "The date is estimated from the nearest reference region.",
+    "Back to Dirat al-Duror",
   ],
   "es-ES": [
     "Dirat al-Duror", "Mostrar Dirat al-Duror", "Volver al calendario", "Día anterior", "Día siguiente", "Hoy",
@@ -49,6 +51,7 @@ const translations = {
     "Se usa la latitud indicada por tu dispositivo.", "Se usa la latitud de referencia de los Emiratos Árabes Unidos.",
     "El modelo de origen no ofrece una fecha local para esta latitud. Se muestra la fecha de referencia.",
     "Usar la ubicación de referencia de los Emiratos Árabes Unidos", "La fecha se estima a partir de la región de referencia más cercana.",
+    "Volver a Dirat al-Duror",
   ],
   "fr-FR": [
     "Dirat al-Duror", "Afficher Dirat al-Duror", "Revenir au calendrier", "Jour précédent", "Jour suivant", "Aujourd’hui",
@@ -62,6 +65,7 @@ const translations = {
     "La latitude fournie par votre appareil est utilisée.", "La latitude de référence des Émirats arabes unis est utilisée.",
     "Le modèle de référence ne fournit pas de date locale à cette latitude. La date de référence est affichée.",
     "Utiliser la position de référence des Émirats arabes unis", "La date est estimée à partir de la région de référence la plus proche.",
+    "Revenir à Dirat al-Duror",
   ],
   "ru-RU": [
     "Дира́т аль-Дуро́р", "Показать «Дират аль-Дурор»", "Вернуться к календарю", "Предыдущий день", "Следующий день", "Сегодня",
@@ -75,6 +79,7 @@ const translations = {
     "Используется широта, которую сообщило устройство.", "Используется справочная широта в ОАЭ.",
     "Исходная модель не определяет местную дату на этой широте. Показана справочная дата.",
     "Использовать справочное местоположение в ОАЭ", "Дата рассчитана приблизительно по ближайшему справочному региону.",
+    "Вернуться к «Дира́т аль-Дуро́р»",
   ],
   "zh-CN": [
     "迪拉特·杜鲁尔", "显示迪拉特·杜鲁尔", "返回日历", "前一天", "后一天", "今天",
@@ -88,6 +93,7 @@ const translations = {
     "正在使用设备提供的纬度。", "正在使用阿联酋参考纬度。",
     "源模型没有此纬度的当地日期，现显示参考日期。",
     "使用阿联酋参考位置", "日期根据最近的参考地区估算得出。",
+    "返回迪拉特·杜鲁尔",
   ],
   "am-ET": [
     "ዲራት አል ዱሩር", "ዲራት አል ዱሩርን አሳይ", "ወደ ቀን መቁጠሪያ ተመለስ", "ያለፈው ቀን", "ቀጣዩ ቀን", "ዛሬ",
@@ -101,6 +107,7 @@ const translations = {
     "መሣሪያዎ ያቀረበውን ኬክሮስ በመጠቀም ላይ።", "የተባበሩት ዓረብ ኤምሬቶችን ማጣቀሻ ኬክሮስ በመጠቀም ላይ።",
     "የምንጩ ሞዴል ለዚህ ኬክሮስ የአካባቢ ቀን የለውም። የማጣቀሻ ቀኑ ይታያል።",
     "የተባበሩት ዓረብ ኤምሬቶችን ማጣቀሻ ቦታ ተጠቀም", "ቀኑ በአቅራቢያ ያለውን የማጣቀሻ ክልል በመጠቀም ይገመታል።",
+    "ወደ ዲራት አል ዱሩር ተመለስ",
   ],
   "az-AZ": [
     "Dirat əl-Durur", "Dirat əl-Dururu göstər", "Təqvimə qayıt", "Əvvəlki gün", "Növbəti gün", "Bu gün",
@@ -114,6 +121,7 @@ const translations = {
     "Cihazınızın bildirdiyi enlikdən istifadə olunur.", "BƏƏ üçün istinad enliyindən istifadə olunur.",
     "Mənbə modelində bu enlik üçün yerli tarix yoxdur. İstinad tarixi göstərilir.",
     "BƏƏ-nin istinad məkanından istifadə et", "Tarix ən yaxın istinad bölgəsinə əsasən təxmin edilir.",
+    "Dirat əl-Durura qayıt",
   ],
   "bn-BD": [
     "দিরাত আল-দুরুর", "দিরাত আল-দুরুর দেখান", "ক্যালেন্ডারে ফিরুন", "আগের দিন", "পরের দিন", "আজ",
@@ -127,6 +135,7 @@ const translations = {
     "আপনার ডিভাইস থেকে পাওয়া অক্ষাংশ ব্যবহার করা হচ্ছে।", "সংযুক্ত আরব আমিরাতের রেফারেন্স অক্ষাংশ ব্যবহার করা হচ্ছে।",
     "এই অক্ষাংশের জন্য উৎস মডেলে স্থানীয় তারিখ নেই। রেফারেন্স তারিখ দেখানো হচ্ছে।",
     "সংযুক্ত আরব আমিরাতের রেফারেন্স অবস্থান ব্যবহার করুন", "নিকটতম রেফারেন্স অঞ্চলের ভিত্তিতে তারিখটি আনুমানিকভাবে নির্ধারণ করা হয়েছে।",
+    "দিরাত আল-দুরুরে ফিরুন",
   ],
   "cs-CZ": [
     "Dírat al-Durúr", "Zobrazit Dírat al-Durúr", "Zpět do kalendáře", "Předchozí den", "Další den", "Dnes",
@@ -140,6 +149,7 @@ const translations = {
     "Používá se zeměpisná šířka nahlášená vaším zařízením.", "Používá se referenční zeměpisná šířka ve Spojených arabských emirátech.",
     "Zdrojový model pro tuto zeměpisnou šířku neposkytuje místní datum. Zobrazuje se referenční datum.",
     "Použít referenční polohu ve Spojených arabských emirátech", "Datum je odhadnuto podle nejbližší referenční oblasti.",
+    "Zpět na Dírat al-Durúr",
   ],
   "de-DE": [
     "Dirat al-Duror", "Dirat al-Duror anzeigen", "Zurück zum Kalender", "Vorheriger Tag", "Nächster Tag", "Heute",
@@ -153,6 +163,7 @@ const translations = {
     "Der vom Gerät gemeldete Breitengrad wird verwendet.", "Der Referenzbreitengrad in den Vereinigten Arabischen Emiraten wird verwendet.",
     "Das Quellmodell bietet für diesen Breitengrad kein örtliches Datum. Das Referenzdatum wird angezeigt.",
     "Referenzstandort in den Vereinigten Arabischen Emiraten verwenden", "Das Datum wird anhand der nächstgelegenen Referenzregion geschätzt.",
+    "Zurück zu Dirat al-Duror",
   ],
   "el-GR": [
     "Ντιράτ αλ-Ντουρούρ", "Εμφάνιση του Ντιράτ αλ-Ντουρούρ", "Επιστροφή στο ημερολόγιο", "Προηγούμενη ημέρα", "Επόμενη ημέρα", "Σήμερα",
@@ -166,6 +177,7 @@ const translations = {
     "Χρησιμοποιείται το γεωγραφικό πλάτος που ανέφερε η συσκευή σας.", "Χρησιμοποιείται το γεωγραφικό πλάτος αναφοράς των Ηνωμένων Αραβικών Εμιράτων.",
     "Το αρχικό μοντέλο δεν δίνει τοπική ημερομηνία για αυτό το γεωγραφικό πλάτος. Εμφανίζεται η ημερομηνία αναφοράς.",
     "Χρήση της τοποθεσίας αναφοράς των Ηνωμένων Αραβικών Εμιράτων", "Η ημερομηνία εκτιμάται με βάση την πλησιέστερη περιοχή αναφοράς.",
+    "Επιστροφή στο Ντιράτ αλ-Ντουρούρ",
   ],
   "fa-IR": [
     "دیرهٔ الدرور", "نمایش دیرهٔ الدرور", "بازگشت به تقویم", "روز قبل", "روز بعد", "امروز",
@@ -179,6 +191,7 @@ const translations = {
     "از عرض جغرافیایی گزارش‌شده توسط دستگاه شما استفاده می‌شود.", "از عرض جغرافیایی مرجع در امارات متحدهٔ عربی استفاده می‌شود.",
     "مدل منبع برای این عرض جغرافیایی تاریخ محلی ندارد. تاریخ مرجع نمایش داده می‌شود.",
     "استفاده از موقعیت مرجع در امارات متحدهٔ عربی", "تاریخ بر اساس نزدیک‌ترین منطقهٔ مرجع تخمین زده می‌شود.",
+    "بازگشت به دیرهٔ الدرور",
   ],
   "fil-PH": [
     "Dirat al-Duror", "Ipakita ang Dirat al-Duror", "Bumalik sa kalendaryo", "Nakaraang araw", "Susunod na araw", "Ngayon",
@@ -192,6 +205,7 @@ const translations = {
     "Ginagamit ang latitud na iniulat ng iyong device.", "Ginagamit ang sangguniang latitud sa United Arab Emirates.",
     "Walang lokal na petsa ang pinagkunang modelo para sa latitud na ito. Ipinapakita ang sangguniang petsa.",
     "Gamitin ang sangguniang lokasyon sa United Arab Emirates", "Tinatantiya ang petsa batay sa pinakamalapit na sangguniang rehiyon.",
+    "Bumalik sa Dirat al-Duror",
   ],
   "he-IL": [
     "דיראת א־דורור", "הצגת דיראת א־דורור", "חזרה ללוח השנה", "היום הקודם", "היום הבא", "היום",
@@ -205,6 +219,7 @@ const translations = {
     "נעשה שימוש בקו הרוחב שדווח על ידי המכשיר.", "נעשה שימוש בקו הרוחב הייחוסי של איחוד האמירויות.",
     "מודל המקור אינו מספק תאריך מקומי לקו רוחב זה. מוצג תאריך הייחוס.",
     "שימוש במיקום הייחוס של איחוד האמירויות", "התאריך מוערך לפי אזור הייחוס הקרוב ביותר.",
+    "חזרה לדיראת א־דורור",
   ],
   "hi-IN": [
     "दीरत अल-दुरूर", "दीरत अल-दुरूर दिखाएँ", "कैलेंडर पर लौटें", "पिछला दिन", "अगला दिन", "आज",
@@ -218,6 +233,7 @@ const translations = {
     "आपके डिवाइस से मिले अक्षांश का इस्तेमाल हो रहा है।", "संयुक्त अरब अमीरात के संदर्भ अक्षांश का इस्तेमाल हो रहा है।",
     "स्रोत मॉडल में इस अक्षांश के लिए स्थानीय तारीख़ नहीं है। संदर्भ तारीख़ दिखाई जा रही है।",
     "संयुक्त अरब अमीरात की संदर्भ जगह इस्तेमाल करें", "सबसे नज़दीकी संदर्भ क्षेत्र के आधार पर तारीख़ का अनुमान लगाया गया है।",
+    "दीरत अल-दुरूर पर लौटें",
   ],
   "hu-HU": [
     "Dirat al-Duror", "Dirat al-Duror megjelenítése", "Vissza a naptárhoz", "Előző nap", "Következő nap", "Ma",
@@ -231,6 +247,7 @@ const translations = {
     "Az eszköz által jelzett földrajzi szélességet használjuk.", "Az Egyesült Arab Emírségekben található referenciahely földrajzi szélességét használjuk.",
     "A forrásmodell ehhez a földrajzi szélességhez nem ad helyi dátumot. A referenciadátum jelenik meg.",
     "Az Egyesült Arab Emírségekben található referenciahely használata", "A becslés alapja a legközelebbi referenciarégió.",
+    "Vissza a Dirat al-Duror nézethez",
   ],
   "id-ID": [
     "Dirat al-Duror", "Tampilkan Dirat al-Duror", "Kembali ke kalender", "Hari sebelumnya", "Hari berikutnya", "Hari ini",
@@ -244,6 +261,7 @@ const translations = {
     "Menggunakan garis lintang yang dilaporkan perangkat Anda.", "Menggunakan garis lintang acuan Uni Emirat Arab.",
     "Model sumber tidak menyediakan tanggal setempat untuk lintang ini. Tanggal acuan ditampilkan.",
     "Gunakan lokasi acuan Uni Emirat Arab", "Tanggal diperkirakan berdasarkan wilayah acuan terdekat.",
+    "Kembali ke Dirat al-Duror",
   ],
   "it-IT": [
     "Dirat al-Duror", "Mostra Dirat al-Duror", "Torna al calendario", "Giorno precedente", "Giorno successivo", "Oggi",
@@ -257,6 +275,7 @@ const translations = {
     "Si usa la latitudine rilevata dal tuo dispositivo.", "Si usa la latitudine di riferimento degli Emirati Arabi Uniti.",
     "Il modello di origine non fornisce una data locale per questa latitudine. Viene mostrata la data di riferimento.",
     "Usa la posizione di riferimento degli Emirati Arabi Uniti", "La data è stimata in base alla regione di riferimento più vicina.",
+    "Torna a Dirat al-Duror",
   ],
   "ja-JP": [
     "ディーラト・アル＝ドゥルール", "ディーラト・アル＝ドゥルールを表示", "カレンダーに戻る", "前日", "翌日", "今日",
@@ -270,6 +289,7 @@ const translations = {
     "端末から取得した緯度を使用しています。", "アラブ首長国連邦の基準緯度を使用しています。",
     "この緯度に対応する現地の日付は、元のモデルでは算出できません。基準の日付を表示しています。",
     "アラブ首長国連邦の基準地点を使用", "最も近い基準地域に基づいて日付を推定しています。",
+    "ディーラト・アル＝ドゥルールに戻る",
   ],
   "ko-KR": [
     "디라트 알두루르", "디라트 알두루르 표시", "달력으로 돌아가기", "이전 날", "다음 날", "오늘",
@@ -283,6 +303,7 @@ const translations = {
     "기기에서 제공한 위도를 사용 중입니다.", "아랍에미리트의 기준 위도를 사용 중입니다.",
     "원본 모델은 이 위도의 현지 날짜를 제공하지 않습니다. 기준 날짜를 표시합니다.",
     "아랍에미리트의 기준 위치 사용", "가장 가까운 기준 지역을 바탕으로 날짜를 추정합니다.",
+    "디라트 알두루르로 돌아가기",
   ],
   "ms-MY": [
     "Dirat al-Duror", "Paparkan Dirat al-Duror", "Kembali ke takwim", "Hari sebelumnya", "Hari berikutnya", "Hari ini",
@@ -296,6 +317,7 @@ const translations = {
     "Latitud yang dilaporkan oleh peranti anda digunakan.", "Latitud rujukan di Emiriah Arab Bersatu digunakan.",
     "Model sumber tidak memberikan tarikh setempat untuk latitud ini. Tarikh rujukan dipaparkan.",
     "Gunakan lokasi rujukan di Emiriah Arab Bersatu", "Tarikh dianggarkan berdasarkan wilayah rujukan terdekat.",
+    "Kembali ke Dirat al-Duror",
   ],
   "my-MM": [
     "ဒီရတ် အယ်လ် ဒူရူးရ်", "ဒီရတ် အယ်လ် ဒူရူးရ်ကို ပြပါ", "ပြက္ခဒိန်သို့ ပြန်သွားရန်", "ယခင်နေ့", "နောက်နေ့", "ယနေ့",
@@ -309,6 +331,7 @@ const translations = {
     "သင့်စက်မှ ပေးပို့သော လတ္တီတွဒ်ကို အသုံးပြုနေသည်။", "အာရပ်စော်ဘွားများပြည်ထောင်စု၏ ရည်ညွှန်း လတ္တီတွဒ်ကို အသုံးပြုနေသည်။",
     "မူရင်းမော်ဒယ်တွင် ဤလတ္တီတွဒ်အတွက် ဒေသဆိုင်ရာ ရက်စွဲ မရှိပါ။ ရည်ညွှန်းရက်စွဲကို ပြထားသည်။",
     "အာရပ်စော်ဘွားများပြည်ထောင်စု၏ ရည်ညွှန်း တည်နေရာကို သုံးပါ", "အနီးဆုံး ရည်ညွှန်းဒေသကို အခြေခံ၍ ရက်စွဲကို ခန့်မှန်းထားသည်။",
+    "ဒီရတ် အယ်လ် ဒူရူးရ်သို့ ပြန်သွားရန်",
   ],
   "nl-NL": [
     "Dirat al-Duror", "Dirat al-Duror tonen", "Terug naar de kalender", "Vorige dag", "Volgende dag", "Vandaag",
@@ -322,6 +345,7 @@ const translations = {
     "De door je apparaat gemelde breedtegraad wordt gebruikt.", "De referentiebreedtegraad in de Verenigde Arabische Emiraten wordt gebruikt.",
     "Het bronmodel heeft geen lokale datum voor deze breedtegraad. De referentiedatum wordt getoond.",
     "De referentielocatie in de Verenigde Arabische Emiraten gebruiken", "De datum is geschat op basis van de dichtstbijzijnde referentieregio.",
+    "Terug naar Dirat al-Duror",
   ],
   "pa-Guru-IN": [
     "ਦੀਰਤ ਅਲ-ਦੁਰੂਰ", "ਦੀਰਤ ਅਲ-ਦੁਰੂਰ ਦਿਖਾਓ", "ਕੈਲੰਡਰ ਤੇ ਵਾਪਸ ਜਾਓ", "ਪਿਛਲਾ ਦਿਨ", "ਅਗਲਾ ਦਿਨ", "ਅੱਜ",
@@ -335,6 +359,7 @@ const translations = {
     "ਤੁਹਾਡੀ ਡਿਵਾਈਸ ਵੱਲੋਂ ਦਿੱਤਾ ਅਕਸ਼ਾਂਸ਼ ਵਰਤਿਆ ਜਾ ਰਿਹਾ ਹੈ।", "ਸੰਯੁਕਤ ਅਰਬ ਅਮੀਰਾਤ ਦਾ ਹਵਾਲਾ ਅਕਸ਼ਾਂਸ਼ ਵਰਤਿਆ ਜਾ ਰਿਹਾ ਹੈ।",
     "ਮੂਲ ਮਾਡਲ ਵਿੱਚ ਇਸ ਅਕਸ਼ਾਂਸ਼ ਲਈ ਸਥਾਨਕ ਤਾਰੀਖ਼ ਨਹੀਂ ਹੈ। ਹਵਾਲਾ ਤਾਰੀਖ਼ ਦਿਖਾਈ ਜਾ ਰਹੀ ਹੈ।",
     "ਸੰਯੁਕਤ ਅਰਬ ਅਮੀਰਾਤ ਦਾ ਹਵਾਲਾ ਟਿਕਾਣਾ ਵਰਤੋ", "ਸਭ ਤੋਂ ਨੇੜਲੇ ਹਵਾਲਾ ਖੇਤਰ ਦੇ ਆਧਾਰ ’ਤੇ ਤਾਰੀਖ਼ ਦਾ ਅੰਦਾਜ਼ਾ ਲਾਇਆ ਗਿਆ ਹੈ।",
+    "ਦੀਰਤ ਅਲ-ਦੁਰੂਰ ’ਤੇ ਵਾਪਸ ਜਾਓ",
   ],
   "pl-PL": [
     "Dirat al-Duror", "Pokaż Dirat al-Duror", "Wróć do kalendarza", "Poprzedni dzień", "Następny dzień", "Dzisiaj",
@@ -348,6 +373,7 @@ const translations = {
     "Używana jest szerokość geograficzna przekazana przez urządzenie.", "Używana jest referencyjna szerokość geograficzna w Zjednoczonych Emiratach Arabskich.",
     "Model źródłowy nie podaje lokalnej daty dla tej szerokości geograficznej. Wyświetlana jest data referencyjna.",
     "Użyj lokalizacji referencyjnej w Zjednoczonych Emiratach Arabskich", "Data jest szacowana na podstawie najbliższego regionu referencyjnego.",
+    "Wróć do Dirat al-Duror",
   ],
   "pt-BR": [
     "Dirat al-Duror", "Mostrar Dirat al-Duror", "Voltar ao calendário", "Dia anterior", "Próximo dia", "Hoje",
@@ -361,6 +387,7 @@ const translations = {
     "É usada a latitude informada pelo seu dispositivo.", "É usada a latitude de referência nos Emirados Árabes Unidos.",
     "O modelo de origem não fornece uma data local para esta latitude. A data de referência é exibida.",
     "Usar a localização de referência nos Emirados Árabes Unidos", "A data é estimada com base na região de referência mais próxima.",
+    "Voltar a Dirat al-Duror",
   ],
   "ro-RO": [
     "Dirat al-Duror", "Afișează Dirat al-Duror", "Înapoi la calendar", "Ziua precedentă", "Ziua următoare", "Astăzi",
@@ -374,6 +401,7 @@ const translations = {
     "Se folosește latitudinea raportată de dispozitivul tău.", "Se folosește latitudinea de referință din Emiratele Arabe Unite.",
     "Modelul sursă nu oferă o dată locală pentru această latitudine. Se afișează data de referință.",
     "Folosește locația de referință din Emiratele Arabe Unite", "Data este estimată pe baza celei mai apropiate regiuni de referință.",
+    "Înapoi la Dirat al-Duror",
   ],
   "sv-SE": [
     "Dirat al-Duror", "Visa Dirat al-Duror", "Tillbaka till kalendern", "Föregående dag", "Nästa dag", "I dag",
@@ -387,6 +415,7 @@ const translations = {
     "Latituden som din enhet rapporterar används.", "Referenslatituden i Förenade Arabemiraten används.",
     "Källmodellen har inget lokalt datum för den här latituden. Referensdatumet visas.",
     "Använd referensplatsen i Förenade Arabemiraten", "Datumet uppskattas utifrån närmaste referensregion.",
+    "Tillbaka till Dirat al-Duror",
   ],
   "sw-KE": [
     "Dirat al-Duror", "Onyesha Dirat al-Duror", "Rudi kwenye kalenda", "Siku iliyotangulia", "Siku inayofuata", "Leo",
@@ -400,6 +429,7 @@ const translations = {
     "Latitudo iliyoripotiwa na kifaa chako inatumika.", "Latitudo ya marejeo katika Falme za Kiarabu inatumika.",
     "Mfano wa chanzo hauna tarehe ya eneo hili katika latitudo hii. Tarehe ya marejeo inaonyeshwa.",
     "Tumia eneo la marejeo katika Falme za Kiarabu", "Tarehe inakadiriwa kwa kutumia eneo la marejeo lililo karibu zaidi.",
+    "Rudi kwenye Dirat al-Duror",
   ],
   "ta-IN": [
     "தீரத் அல்-துரூர்", "தீரத் அல்-துரூரைக் காட்டு", "நாட்காட்டிக்குத் திரும்பு", "முந்தைய நாள்", "அடுத்த நாள்", "இன்று",
@@ -413,6 +443,7 @@ const translations = {
     "உங்கள் சாதனம் வழங்கிய அட்சரேகை பயன்படுத்தப்படுகிறது.", "ஐக்கிய அரபு அமீரகத்தின் குறிப்பு அட்சரேகை பயன்படுத்தப்படுகிறது.",
     "மூல மாதிரியில் இந்த அட்சரேகைக்கான உள்ளூர் தேதி இல்லை. குறிப்பு தேதி காட்டப்படுகிறது.",
     "ஐக்கிய அரபு அமீரகத்தின் குறிப்பு இருப்பிடத்தைப் பயன்படுத்து", "மிக அருகிலுள்ள குறிப்பு மண்டலத்தை அடிப்படையாகக் கொண்டு தேதி மதிப்பிடப்பட்டுள்ளது.",
+    "தீரத் அல்-துரூருக்குத் திரும்பு",
   ],
   "th-TH": [
     "ดีรัต อัลดูรูร", "แสดงดีรัต อัลดูรูร", "กลับไปยังปฏิทิน", "วันก่อนหน้า", "วันถัดไป", "วันนี้",
@@ -426,6 +457,7 @@ const translations = {
     "กำลังใช้ละติจูดที่อุปกรณ์ของคุณรายงาน", "กำลังใช้ละติจูดอ้างอิงของสหรัฐอาหรับเอมิเรตส์",
     "แบบจำลองต้นฉบับไม่มีวันที่ท้องถิ่นสำหรับละติจูดนี้ จึงแสดงวันที่อ้างอิง",
     "ใช้ตำแหน่งอ้างอิงของสหรัฐอาหรับเอมิเรตส์", "วันที่นี้เป็นค่าประมาณโดยอิงจากภูมิภาคอ้างอิงที่อยู่ใกล้ที่สุด",
+    "กลับไปยังดีรัต อัลดูรูร",
   ],
   "tr-TR": [
     "Diratü’d-Dürûr", "Diratü’d-Dürûr’u göster", "Takvime dön", "Önceki gün", "Sonraki gün", "Bugün",
@@ -439,6 +471,7 @@ const translations = {
     "Cihazınızın bildirdiği enlem kullanılıyor.", "Birleşik Arap Emirlikleri için referans enlem kullanılıyor.",
     "Kaynak model bu enlem için yerel bir tarih vermiyor. Referans tarih gösteriliyor.",
     "Birleşik Arap Emirlikleri’ndeki referans konumu kullan", "Tarih en yakın referans bölgeye göre tahmin ediliyor.",
+    "Diratü’d-Dürûr’a dön",
   ],
   "uk-UA": [
     "Дірат ад-Дурур", "Показати «Дірат ад-Дурур»", "Повернутися до календаря", "Попередній день", "Наступний день", "Сьогодні",
@@ -452,6 +485,7 @@ const translations = {
     "Використовується широта, яку повідомив пристрій.", "Використовується довідкова широта в Об’єднаних Арабських Еміратах.",
     "Вихідна модель не визначає локальну дату для цієї широти. Показано довідкову дату.",
     "Використати довідкове місце в Об’єднаних Арабських Еміратах", "Дату оцінено за найближчим довідковим регіоном.",
+    "Повернутися до «Дірат ад-Дурур»",
   ],
   "ur-PK": [
     "دیرۃ الدرور", "دیرۃ الدرور دکھائیں", "تقویم پر واپس جائیں", "پچھلا دن", "اگلا دن", "آج",
@@ -465,6 +499,7 @@ const translations = {
     "آپ کے آلے کا بتایا ہوا عرضِ بلد استعمال ہو رہا ہے۔", "متحدہ عرب امارات کا حوالہ جاتی عرضِ بلد استعمال ہو رہا ہے۔",
     "اصل ماڈل اس عرضِ بلد کے لیے مقامی تاریخ فراہم نہیں کرتا۔ حوالہ جاتی تاریخ دکھائی جا رہی ہے۔",
     "متحدہ عرب امارات کا حوالہ جاتی مقام استعمال کریں", "تاریخ کا اندازہ قریب ترین حوالہ جاتی علاقے سے لگایا گیا ہے۔",
+    "دیرۃ الدرور پر واپس جائیں",
   ],
   "vi-VN": [
     "Dirat al-Duror", "Hiện Dirat al-Duror", "Quay lại lịch", "Ngày trước", "Ngày sau", "Hôm nay",
@@ -478,6 +513,7 @@ const translations = {
     "Đang dùng vĩ độ do thiết bị của bạn cung cấp.", "Đang dùng vĩ độ tham chiếu tại Các Tiểu vương quốc Ả Rập Thống nhất.",
     "Mô hình gốc không có ngày địa phương cho vĩ độ này. Ngày tham chiếu được hiển thị.",
     "Dùng vị trí tham chiếu tại Các Tiểu vương quốc Ả Rập Thống nhất", "Ngày được ước tính theo vùng tham chiếu gần nhất.",
+    "Quay lại Dirat al-Duror",
   ],
 };
 

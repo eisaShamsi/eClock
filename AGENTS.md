@@ -13,7 +13,7 @@ Keep the UAE national flag centered in the About screen, with the official 2:1 a
 ## Approved v1 functional baseline
 - CLK-001: 12/24h formats; CLK-002: optional seconds; CLK-003: selectable time zone; CLK-004: use device system time.
 - CAL-001: full Gregorian month; CAL-002: documented calculated Hijri calendar; CAL-003: highlight today; CAL-004: navigate months and years; CAL-005: return to today; CAL-006: first weekday selection.
-- UI-001: Arabic-first, multilingual RTL/LTR; UI-002: three layouts; UI-003: light/dark/amber themes; UI-004: Arabic-Indic/Western numerals; UI-005: font scaling; UI-006: landscape; UI-007: portrait.
+- UI-001: Arabic-first, multilingual RTL/LTR; UI-002: one balanced responsive layout; UI-003: light/dark/amber themes; UI-004: Arabic-Indic/Western numerals; UI-005: font scaling; UI-006: landscape; UI-007: portrait.
 - SYS-001: offline after initial install; SYS-002: persistent settings; SYS-003: restore defaults; SYS-004: App Store installation and Home Screen launch following the owner's distribution decision; SYS-005: version display; SYS-006: no personal data collection.
 
 ## Internationalization

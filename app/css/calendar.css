@@ -7,10 +7,6 @@
   background: var(--color-surface);
 }
 
-.display[data-layout="clock-first"] .calendar {
-  max-inline-size: 46rem;
-}
-
 .calendar-header {
   display: grid;
   gap: 0.75rem;
@@ -156,6 +152,19 @@
   }
 }
 
+.calendar-grid:lang(ar) .weekday-short {
+  display: none;
+}
+
+.calendar-grid:lang(ar) .weekday-full {
+  display: inline;
+}
+
+.calendar-grid:lang(ar) thead th:not(.week-number-heading) {
+  font-size: min(calc(1rem * var(--font-scale)), 2.75cqi);
+  white-space: nowrap;
+}
+
 .calendar-grid td {
   block-size: calc(clamp(1.75rem, 4.6vmin, 2.75rem) * var(--font-scale));
   padding: 0;
@@ -209,6 +218,9 @@
 }
 
 :root[data-platform="ipad"] .calendar {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
   padding: clamp(0.4rem, 1.25vmin, 1rem);
   line-height: 1.25;
 }
@@ -247,8 +259,9 @@
   }
 }
 
-:root[data-platform="ipad"] .calendar-grid {
+:root[data-platform="ipad"] .calendar-grid:not([hidden]) {
   --calendar-row-gap: 0.125rem;
+  flex: 1 0 auto;
 }
 
 :root[data-platform="ipad"] .calendar-grid th {
@@ -257,8 +270,8 @@
 }
 
 :root[data-platform="ipad"] .calendar-grid td {
-  block-size: clamp(1.2rem, 3.85cqh, 2.35rem);
-  font-size: min(calc(1rem * var(--font-scale)), max(0.7rem, 2.3cqh));
+  block-size: clamp(1.2rem, 3cqh, 2.35rem);
+  font-size: min(calc(1.15rem * var(--font-scale)), max(0.7rem, 2.4cqh));
 }
 
 :root[data-platform="ipad"] .calendar-grid td:has(.calendar-day-secondary) {

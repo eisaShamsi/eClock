@@ -29,6 +29,7 @@ test("low device brightness dims smoothly down to a fixed floor", () => {
 
 test("native dimming follows brightness updates only while enabled", () => {
   const root = fakeRoot();
+  const themeOverrides = [];
   let onBrightnessChange;
   const host = {
     addEventListener(name, handler) {
@@ -36,11 +37,15 @@ test("native dimming follows brightness updates only while enabled", () => {
       onBrightnessChange = handler;
     },
   };
-  const setEnabled = createRoomDimming(root, host, { native: true, brightness: 0.175 });
+  const setEnabled = createRoomDimming(root, host, { native: true, brightness: 0.175 }, (dimmed) => {
+    themeOverrides.push(dimmed);
+  });
   assert.equal(root.dimmed, false);
-  setEnabled(true);
+  assert.equal(setEnabled(true), true);
   assert.equal(root.dimmed, true);
   assert.equal(root.properties.get("--room-brightness"), "0.85");
+  onBrightnessChange({ detail: { brightness: 0.1 } });
+  assert.deepEqual(themeOverrides, []);
 
   onBrightnessChange({ detail: { brightness: 0.8 } });
   assert.equal(root.dimmed, false);
@@ -48,15 +53,16 @@ test("native dimming follows brightness updates only while enabled", () => {
 
   onBrightnessChange({ detail: { brightness: 0 } });
   assert.equal(root.dimmed, true);
-  setEnabled(false);
+  assert.equal(setEnabled(false), false);
   onBrightnessChange({ detail: { brightness: 0 } });
   assert.equal(root.dimmed, false);
+  assert.deepEqual(themeOverrides, [false, true]);
 });
 
 test("the web harness leaves brightness and the document unchanged", () => {
   const root = fakeRoot();
   const setEnabled = createRoomDimming(root, {}, { native: false, brightness: 0 });
-  setEnabled(true);
+  assert.equal(setEnabled(true), false);
   assert.equal(root.dimmed, false);
   assert.equal(root.properties.size, 0);
 });

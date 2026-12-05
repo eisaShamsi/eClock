@@ -7,6 +7,7 @@ test("each bundled locale supplies the interface labels and calendar names", () 
   const markup = readFileSync(new URL("../../app/index.html", import.meta.url), "utf8");
   const labelKeys = new Set(Array.from(markup.matchAll(/data-(?:aria-)?label="(\w+)"/g), ([, key]) => key));
   const arabic = getLocale();
+  const retiredLabels = ["layout", "layoutBalanced", "layoutClockFirst", "layoutCalendarFirst"];
 
   assert.equal(LOCALES.length, 36);
   assert.equal(new Set(LOCALES.map(({ locale }) => locale)).size, LOCALES.length);
@@ -17,6 +18,7 @@ test("each bundled locale supplies the interface labels and calendar names", () 
     for (const key of new Set([...labelKeys, ...Object.keys(arabic.ui)])) {
       assert.ok(pack.ui[key]?.trim(), `${pack.locale}: ${key}`);
     }
+    for (const key of retiredLabels) assert.equal(Object.hasOwn(pack.ui, key), false, `${pack.locale}: ${key}`);
     for (const key of ["months", "hijriMonths", "weekdays", "weekdayShort"]) {
       assert.equal(pack[key].length, arabic[key].length, `${pack.locale}: ${key}`);
       assert.ok(pack[key].every((name) => name.trim()), `${pack.locale}: ${key}`);

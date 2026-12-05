@@ -4,7 +4,9 @@
 
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
-The planned release targets iPad only and requires iPadOS 17 or later. Include a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release in the acceptance matrix. The Xcode project uses internal candidate version `0.5.0` (build `2`). Treat `ae.eisashamsi.eclock` as the proposed bundle identifier until the owner confirms its availability in the signing team. The project has no published App Store release. Signed Xcode builds, TestFlight distribution, and physical-device acceptance require separate evidence.
+The planned release targets iPad only and requires iPadOS 17 or later. The acceptance matrix includes a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release. The Xcode target uses bundle identifier `ae.eisashamsi.eclock`. The owner supplied a screenshot confirming the TestFlight upload of `0.5.0 (2)`. The current candidate is `0.5.0 (3)`. Its signed archive, TestFlight upload and full physical iPad acceptance require build-specific evidence. The public App Store release remains pending.
+
+For build 3, verify the balanced layout and the temporary dark theme used by Automatic dimming below 35% device brightness. Confirm that reaching the threshold or turning the feature off restores the saved theme. [Layout checks](TEST-PLAN.md#t-ui-002) · [Dimming checks](TEST-PLAN.md#t-ui-009)
 
 ## Application package
 

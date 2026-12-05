@@ -373,31 +373,66 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           calendar: {
             ...settings.calendar, showWeekNumbers: true, showDuror: true, showPrayerTimes: true, prayerCityId: "292968"
           },
-          display: { ...settings.display, autoDim: true }
+          display: { ...settings.display, layout: "calendar-first", theme: "light", autoDim: true }
         }));
         reloadSettings();
+        const display = document.getElementById("display");
+        const { rowGap, columnGap } = getComputedStyle(display);
+        const weekdays = [...document.querySelectorAll("#calendar-weekdays .weekday-full")];
+        if (document.querySelector('[name="layout"]') || display.firstElementChild.id !== "clock-face"
+            || rowGap !== "4px" || columnGap !== "4px"
+            || weekdays.length !== 7 || weekdays.some(day => getComputedStyle(day).display === "none")) {
+          throw new Error("The balanced clock and Arabic weekday headers did not render");
+        }
         const tiles = Array.from(document.querySelectorAll("#prayer-schedule [data-prayer]"));
         const top = tiles[0]?.getBoundingClientRect().top;
-        if (!fitsViewport(document.getElementById("display"))
+        const heading = document.getElementById("prayer-heading").getBoundingClientRect();
+        const city = document.getElementById("prayer-city-name").getBoundingClientRect();
+        if (!fitsViewport(display) || city.height === 0 || city.top < heading.bottom || city.bottom > top
             || tiles.length !== 6
             || tiles.some(tile => !fitsViewport(tile) || Math.abs(tile.getBoundingClientRect().top - top) > 1)) {
-          throw new Error("The main display or prayer row exceeds the iPad viewport");
+          throw new Error("The prayer heading, city and horizontal schedule did not fit in order");
         }
         document.getElementById("duror-open").click();
-        if (!fitsViewport(document.getElementById("duror-page"))
+        const wheelPage = document.getElementById("duror-page");
+        if (!fitsViewport(wheelPage)
             || !fitsViewport(document.getElementById("duror-wheel"))) {
           throw new Error("Dirat Al-Duror exceeds the iPad viewport");
         }
+        document.getElementById("duror-seasonal-open").click();
+        const seasonalPage = document.getElementById("duror-seasonal-page");
+        if (!wheelPage.hidden || !fitsViewport(seasonalPage) || !seasonalPage.querySelector("#duror-details dl")) {
+          throw new Error("The seasonal calendar did not open as a separate screen");
+        }
+        document.getElementById("duror-seasonal-back").click();
+        if (!seasonalPage.hidden || !fitsViewport(wheelPage)) throw new Error("The seasonal calendar failed to return to the wheel");
         document.getElementById("duror-back").click();
         for (const [brightness, expected] of [[0, true], [0.8, false]]) {
           dispatchEvent(new CustomEvent("eclockbrightnesschange", { detail: { brightness } }));
-          if (root.hasAttribute("data-room-dim") !== expected) throw new Error("The dimming state was incorrect");
+          if (root.hasAttribute("data-room-dim") !== expected || root.dataset.theme !== (expected ? "dark" : "light")) {
+            throw new Error("Automatic dimming did not switch between dark and the selected theme");
+          }
+        }
+        if (JSON.parse(localStorage.getItem(settingsKey)).display.theme !== "light") {
+          throw new Error("Automatic dimming replaced the saved theme");
         }
       } finally {
         if (savedSettings === null) localStorage.removeItem(settingsKey);
         else localStorage.setItem(settingsKey, savedSettings);
         reloadSettings();
       }
+
+      phase = "header-controls";
+      const header = document.querySelector(".app-header");
+      const controlsHidden = () => header.hasAttribute("data-controls-hidden");
+      for (let attempt = 0; attempt < 60 && !controlsHidden(); attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      if (!controlsHidden() || getComputedStyle(header).opacity !== "0") {
+        throw new Error("The inactive iPad header did not hide");
+      }
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+      if (controlsHidden()) throw new Error("Touch did not reveal the iPad header");
 
       phase = "assets";
       const paths = ["./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3"];
@@ -437,7 +472,8 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
       return {
         ok: true, phase: "complete", clockValue, version, build, origin, webKitOrigin, fetched,
-        locale: document.documentElement.lang, localStorage: true, indexedDB: true, nativeDisplayFit: true
+        locale: document.documentElement.lang, localStorage: true, indexedDB: true,
+        nativeDisplayFit: true, nativeHeaderControls: true
       };
     } catch (error) {
       return { ok: false, phase, origin, webKitOrigin, error: String(error) };

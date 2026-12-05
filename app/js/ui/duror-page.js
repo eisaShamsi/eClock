@@ -20,6 +20,15 @@ export function createDurorPage(document, geolocation, refresh) {
   const find = (id) => document.getElementById(id);
   const display = find("display");
   const page = find("duror-page");
+  const seasonalPage = find("duror-seasonal-page");
+  const seasonalOpen = find("duror-seasonal-open");
+  const seasonalBack = find("duror-seasonal-back");
+  const seasonalHeading = find("duror-seasonal-heading");
+  const seasonalContent = find("duror-seasonal-content");
+  const seasonalReading = find("duror-seasonal-reading");
+  const seasonalDate = find("duror-seasonal-date");
+  const seasonalLocation = find("duror-seasonal-location");
+  const seasonalUnavailable = find("duror-seasonal-unavailable");
   const launcher = find("duror-launcher");
   const open = find("duror-open");
   const back = find("duror-back");
@@ -30,7 +39,6 @@ export function createDurorPage(document, geolocation, refresh) {
   const today = find("duror-today");
   const next = find("duror-next");
   const readingSection = find("duror-reading");
-  const readout = find("duror-details");
   const unavailable = find("duror-unavailable");
   const displayedDate = find("duror-date");
   const cycleDay = find("duror-cycle-day");
@@ -41,9 +49,10 @@ export function createDurorPage(document, geolocation, refresh) {
   const locationSource = find("duror-location-source");
   const labels = [
     [open, "title"], [heading, "title"], [back, "back"],
+    [seasonalOpen, "overview"], [seasonalHeading, "overview"], [seasonalBack, "backToWheel"],
     [find("duror-setting-label"), "show"], [previous, "previousDay"], [today, "today"], [next, "nextDay"],
     [find("duror-cycle-day-label"), "cycleDay"], [find("duror-suhail-label"), "suhailStart"],
-    [find("duror-source"), "source"], [unavailable, "unavailable"],
+    [find("duror-source"), "source"], [unavailable, "unavailable"], [seasonalUnavailable, "unavailable"],
     [useLocation, "useLocation"], [useReference, "useReferenceLocation"],
   ];
 
@@ -58,8 +67,6 @@ export function createDurorPage(document, geolocation, refresh) {
   let sourceMessage = "referenceLocation";
   let requestMessage;
 
-  if (document.documentElement.dataset.platform === "ipad") readout.tabIndex = 0;
-
   function renderLocation() {
     const pending = requestMessage === "locationPending";
     const showReferenceButton = pending || sourceMessage !== "referenceLocation";
@@ -69,6 +76,7 @@ export function createDurorPage(document, geolocation, refresh) {
     locationStatus.hidden = !requestMessage;
     locationStatus.textContent = requestMessage ? messages[requestMessage] : "";
     locationSource.textContent = messages[sourceMessage];
+    seasonalLocation.textContent = messages[sourceMessage];
   }
 
   const location = createDeviceLocation(geolocation, () => {
@@ -105,9 +113,17 @@ export function createDurorPage(document, geolocation, refresh) {
   function showPage(visible) {
     display.hidden = visible;
     page.hidden = !visible;
+    seasonalPage.hidden = true;
     location.setEnabled(visible);
     if (!visible) requestMessage = undefined;
     lastRender = null;
+  }
+
+  function showReading(available) {
+    unavailable.hidden = available;
+    seasonalUnavailable.hidden = available;
+    readingSection.hidden = !available;
+    seasonalReading.hidden = !available;
   }
 
   open.addEventListener("click", () => {
@@ -120,6 +136,19 @@ export function createDurorPage(document, geolocation, refresh) {
   back.addEventListener("click", () => {
     showPage(false);
     open.focus();
+  });
+  seasonalOpen.addEventListener("click", () => {
+    if (page.hidden || readingSection.hidden) return;
+    page.hidden = true;
+    seasonalPage.hidden = false;
+    seasonalContent.scrollTop = 0;
+    seasonalHeading.focus({ preventScroll: true });
+  });
+  seasonalBack.addEventListener("click", () => {
+    seasonalPage.hidden = true;
+    page.hidden = false;
+    const returnTarget = readingSection.hidden ? back : seasonalOpen;
+    returnTarget.focus();
   });
   previous.addEventListener("click", () => selectDate((selectedOrdinal ?? todayOrdinal) - 1));
   next.addEventListener("click", () => selectDate((selectedOrdinal ?? todayOrdinal) + 1));
@@ -142,7 +171,7 @@ export function createDurorPage(document, geolocation, refresh) {
       setting.checked = showDuror;
       launcher.hidden = !showDuror;
       if (!showDuror) {
-        if (!page.hidden) showPage(false);
+        if (!page.hidden || !seasonalPage.hidden) showPage(false);
         regionalStart = undefined;
         sourceMessage = "referenceLocation";
       }
@@ -152,19 +181,17 @@ export function createDurorPage(document, geolocation, refresh) {
         messages = nextMessages;
         for (const [element, label] of labels) element.textContent = messages[label];
         navigation.setAttribute("aria-label", messages.date);
-        readout.setAttribute("aria-label", messages.overview);
         renderLocation();
       }
     },
     render(clockDate, { numberingSystem, hijriAdjustment, locale }, calendarMessages) {
       todayOrdinal = gregorianToOrdinal(clockDate);
-      if (page.hidden) return;
+      if (page.hidden && seasonalPage.hidden) return;
 
       const ordinal = selectedOrdinal ?? todayOrdinal;
       const date = ordinalToGregorian(ordinal);
       if (!date) {
-        unavailable.hidden = false;
-        readingSection.hidden = true;
+        showReading(false);
         lastRender = null;
         return;
       }
@@ -181,8 +208,7 @@ export function createDurorPage(document, geolocation, refresh) {
       }
       const reading = getDurorReading(date, regionalStart);
       const available = Boolean(yearModel && reading);
-      unavailable.hidden = available;
-      readingSection.hidden = !available;
+      showReading(available);
       if (!available) return;
 
       const dateFormatter = new Intl.DateTimeFormat(locale, {
@@ -191,8 +217,11 @@ export function createDurorPage(document, geolocation, refresh) {
       });
       const formatDate = (civilDate) => convertDigits(dateFormatter.format(dateAtUtcMidnight(civilDate)), numberingSystem);
       const dateLabel = formatDate(date);
-      displayedDate.dateTime = dateKey(date);
+      const day = dateKey(date);
+      displayedDate.dateTime = day;
       displayedDate.textContent = dateLabel;
+      seasonalDate.dateTime = day;
+      seasonalDate.textContent = dateLabel;
       cycleDay.textContent = convertDigits(String(reading.cycleDay), numberingSystem);
       if (reading.cycleStart) {
         suhailStart.dateTime = dateKey(reading.cycleStart);

@@ -9,7 +9,6 @@ const SCHEMA_VERSION = 1;
 
 export { CLOCK_TIME_ZONES };
 
-const LAYOUTS = ["balanced", "clock-first", "calendar-first"];
 const THEMES = ["dark", "light", "amber"];
 const FONT_SCALES = [90, 100, 115, 130];
 const FONT_FAMILIES = ["system", "dubai", "calibri", "arial", "noto-sans-arabic", "noto-naskh-arabic"];
@@ -29,7 +28,6 @@ const DEFAULTS = Object.freeze({
   playAdhan: false,
   adhanRecordingId: getAdhanRecording().id,
   prayerCityId: null,
-  layout: "balanced",
   theme: "dark",
   fontScale: 100,
   fontFamily: "system",
@@ -62,7 +60,6 @@ function normalize(values) {
     playAdhan: values.playAdhan === true,
     adhanRecordingId: getAdhanRecording(values.adhanRecordingId).id,
     prayerCityId: getCity(values.prayerCityId)?.id ?? DEFAULTS.prayerCityId,
-    layout: LAYOUTS.includes(values.layout) ? values.layout : DEFAULTS.layout,
     theme: THEMES.includes(values.theme) ? values.theme : DEFAULTS.theme,
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
     fontFamily: FONT_FAMILIES.includes(values.fontFamily) ? values.fontFamily : DEFAULTS.fontFamily,
@@ -112,7 +109,6 @@ export function createPreferences(storage) {
       playAdhan: saved?.calendar?.playAdhan,
       adhanRecordingId: saved?.calendar?.adhanRecordingId,
       prayerCityId: saved?.calendar?.prayerCityId,
-      layout: saved?.display?.layout,
       theme: saved?.display?.theme,
       fontScale: saved?.display?.fontScale,
       fontFamily: saved?.display?.fontFamily,
@@ -131,8 +127,10 @@ export function createPreferences(storage) {
       const {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
         showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-        layout, theme, fontScale, fontFamily, autoDim, ...clock
+        theme, fontScale, fontFamily, autoDim, ...clock
       } = preferences;
+      const display = { ...record.display, theme, fontScale, fontFamily, autoDim };
+      delete display.layout;
       storage.setItem(PREFERENCES_KEY, JSON.stringify({
         ...record,
         schemaVersion: SCHEMA_VERSION,
@@ -142,7 +140,7 @@ export function createPreferences(storage) {
           ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
           showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
         },
-        display: { ...record.display, layout, theme, fontScale, fontFamily, autoDim },
+        display,
       }));
       resetting = false;
       available = true;

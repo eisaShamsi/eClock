@@ -221,9 +221,8 @@ function showDetails(document, list, bands, selectedDay, messages) {
 export function createDurorView(document, { onDateChange }) {
   const wheelSlot = document.getElementById("duror-wheel");
   const details = document.getElementById("duror-details");
-  const overview = document.createElement("h3");
   const list = document.createElement("dl");
-  details.append(overview, list);
+  details.append(list);
 
   const wheel = svgNode(document, "svg", {
     class: "duror-wheel",
@@ -295,7 +294,6 @@ export function createDurorView(document, { onDateChange }) {
     }
 
     if (redraw || selectedDay !== previous.selectedDay || messages !== previous.messages) {
-      overview.textContent = messages.overview;
       for (const { segments } of bands) {
         for (const { segment, shape } of segments) {
           const active = selectedDay >= segment.startDay && selectedDay < segment.endDay;

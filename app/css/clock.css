@@ -316,33 +316,9 @@ body {
   text-align: center;
 }
 
-.display[data-layout="clock-first"] .clock-face {
-  --clock-size: clamp(2.25rem, min(24cqi, 29vh), 14rem);
-  --clock-with-seconds-size: clamp(2rem, min(16cqi, 26vh), 12.25rem);
-}
-
-.display[data-layout="calendar-first"] .clock-face {
-  --clock-size: clamp(1.875rem, min(18cqi, 19vh), 9.5rem);
-  --clock-with-seconds-size: clamp(1.625rem, min(13cqi, 17vh), 8rem);
-}
-
 @media (orientation: landscape) and (min-width: 52rem) {
-  .display[data-layout="balanced"] {
+  .display {
     grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
-  }
-
-  .display[data-layout="calendar-first"] {
-    grid-template-columns: minmax(0, 16fr) minmax(0, 9fr);
-  }
-
-  .display[data-layout="clock-first"] {
-    gap: 1rem;
-    padding-block: 1rem;
-  }
-
-  .display[data-layout="clock-first"] .clock-face {
-    --clock-size: clamp(2.25rem, min(24cqi, 20vh), 13rem);
-    --clock-with-seconds-size: clamp(2rem, min(16cqi, 18vh), 11rem);
   }
 }
 
@@ -467,17 +443,10 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 :root[data-platform="ipad"] .display {
   --ipad-clock-height: 18cqh;
   container-type: size;
-  gap: clamp(0.375rem, 1.5vmin, 1.25rem);
+  grid-template-rows: auto minmax(min-content, 1fr);
+  gap: 4px;
   min-block-size: 0;
-  padding-block: clamp(0.375rem, 1.4vmin, 1.25rem);
-}
-
-:root[data-platform="ipad"] .display[data-layout="clock-first"] {
-  --ipad-clock-height: 20cqh;
-}
-
-:root[data-platform="ipad"] .display[data-layout="calendar-first"] {
-  --ipad-clock-height: 15cqh;
+  padding-block: 4px;
 }
 
 :root[data-platform="ipad"] .display:has(#prayer-times:not([hidden])) {
@@ -494,16 +463,9 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 }
 
 @media (orientation: landscape) and (min-width: 40rem) {
-  :root[data-platform="ipad"] .display[data-layout="balanced"] {
-    grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
-  }
-
-  :root[data-platform="ipad"] .display[data-layout="clock-first"] {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-
-  :root[data-platform="ipad"] .display[data-layout="calendar-first"] {
-    grid-template-columns: minmax(0, 16fr) minmax(0, 9fr);
+  :root[data-platform="ipad"] .display {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.125fr);
+    grid-template-rows: minmax(min-content, 1fr);
   }
 
   :root[data-platform="ipad"] .display .clock-face {
@@ -513,6 +475,10 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 :root[data-platform="ipad"] .clock-time {
   margin-block: 0.05em 0.08em;
+}
+
+:root[data-platform="ipad"] #clock-value {
+  display: block;
 }
 
 :root[data-platform="ipad"] .clock-zone {
@@ -534,15 +500,5 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
     align-content: safe center;
     overflow: auto;
     overscroll-behavior: contain;
-  }
-}
-
-@media (orientation: landscape) and (min-width: 40rem) and (max-height: 36rem) {
-  :root[data-platform="ipad"] .display[data-layout] {
-    grid-template-columns: minmax(0, 1fr) minmax(20rem, 1.075fr);
-  }
-
-  :root[data-platform="ipad"] .display[data-layout="calendar-first"] {
-    grid-template-columns: minmax(20rem, 1.25fr) minmax(0, 1fr);
   }
 }

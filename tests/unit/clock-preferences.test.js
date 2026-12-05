@@ -40,7 +40,6 @@ test("numeral selection survives a new session independently of zone and time fo
     adhanRecordingId: "default",
     prayerCityId: null,
     hijriAdjustment: 0,
-    layout: "balanced",
     theme: "dark",
     fontScale: 100,
     fontFamily: "system",
@@ -135,29 +134,27 @@ test("calendar selection and first weekday extend a saved clock-only record", ()
   assert.equal(restored.preferences.numberingSystem, "latn");
 });
 
-test("T-UI-002, T-UI-003 and T-UI-005 preserve every supported display setting on reload", () => {
+test("T-UI-003 and T-UI-005 preserve themes and font sizes on reload", () => {
   const storage = storedPreferences(null);
   const settings = createPreferences(storage);
   const displayChoices = [
-    { layout: "clock-first", theme: "light", fontScale: 90 },
-    { layout: "calendar-first", theme: "amber", fontScale: 115 },
-    { layout: "balanced", theme: "dark", fontScale: 130 },
-    { layout: "clock-first", theme: "amber", fontScale: 100 },
+    { theme: "light", fontScale: 90 },
+    { theme: "amber", fontScale: 115 },
+    { theme: "dark", fontScale: 130 },
+    { theme: "amber", fontScale: 100 },
   ];
 
-  for (const { layout, theme, fontScale } of displayChoices) {
-    settings.update("layout", layout);
+  for (const { theme, fontScale } of displayChoices) {
     settings.update("theme", theme);
     settings.update("fontScale", fontScale);
     const restored = createPreferences(storage);
 
-    assert.equal(restored.preferences.layout, layout);
     assert.equal(restored.preferences.theme, theme);
     assert.equal(restored.preferences.fontScale, fontScale);
     assert.equal(restored.unsaved, false);
     const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
     assert.equal(record.schemaVersion, 1);
-    assert.deepEqual(record.display, { layout, theme, fontScale, fontFamily: "system", autoDim: false });
+    assert.deepEqual(record.display, { theme, fontScale, fontFamily: "system", autoDim: false });
   }
 });
 
@@ -176,13 +173,11 @@ test("display defaults extend legacy preferences while display edits preserve ex
   const storage = storedPreferences(JSON.stringify(legacy));
   const settings = createPreferences(storage);
 
-  assert.equal(settings.preferences.layout, "balanced");
   assert.equal(settings.preferences.theme, "dark");
   assert.equal(settings.preferences.fontScale, 100);
   assert.equal(settings.preferences.fontFamily, "system");
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), legacy);
 
-  settings.update("layout", "calendar-first");
   settings.update("theme", "amber");
   settings.update("fontScale", 115);
 
@@ -197,7 +192,6 @@ test("display defaults extend legacy preferences while display edits preserve ex
     playAdhan: false,
     adhanRecordingId: "default",
     prayerCityId: null,
-    layout: "calendar-first",
     theme: "amber",
     fontScale: 115,
     fontFamily: "system",
@@ -209,27 +203,55 @@ test("display defaults extend legacy preferences while display edits preserve ex
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
       showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
     },
-    display: { layout: "calendar-first", theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false },
+    display: { theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false },
   });
+});
+
+test("legacy layouts are ignored and dropped on the next save while other settings survive", () => {
+  for (const layout of ["balanced", "clock-first", "calendar-first", "unknown"]) {
+    const legacy = {
+      schemaVersion: 1,
+      locale: "fr-FR",
+      clock: { timeZoneChoice: "Asia/Dubai" },
+      calendar: { calendarSystem: "hijri", showWeekNumbers: true },
+      display: { layout, theme: "light", fontScale: 115, fontFamily: "dubai", autoDim: true, futureField: 7 },
+    };
+    const raw = JSON.stringify(legacy);
+    const storage = storedPreferences(raw);
+    const settings = createPreferences(storage);
+
+    assert.equal(Object.hasOwn(settings.preferences, "layout"), false);
+    assert.equal(storage.getItem(PREFERENCES_KEY), raw);
+    settings.update("layout", "balanced");
+    assert.equal(storage.getItem(PREFERENCES_KEY), raw);
+
+    settings.update("showSeconds", true);
+    assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, {
+      theme: "light", fontScale: 115, fontFamily: "dubai", autoDim: true, futureField: 7,
+    });
+    const restored = createPreferences(storage).preferences;
+    assert.equal(restored.locale, "fr-FR");
+    assert.equal(restored.calendarSystem, "hijri");
+    assert.equal(restored.showWeekNumbers, true);
+    assert.equal(restored.timeZoneChoice, "Asia/Dubai");
+    assert.equal(restored.showSeconds, true);
+  }
 });
 
 test("unsupported display options fall back field by field", () => {
   const storage = storedPreferences(JSON.stringify({
     schemaVersion: 1,
-    display: { layout: "unknown", theme: "light", fontScale: "115" },
+    display: { theme: "light", fontScale: "115" },
   }));
   const settings = createPreferences(storage);
 
-  assert.equal(settings.preferences.layout, "balanced");
   assert.equal(settings.preferences.theme, "light");
   assert.equal(settings.preferences.fontScale, 100);
 
-  settings.update("layout", "clock-first");
   settings.update("theme", "blue");
   settings.update("fontScale", 120);
   const restored = createPreferences(storage);
 
-  assert.equal(restored.preferences.layout, "clock-first");
   assert.equal(restored.preferences.theme, "dark");
   assert.equal(restored.preferences.fontScale, 100);
 });
@@ -239,14 +261,14 @@ test("two clients preserve each other's display and calendar edits", () => {
   const first = createPreferences(storage);
   const second = createPreferences(storage);
 
-  first.update("layout", "clock-first");
+  first.update("fontFamily", "dubai");
   second.update("theme", "light");
   first.update("firstWeekday", 1);
   second.update("fontScale", 130);
   first.sync();
 
   assert.deepEqual(first.preferences, second.preferences);
-  assert.equal(first.preferences.layout, "clock-first");
+  assert.equal(first.preferences.fontFamily, "dubai");
   assert.equal(first.preferences.theme, "light");
   assert.equal(first.preferences.fontScale, 130);
   assert.equal(first.preferences.firstWeekday, 1);
@@ -438,7 +460,7 @@ test("restoring defaults replaces the settings record in one write", () => {
   const storage = storedPreferences(JSON.stringify({
     schemaVersion: 1,
     locale: "en-US",
-    display: { theme: "light" },
+    display: { theme: "light", layout: "calendar-first" },
     calendar: { showPrayerTimes: true, playAdhan: true, adhanRecordingId: "makkah" },
   }));
   const originalSetItem = storage.setItem;
@@ -454,6 +476,7 @@ test("restoring defaults replaces the settings record in one write", () => {
   assert.deepEqual(writes, [PREFERENCES_KEY]);
   assert.deepEqual(settings.preferences, defaults);
   assert.deepEqual(createPreferences(storage).preferences, defaults);
+  assert.equal(Object.hasOwn(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, "layout"), false);
   assert.equal(settings.unsaved, false);
 });
 

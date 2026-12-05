@@ -24,6 +24,7 @@ import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from
 import { createClockView } from "./ui/clock-view.js";
 import { createDisplayView } from "./ui/display-view.js";
 import { createDurorPage } from "./ui/duror-page.js";
+import { enableHeaderControls } from "./ui/header-controls.js";
 import { createLanguageView } from "./ui/language-view.js";
 import { createPrayerView } from "./ui/prayer-view.js";
 import { createRoomDimming } from "./ui/room-dimming.js";
@@ -42,8 +43,12 @@ const platform = createPlatform(window);
 if (platform.native) {
   document.documentElement.dataset.platform = "ipad";
   document.getElementById("auto-dim-settings").hidden = false;
+  enableHeaderControls(document, window);
 }
-const applyRoomDimming = createRoomDimming(document.documentElement, window, platform);
+const applyDisplayPreferences = createDisplayView(document);
+const applyRoomDimming = createRoomDimming(document.documentElement, window, platform, (useDarkTheme) => {
+  applyDisplayPreferences(settings.preferences, useDarkTheme);
+});
 const form = document.getElementById("clock-settings");
 const settingsStatus = document.getElementById("settings-status");
 const hourCycleSelect = form.elements.namedItem("hourCycle");
@@ -61,7 +66,6 @@ const adjustmentValue = document.getElementById("hijri-adjustment-value");
 const adjustmentMinus = document.getElementById("hijri-adjustment-minus");
 const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
 const adjustmentReset = document.getElementById("hijri-adjustment-reset");
-const applyDisplayPreferences = createDisplayView(document);
 const applyLanguage = createLanguageView(document, form.elements.namedItem("locale"), firstWeekdaySelect);
 const applyApplicationLanguage = createApplicationView(document, platform);
 const durorPage = createDurorPage(document, platform.geolocation, () => controller.refresh());
@@ -125,7 +129,7 @@ function synchronizeControls() {
 
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    layout, theme, fontScale, fontFamily, autoDim, hijriAdjustment, showWeekNumbers,
+    theme, fontScale, fontFamily, autoDim, hijriAdjustment, showWeekNumbers,
     showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
   } = effectivePreferences();
   prayerTimesOption.checked = showPrayerTimes;
@@ -154,7 +158,6 @@ function synchronizeControls() {
   adjustmentMinus.disabled = hijriAdjustment === -1;
   adjustmentPlus.disabled = hijriAdjustment === 1;
   adjustmentReset.disabled = hijriAdjustment === 0;
-  form.elements.namedItem("layout").value = layout;
   form.elements.namedItem("theme").value = theme;
   form.elements.namedItem("fontFamily").value = fontFamily;
   form.elements.namedItem("autoDim").checked = autoDim;
@@ -164,8 +167,7 @@ function synchronizeControls() {
     const label = convertDigits(percent.format(Number(option.value) / 100), numberingSystem);
     if (option.textContent !== label) option.textContent = label;
   }
-  applyDisplayPreferences(settings.preferences);
-  applyRoomDimming(autoDim);
+  applyDisplayPreferences(settings.preferences, applyRoomDimming(autoDim));
   durorPage.applySettings(settings.preferences);
 
   const status = settings.unsaved ? messages.saveUnavailable : "";

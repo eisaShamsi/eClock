@@ -146,12 +146,26 @@
               </select>
             </label>
             <p id="font-family-note" class="font-family-note" data-label="fontFamilyNote" hidden>يعتمد عرض الخط على إتاحته للمتصفح من خطوط الجهاز. وعند تعذّر استخدامه يختار المتصفح خطًا بديلًا.</p>
-            <div id="auto-dim-settings" class="auto-dim-settings" hidden>
-              <label class="choice">
-                <input id="auto-dim" name="autoDim" type="checkbox" aria-describedby="app-auto-dim-note">
-                <span id="app-auto-dim">التعتيم التلقائي</span>
-              </label>
-              <p id="app-auto-dim-note">يعتّم واجهة التطبيق ويستخدم السمة الداكنة عند انخفاض سطوع شاشة iPad. تعود السمة التي اخترتها عند ارتفاع السطوع. يتبع التعتيم إضاءة الغرفة عند تفعيل «الإضاءة التلقائية» في iPad.</p>
+            <div id="ipad-display-settings" class="ipad-display-settings" hidden>
+              <div id="auto-dim-settings" class="ipad-display-option">
+                <label class="choice">
+                  <input id="auto-dim" name="autoDim" type="checkbox" aria-describedby="app-auto-dim-note">
+                  <span id="app-auto-dim">التعتيم التلقائي</span>
+                </label>
+                <p id="app-auto-dim-note">يتحوّل التطبيق إلى السمة الداكنة عند انخفاض سطوع شاشة iPad عن مستواه المرجعي. عند تفعيل «الإضاءة التلقائية» في iPad، يتبع التطبيق تغيّر إضاءة الغرفة.</p>
+              </div>
+              <div class="ipad-display-option">
+                <label class="choice">
+                  <input id="keep-awake" name="keepAwake" type="checkbox" aria-describedby="app-keep-awake-note" checked>
+                  <span id="app-keep-awake">إبقاء الشاشة قيد التشغيل</span>
+                </label>
+                <p id="app-keep-awake-note">تبقى الشاشة قيد التشغيل ما دام eClock في الواجهة. هذا الخيار مفعّل افتراضيًا.</p>
+              </div>
+              <details id="interruptions-guide" class="interruptions-guide">
+                <summary id="app-interruptions-guide">تقليل المقاطعات</summary>
+                <p id="app-focus-guide">في إعدادات iPad، افتح «التركيز» وحدّد الإشعارات المسموح بها. أضف جدولًا لتفعيل التركيز عند فتح eClock.</p>
+                <p id="app-guided-access-guide">في إعدادات iPad، افتح «تسهيلات الاستخدام» ثم «الوصول الموجّه». فعّله واضبط رمز دخول لإنهاء الجلسة. يمكنك أيضًا استخدام بصمة الوجه أو بصمة الإصبع إذا كانت متاحة.</p>
+              </details>
             </div>
           </div>
         </fieldset>

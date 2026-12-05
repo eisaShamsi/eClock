@@ -4,9 +4,9 @@
 
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
-The planned release targets iPad only and requires iPadOS 17 or later. The acceptance matrix includes a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release. The Xcode target uses bundle identifier `ae.eisashamsi.eclock`. The owner supplied a screenshot confirming the TestFlight upload of `0.5.0 (2)`. The current candidate is `0.5.0 (3)`. Its signed archive, TestFlight upload and full physical iPad acceptance require build-specific evidence. The public App Store release remains pending.
+The planned release targets iPad only and requires iPadOS 17 or later. The acceptance matrix includes a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release. The Xcode target uses bundle identifier `ae.eisashamsi.eclock`. The owner confirmed the TestFlight upload of `0.5.0 (2)` and supplied feedback on `0.5.0 (3)` from a physical iPad. The current candidate is `0.5.0 (4)`. Its signed archive, TestFlight upload and full physical iPad acceptance require build-specific evidence. The public App Store release remains pending.
 
-For build 3, verify the balanced layout and the temporary dark theme used by Automatic dimming below 35% device brightness. Confirm that reaching the threshold or turning the feature off restores the saved theme. [Layout checks](TEST-PLAN.md#t-ui-002) · [Dimming checks](TEST-PLAN.md#t-ui-009)
+For build 4, verify that the enlarged clock leaves the full calendar and optional content visible, that automatic dimming responds to a sufficient drop from the session reference and restores the saved theme on recovery, and that the keep-awake option releases the idle timer when eClock leaves the foreground. [Layout checks](TEST-PLAN.md#t-ui-002) · [Dimming checks](TEST-PLAN.md#t-ui-009) · [Keep-awake checks](TEST-PLAN.md#t-sys-007)
 
 ## Application package
 

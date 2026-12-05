@@ -8,7 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
-- Optional automatic dimming in the iPad app uses the dark theme and smoothly dims content below a device brightness of 35%. The chosen theme returns when the reading rises to 35% or when the feature is turned off. With iPad Auto-Brightness enabled, the app follows the brightness reported as room lighting changes.
+- Keep screen awake defaults to on in the native iPad app. The setting is saved and applies while eClock is active in the foreground.
 - An iPad-only Xcode project targeting iPadOS 17 and later, with the clock, calendars, audio and local data packaged for a first launch offline.
 - An About screen with the packaged version, UAE flag and founding attribution, plus an in-app privacy policy and restore defaults.
 - Saved adhan recording choice, with offline recordings from the Grand Mosque in Makkah and the Prophet’s Mosque in Madinah, and device-local audio files for Al-Azhar and Al-Aqsa. Missing Fajr tracks use the bundled dawn call when a regular recording is available.
@@ -34,6 +34,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Candidate `0.5.0 (4)` enlarges the clock within the balanced layout while preserving the complete month grid, enabled extras, and 4 CSS px clock-to-calendar gap.
+- Automatic dimming now compares the iPad's brightness with the highest valid reading since launch or opt-in. A reading under 35% triggers the temporary dark theme and smooth dimming after a sufficient relative drop. The saved theme and full brightness return when the screen recovers or the user turns the option off.
 - One balanced iPad dashboard replaces the layout picker in candidate `0.5.0 (3)`. The clock and calendar are 4 CSS px apart to give the calendar more space. Full Arabic weekday names share an adaptive font size.
 - The iPad header hides after five seconds of inactivity and reappears on touch. Settings stays available with keyboard focus and while open.
 - Dirat Al-Duror displays seasonal details on a separate full page. Returning to the wheel preserves its selected date and Suhail location.

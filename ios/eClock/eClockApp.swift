@@ -1,3 +1,4 @@
+import CoreFoundation
 import SwiftUI
 import UIKit
 import WebKit
@@ -40,6 +41,7 @@ private struct NativeClockView: UIViewRepresentable {
             forMainFrameOnly: true
         ))
         scripts.addScriptMessageHandler(coordinator.location, contentWorld: .page, name: LocationBridge.name)
+        scripts.add(coordinator.stayAwake, contentWorld: .page, name: StayAwakeBridge.name)
 
         let webView = ClockWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
@@ -47,6 +49,7 @@ private struct NativeClockView: UIViewRepresentable {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
         webView.onWindowChange = { [weak coordinator] webView in
+            coordinator?.updateStayAwake(in: webView)
             coordinator?.publishBrightness(in: webView)
         }
         coordinator.observeBrightness(in: webView)
@@ -59,6 +62,7 @@ private struct NativeClockView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: ClockCoordinator) {
+        coordinator.stayAwake.updatePresentation(active: false)
         coordinator.stopObservingBrightness()
         (webView as? ClockWebView)?.onWindowChange = nil
         webView.stopLoading()
@@ -66,8 +70,54 @@ private struct NativeClockView: UIViewRepresentable {
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: LocationBridge.name, contentWorld: .page
         )
+        webView.configuration.userContentController.removeScriptMessageHandler(
+            forName: StayAwakeBridge.name, contentWorld: .page
+        )
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
+    }
+}
+
+@MainActor
+private final class StayAwakeBridge: NSObject, WKScriptMessageHandler {
+    static let name = "eClockStayAwake"
+
+    private var preferenceEnabled = true
+    private var presentationIsActive = false
+
+    func updatePresentation(active: Bool) {
+        presentationIsActive = active
+        updateIdleTimer()
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == Self.name, message.frameInfo.isMainFrame,
+              BundledWebHandler.owns(message.frameInfo.request.url),
+              let enabled = message.body as? NSNumber, CFGetTypeID(enabled) == CFBooleanGetTypeID() else { return }
+        preferenceEnabled = enabled.boolValue
+        updateIdleTimer()
+    }
+
+    private func updateIdleTimer() {
+        IdleTimerPolicy.update(owner: ObjectIdentifier(self), holdsAwake: presentationIsActive && preferenceEnabled)
+    }
+}
+
+@MainActor
+private enum IdleTimerPolicy {
+    private static var owners: Set<ObjectIdentifier> = []
+    private static var previousSetting = false
+
+    // The idle timer is app-wide, so one scene releasing it must leave other active scenes alone.
+    static func update(owner: ObjectIdentifier, holdsAwake: Bool) {
+        if holdsAwake {
+            if owners.insert(owner).inserted, owners.count == 1 {
+                previousSetting = UIApplication.shared.isIdleTimerDisabled
+                UIApplication.shared.isIdleTimerDisabled = true
+            }
+        } else if owners.remove(owner) != nil, owners.isEmpty {
+            UIApplication.shared.isIdleTimerDisabled = previousSetting
+        }
     }
 }
 
@@ -84,6 +134,7 @@ private final class ClockWebView: WKWebView {
 @MainActor
 private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
     let location = LocationBridge()
+    let stayAwake = StayAwakeBridge()
     let webResources = BundledWebHandler(root: Bundle.main.bundleURL.appendingPathComponent("app", isDirectory: true))
     private var needsReload = false
     private var sceneIsActive = false
@@ -115,12 +166,17 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     func updateScene(phase: ScenePhase, in webView: WKWebView) {
         let wasActive = sceneIsActive
         sceneIsActive = phase == .active
+        updateStayAwake(in: webView)
         guard sceneIsActive else { return }
         if needsReload {
             load(webView)
         } else if !wasActive {
             publishBrightness(in: webView, force: true)
         }
+    }
+
+    func updateStayAwake(in webView: WKWebView) {
+        stayAwake.updatePresentation(active: sceneIsActive && webView.window?.windowScene != nil)
     }
 
     func publishBrightness(in webView: WKWebView, force: Bool = false) {
@@ -285,7 +341,16 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
                 report = ["ok": false, "error": error.localizedDescription]
             }
             Task { @MainActor in
-                self?.finishSmoke(report)
+                var verifiedReport = report
+                if report["ok"] as? Bool == true {
+                    let staysAwake = UIApplication.shared.isIdleTimerDisabled
+                    verifiedReport["nativeStayAwake"] = staysAwake
+                    if !staysAwake {
+                        verifiedReport["ok"] = false
+                        verifiedReport["error"] = "The foreground app did not disable the idle timer"
+                    }
+                }
+                self?.finishSmoke(verifiedReport)
             }
         }
     }
@@ -407,7 +472,8 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         document.getElementById("duror-seasonal-back").click();
         if (!seasonalPage.hidden || !fitsViewport(wheelPage)) throw new Error("The seasonal calendar failed to return to the wheel");
         document.getElementById("duror-back").click();
-        for (const [brightness, expected] of [[0, true], [0.8, false]]) {
+        const samples = [[null, false], [0.18, false], [0.16, false], [0.12, true], [0.15, true], [0.17, false]];
+        for (const [brightness, expected] of samples) {
           dispatchEvent(new CustomEvent("eclockbrightnesschange", { detail: { brightness } }));
           if (root.hasAttribute("data-room-dim") !== expected || root.dataset.theme !== (expected ? "dark" : "light")) {
             throw new Error("Automatic dimming did not switch between dark and the selected theme");
@@ -415,6 +481,11 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         }
         if (JSON.parse(localStorage.getItem(settingsKey)).display.theme !== "light") {
           throw new Error("Automatic dimming replaced the saved theme");
+        }
+        if (!document.getElementById("keep-awake").checked
+            || document.getElementById("ipad-display-settings").hidden
+            || typeof window.webkit.messageHandlers.eClockStayAwake?.postMessage !== "function") {
+          throw new Error("The native keep-awake setting or bridge was missing");
         }
       } finally {
         if (savedSettings === null) localStorage.removeItem(settingsKey);

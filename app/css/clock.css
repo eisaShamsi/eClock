@@ -339,7 +339,7 @@ body {
   display: block;
   margin-block: 0.075em 0.12em;
   font-size: calc(3rem * var(--font-scale));
-  font-size: min(28cqi, var(--clock-size-limit, 100vmax), calc(var(--clock-size) * var(--font-scale)));
+  font-size: min(var(--clock-width-limit, 28cqi), var(--clock-size-limit, 100vmax), calc(var(--clock-size) * var(--font-scale)));
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
@@ -347,7 +347,7 @@ body {
 }
 
 body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
-  font-size: min(19cqi, var(--clock-size-limit, 100vmax), calc(var(--clock-with-seconds-size) * var(--font-scale)));
+  font-size: min(var(--clock-seconds-width-limit, 19cqi), var(--clock-size-limit, 100vmax), calc(var(--clock-with-seconds-size) * var(--font-scale)));
 }
 
 .clock-time[data-hour-cycle="h23"] #clock-value,
@@ -415,6 +415,10 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   --ipad-safe-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+:root[data-platform="ipad"]:has(input[name="numberingSystem"][value="arab"]:checked) {
+  --ipad-clock-seconds-width: 19.75cqi;
+}
+
 :root[data-platform="ipad"] body {
   block-size: 100dvh;
   min-block-size: 0;
@@ -441,25 +445,47 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 }
 
 :root[data-platform="ipad"] .display {
-  --ipad-clock-height: 18cqh;
   container-type: size;
-  grid-template-rows: auto minmax(min-content, 1fr);
+  grid-template-rows: minmax(0, 5fr) minmax(min-content, 8fr);
   gap: 4px;
   min-block-size: 0;
   padding-block: 4px;
 }
 
-:root[data-platform="ipad"] .display:has(#prayer-times:not([hidden])) {
-  --ipad-prayer-reserve: 5cqh;
-}
-
-:root[data-platform="ipad"] .display:has(#duror-launcher:not([hidden])) {
-  --ipad-duror-reserve: 3cqh;
-}
-
 :root[data-platform="ipad"] .clock-face {
-  --clock-size-limit: max(2rem, calc(var(--ipad-clock-height) - var(--ipad-prayer-reserve, 0px) - var(--ipad-duror-reserve, 0px)));
+  --clock-size: clamp(2rem, 30cqi, 18rem);
+  --clock-with-seconds-size: clamp(1.75rem, 19.5cqi, 15.5rem);
+  --clock-width-limit: 34cqi;
+  --clock-seconds-width-limit: var(--ipad-clock-seconds-width, 21.5cqi);
+  --clock-size-limit: 54cqh;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: center;
+  min-block-size: 0;
   line-height: 1.18;
+}
+
+:root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden])) {
+  --clock-size-limit: 48cqh;
+}
+
+:root[data-platform="ipad"] .clock-face:has(#zone-status:not(:empty)) {
+  --clock-size-limit: 40cqh;
+}
+
+:root[data-platform="ipad"] .clock-face:lang(my) {
+  --clock-seconds-width-limit: 19cqi;
+}
+
+:root[data-platform="ipad"] .clock-face:lang(fa),
+:root[data-platform="ipad"][data-font-family="arial"] .clock-face:lang(ar) {
+  --clock-seconds-width-limit: 19.75cqi;
+}
+
+:root[data-platform="ipad"][data-font-family="noto-naskh-arabic"] .clock-face:lang(ar) {
+  --clock-seconds-width-limit: 21.5cqi;
 }
 
 @media (orientation: landscape) and (min-width: 40rem) {
@@ -468,8 +494,10 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
     grid-template-rows: minmax(min-content, 1fr);
   }
 
-  :root[data-platform="ipad"] .display .clock-face {
-    --clock-size-limit: 36cqh;
+  :root[data-platform="ipad"] .clock-face {
+    --clock-zone-width-limit: 6cqi;
+    --clock-date-width-limit: 6.75cqi;
+    --clock-secondary-width-limit: 5.8cqi;
   }
 }
 
@@ -477,28 +505,56 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   margin-block: 0.05em 0.08em;
 }
 
+:root[data-platform="ipad"] .clock-time[data-hour-cycle="h12"] {
+  --clock-width-limit: 29cqi;
+}
+
+:root[data-platform="ipad"] .clock-face:lang(fa) .clock-time[data-hour-cycle="h12"] {
+  --clock-width-limit: 28cqi;
+}
+
+:root[data-platform="ipad"] .clock-time:has(.clock-seconds) {
+  --clock-width-limit: 31cqi;
+}
+
+:root[data-platform="ipad"] .clock-face:lang(my) .clock-time:has(.clock-seconds) {
+  --clock-width-limit: 30cqi;
+}
+
 :root[data-platform="ipad"] #clock-value {
   display: block;
 }
 
 :root[data-platform="ipad"] .clock-zone {
-  font-size: min(calc(1rem * var(--font-scale)), max(0.65rem, 2.2cqh));
+  font-size: min(calc(1.65rem * var(--font-scale)), var(--clock-zone-width-limit, 4.7cqi), 7.5cqh);
 }
 
 :root[data-platform="ipad"] :is(.clock-weekday, .clock-date) {
-  font-size: min(calc(1.3rem * var(--font-scale)), max(0.78rem, 2.9cqh));
+  font-size: min(calc(2rem * var(--font-scale)), var(--clock-date-width-limit, 4.9cqi), 9cqh);
 }
 
 :root[data-platform="ipad"] .clock-secondary-date {
-  font-size: min(calc(1.025rem * var(--font-scale)), max(0.65rem, 2.35cqh));
+  font-size: min(calc(1.5rem * var(--font-scale)), var(--clock-secondary-width-limit, 4.1cqi), 7cqh);
+}
+
+:root[data-platform="ipad"] #zone-status:not(:empty) {
+  margin-block-start: 0.25rem;
+  font-size: min(calc(1rem * var(--font-scale)), 3.5cqi, 5.75cqh);
 }
 
 @media (max-width: 46rem), (max-height: 46rem) {
   :root[data-platform="ipad"] .display {
     position: relative;
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
     align-content: start;
     align-content: safe center;
     overflow: auto;
     overscroll-behavior: contain;
+  }
+
+  :root[data-platform="ipad"] .display .clock-face {
+    --clock-size-limit: 18cqh;
+    container-type: inline-size;
   }
 }

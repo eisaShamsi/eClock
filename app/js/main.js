@@ -42,7 +42,7 @@ const settings = createPreferences(browserStorage("localStorage"));
 const platform = createPlatform(window);
 if (platform.native) {
   document.documentElement.dataset.platform = "ipad";
-  document.getElementById("auto-dim-settings").hidden = false;
+  document.getElementById("ipad-display-settings").hidden = false;
   enableHeaderControls(document, window);
 }
 const applyDisplayPreferences = createDisplayView(document);
@@ -129,7 +129,7 @@ function synchronizeControls() {
 
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    theme, fontScale, fontFamily, autoDim, hijriAdjustment, showWeekNumbers,
+    theme, fontScale, fontFamily, autoDim, keepAwake, hijriAdjustment, showWeekNumbers,
     showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
   } = effectivePreferences();
   prayerTimesOption.checked = showPrayerTimes;
@@ -161,6 +161,8 @@ function synchronizeControls() {
   form.elements.namedItem("theme").value = theme;
   form.elements.namedItem("fontFamily").value = fontFamily;
   form.elements.namedItem("autoDim").checked = autoDim;
+  form.elements.namedItem("keepAwake").checked = keepAwake;
+  platform.setKeepAwake?.(keepAwake);
   fontScaleSelect.value = String(fontScale);
   const percent = new Intl.NumberFormat(messages.locale, { style: "percent", numberingSystem });
   for (const option of fontScaleSelect.options) {

@@ -8,7 +8,9 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
-- An Alarms button below the clock date opens an editor for up to four separately named and enabled daily alarms. A new alarm starts disabled at 07:00 in the clock's chosen zone. Six original tones are available offline, including three new tones. Foreground alarms due in the same minute ring in saved order, with Stop advancing the queue. With permission, iPadOS handles one repeating local notification per enabled alarm outside eClock. [Tone sources](app/assets/audio/alarms/SOURCES.md)
+- An Alarms button below the clock date opens an editor for up to four separately named and enabled alarms. A new alarm starts disabled at 07:00 with daily repeat in the clock's chosen zone. Six original tones are available offline, including three new tones. Foreground alarms due in the same minute ring in saved order, with Stop advancing the queue. [Tone sources](app/assets/audio/alarms/SOURCES.md)
+- One-time, daily, and selected-weekday schedules. A one-time alarm saves its next valid date when enabled and switches off after playback or a missed occurrence. With permission, iPadOS schedules a notification for the one-time or daily alarm, or one repeating notification per selected weekday.
+- Optional iPad authentication for eClock controls with a manual lock and relock on backgrounding or display reload. The clock, photo display, and audio Stop remain accessible. Authentication uses the operating system's configured biometrics or passcode.
 - Opt-in photo screensaver in Display settings. The foreground clock alternates ten minutes of dashboard and ten minutes of a full-screen bundled photograph with live time. Tap or press Escape to return. The four images rotate offline. [Photo credits](app/assets/screensaver/SOURCES.md)
 - An optional Guided Access reminder on the iPad clock opens setup instructions until iPadOS confirms an active session. iPadOS starts the session and manages exit authentication.
 - Temporary calendar-day previews show the selected date and its local prayer schedule. Today returns to the live view. The live clock and adhan follow their existing schedules.
@@ -38,7 +40,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
-- Candidate `0.5.0 (7)` opens with an empty alarm list on a fresh install and migrates a customized Build 6 alarm as the first entry on update.
+- Candidate `0.5.0 (8)` lists saved alarms vertically under the Alarms button and gives Arabic labels and alarm names room to shape and wrap. It retains Build 6 singleton migration and defaults prior alarm entries to daily repeat.
+- The iPad dashboard disables double-tap zoom and preserves pinch zoom.
 - Calendar day numerals grow to fit the available cell space in portrait and landscape. Paired cells keep both dates visible, with the secondary numeral smaller.
 - Foreground adhan uses native iPad audio after launch with the saved setting. Browser sessions continue to use Web Audio activation.
 - Candidate `0.5.0 (5)` now holds the iPad idle timer automatically for foreground eClock windows. The hold starts with the native view, survives temporary loss of focus, and releases when the last foreground window leaves.

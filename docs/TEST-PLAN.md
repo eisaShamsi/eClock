@@ -172,6 +172,8 @@ Verify that automatic numerals select `arab` in Arabic and `latn` for the other 
 
 Exercise the minimum, normal, and maximum supported font settings and any intermediate boundary needed to reproduce layout regressions. Check clock, calendar, settings, and About in both orientations, with long translations and formatted dates. Verify readable content and that clipping or overlap cannot hide labels, values, or controls.
 
+In a six-row month with two-digit days, check that the primary numerals use the room available in their cells. In a paired month, verify that the secondary numeral remains smaller and both lines stay within each cell without overlap or clipping. Repeat in both orientations with a Gregorian and a Hijri primary, Arabic-Indic and Western numerals, and optional week numbers, the prayer schedule, and the Dirat Al-Duror launcher both enabled and disabled. The complete calendar and enabled sections must continue to fit with Settings closed.
+
 ### T-UI-006
 
 In the installed app on the target iPad in landscape, operate clock settings, both calendars and their controls, and About by touch. Repeat at representative text sizes. Rotate into landscape mid-session and confirm that settings and the visible calendar context survive.

@@ -498,6 +498,14 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         const clockDate = document.getElementById("clock-date");
         const liveDate = clockDate.dateTime;
         const previewButton = document.querySelector('#calendar-days button[data-calendar-ordinal]:not([aria-current="date"])');
+        const cellBounds = previewButton.parentElement.getBoundingClientRect();
+        for (const value of previewButton.querySelectorAll(".calendar-day-primary, .calendar-day-secondary")) {
+          const bounds = value.getBoundingClientRect();
+          if (bounds.left < cellBounds.left - 1 || bounds.right > cellBounds.right + 1
+              || bounds.top < cellBounds.top - 1 || bounds.bottom > cellBounds.bottom + 1) {
+            throw new Error("A calendar numeral exceeded its date cell");
+          }
+        }
         previewButton.click();
         if (clockDate.dateTime === liveDate || !document.querySelector('#calendar-days button[aria-pressed="true"]')) {
           throw new Error("Selecting a calendar day did not preview its date");

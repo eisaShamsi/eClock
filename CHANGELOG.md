@@ -35,6 +35,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Calendar day numerals grow to fit the available cell space in portrait and landscape. Paired cells keep both dates visible, with the secondary numeral smaller.
 - Candidate `0.5.0 (5)` now holds the iPad idle timer automatically for foreground eClock windows. The hold starts with the native view, survives temporary loss of focus, and releases when the last foreground window leaves.
 - Dirat Al-Duror supports dragging the pointer tip outside the rim and formats the selected day in the configured primary and available secondary calendars.
 - Candidate `0.5.0 (4)` enlarges the clock within the balanced layout while preserving the complete month grid, enabled extras, and 4 CSS px clock-to-calendar gap.

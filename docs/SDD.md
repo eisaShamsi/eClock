@@ -18,14 +18,14 @@ Bundle the shared HTML, CSS, and native JavaScript frontend inside an iPad appli
 app/
   index.html                 Application entry point
   sw.js                      Service worker for browser development and regression tests
-  assets/                    Flag, fonts and essential local media
+  assets/                    Flag, fonts, audio and screensaver photos
   css/                       Responsive layout, component and theme styles
   locales/                   UTF-8 message packs and reviewed locale registry
   js/
     main.js                  Bootstrap and application composition
     platform.js              Platform metadata, location and alarm adapters
     clock/                   System clock, scheduling and time-zone adapter
-    alarm/                   Daily wall-clock matching and bundled tone playback
+    alarm/                   Daily alarm records, matching and bundled tone playback
     calendar/                Gregorian/Hijri dates, grid and navigation
     i18n/                    Locale loading, messages, formatters and preferences
     settings/                Defaults, validation, migration and storage
@@ -56,11 +56,13 @@ The UI offers an Abu Dhabi entry alongside Dubai. The saved Abu Dhabi choice use
 
 Display `h23` as four digits in hour-minute order. Give optional seconds a narrow non-breaking separator and a smaller type size. Provide equivalent text for assistive technology with distinct hour, minute, and second fields. The `h12` display retains colons and the locale's day-period marker.
 
-### Daily alarm
+### Daily alarms
 
-Store one alarm's enabled state, wall-clock time and tone with the local preferences. Match only the live clock snapshot's current minute in its effective time zone. A civil-day receipt prevents replay within the same day after Stop, clock correction or duplicate observations of a repeated wall-clock minute. Keep the alarm logic independent of the selected calendar preview and prayer-time controller. Offer a short preview of each packaged tone and cap active foreground ringing at about one minute. [Timing design verification](TEST-PLAN.md#t-clk-005) · [Original tone files and license](../app/assets/audio/alarms/SOURCES.md)
+Store an ordered list of up to four alarms in local preferences. Each entry has a stable identifier, optional name, enabled state, wall-clock time, and tone. The clock's Alarms button opens an editor with separate controls for each entry. Migrate a Build 6 singleton if it was enabled or its time or tone differs from the former default. Unchanged singleton defaults produce an empty list. A new entry starts disabled at `07:00` with the twin-bell tone. [Alarm records](../app/js/alarm/records.js) · [Original tone files and license](../app/assets/audio/alarms/SOURCES.md)
 
-The native bridge accepts requests from the bundled main frame. It checks notification authorization and prompts only on an explicit action. With authorization, replace one app-owned repeating calendar notification in the selected clock zone, or follow the system zone when using device time. Remove that request when disabled. Bundle PCM WAV files for native foreground playback and place the same files at the app bundle root for notification sounds. Suppress the app's own notification presentation while the foreground clock handles the alarm. Outside the app, iPadOS handles standard notification delivery and sound according to its settings. [Apple local notifications](https://developer.apple.com/documentation/usernotifications/scheduling-a-notification-locally-from-your-app) · [Apple custom notification sounds](https://developer.apple.com/documentation/usernotifications/unnotificationsound)
+Match each enabled alarm against the live clock's current minute in its effective time zone. A per-alarm civil-day receipt prevents replay after Stop, clock correction, or a repeated daylight-saving minute. Queue simultaneous occurrences in saved order. Stop or a 60-second cap advances to the next alarm. Clear the queue when the view leaves the foreground, and remove entries that are disabled, deleted, or rescheduled while waiting. Calendar previews and the prayer-time controller keep their independent schedules. [Alarm verification](TEST-PLAN.md#t-clk-005)
+
+The native bridge accepts requests from the bundled main frame and prompts for notification authorization only after an explicit user action. Reconcile one app-owned repeating calendar notification per enabled alarm with the selected clock zone, using the device zone when selected. Remove obsolete requests, including the old singleton request, and replace requests whose schedule or sound changed. Bundle six PCM WAVs for native foreground previews and ringing and copy them to the app bundle root for notification sounds. Suppress the app's own alarm notification presentation while the foreground clock handles ringing. Outside the app, iPadOS delivers standard local notifications and sounds according to its settings. [Apple local notifications](https://developer.apple.com/documentation/usernotifications/scheduling-a-notification-locally-from-your-app) · [Apple custom notification sounds](https://developer.apple.com/documentation/usernotifications/unnotificationsound)
 
 ### Civil dates and navigation
 
@@ -140,13 +142,17 @@ Automatic dimming derives a temporary rendered theme from UIKit's current screen
 
 Manage the app's idle timer in UIKit starting when a native eClock view attaches to a foreground scene. Acquire the hold without waiting for WebKit and reassert it on scene and application activation. Preserve the hold during transient foreground inactivity. Release it on scene background, disconnect, or view detach and restore the prior idle-timer state once the last foreground window leaves. [UIKit idle timer](https://developer.apple.com/documentation/uikit/uiapplication/isidletimerdisabled) · [Keep-awake verification](TEST-PLAN.md#t-sys-007)
 
-Display the system's current Guided Access session status in the installed iPad app's display settings. Provide setup instructions for installing a Guided Access passcode and enabling supported biometrics in iPadOS. UIKit reports whether the session is active. iPadOS manages session entry, exit, and authentication as well as device locking and the app sandbox. Record protected exit on physical iPad separately from the app's foreground idle-timer check. [Guided Access on iPadOS 17](https://support.apple.com/guide/ipad/lock-ipad-to-one-app-with-guided-access-ipada16d1374/17.0/ipados/17.0) · [Apple iPadOS sandboxing](https://support.apple.com/en-ie/guide/security-pdf/sec15bfe098e/1/web/1) · [Guided Access verification](TEST-PLAN.md#guided-access-exit-verification)
+Display the system's current Guided Access session status in the installed iPad app's display settings. Provide setup instructions for setting a Guided Access passcode and enabling supported biometrics in iPadOS. An opt-in clock reminder opens these instructions when UIKit has not confirmed an active session. iPadOS manages session entry, exit, and authentication as well as device locking and the app sandbox. Record protected exit on physical iPad separately from the app's foreground idle-timer check. [Guided Access on iPadOS 17](https://support.apple.com/guide/ipad/lock-ipad-to-one-app-with-guided-access-ipada16d1374/17.0/ipados/17.0) · [Apple iPadOS sandboxing](https://support.apple.com/en-ie/guide/security-pdf/sec15bfe098e/1/web/1) · [Guided Access verification](TEST-PLAN.md#guided-access-exit-verification)
 
 Use native controls, visible focus, accessible names, keyboard navigation, and a calendar table with associated weekday headers. Identify today through a visible shape or label and accessible current-date semantics. Preserve sensible source and focus order through reflow and orientation changes. Clock ticks update the display without becoming continuous screen-reader announcements. Test VoiceOver, zoom, contrast, and controls in both directions and orientations on the target device.
 
 Use bold day numbers in both calendars. The typeface control offers the system typeface, Dubai, Calibri, Arial, Noto Sans Arabic, and Noto Naskh Arabic. Use the corresponding installed brand font when the device exposes it, then the distinct licensed fallback mapped to that selection. Fonts may fall back by script when glyphs require it. Bundle font files and license notices with the app. [Typeface sources and licenses](../app/assets/fonts/SOURCES.md)
 
 About shows the app name, the packaged SemVer version, and both exact attribution lines. Place the locally bundled UAE flag between branding and attribution. Center it horizontally, preserve its 2:1 width-to-height ratio, and prevent layout, theme, or direction changes from transforming it. The visual left quarter is the full-height red hoist, and the remaining area has equal green, white, and black bands from top to bottom. Use the Cabinet's digital colors (`#C8102E`, `#00843D`, `#FFFFFF`, `#000000`) and an accessible description. Keep founder and contributor recognition distinct as defined by [AUTHORS.md](../AUTHORS.md). [UAE Cabinet flag guidelines](https://uaecabinet.ae/en/download-publication/the-uae-flag-usage-guideline#page=11)
+
+### Photo screensaver
+
+The saved Display toggle starts a foreground timer in the clock dashboard. Alternate a ten-minute dashboard phase with a ten-minute overlay phase and advance through four packaged photos on each overlay entry. Feed the overlay the existing live clock snapshot so it follows the same zone, numeral system, and time format. Fit the image to the viewport and keep the time and return button readable in both orientations. Pause the cycle when the view switches, a modal or Settings opens, audio rings or plays the adhan, or the app loses foreground visibility. A tap or Escape dismisses the overlay and starts a new dashboard interval. While visible, the overlay receives focus and the underlying dashboard and header are inert. The native idle-timer hold continues independently. [Screensaver controller](../app/js/ui/photo-screensaver.js) · [Photo sources](../app/assets/screensaver/SOURCES.md) · [Screensaver verification](TEST-PLAN.md#t-ui-010)
 
 <a id="preferences"></a>
 
@@ -166,7 +172,7 @@ Verify persistence after relaunch and updates in the installed app. Its private 
 
 ## Offline, installation, and release lifecycle
 
-The App Store package contains the complete web asset set. Include the entry shell, CSS, JavaScript modules, flag, locales, fonts, city and calendar data, audio, and offline credits. Use one stable local resource origin through the app's version changes. Validate the archive so a missing or inconsistent asset blocks the candidate before distribution. Native launch uses bundled resources and does not register the browser service worker.
+The App Store package contains the complete web asset set. Include the entry shell, CSS, JavaScript modules, flag, locales, fonts, city and calendar data, audio, screensaver photos, and credits. Use one stable local resource origin through the app's version changes. Validate the archive so a missing or inconsistent asset blocks the candidate before distribution. Native launch uses bundled resources and does not register the browser service worker.
 
 Configure the native target for the iPad device family and deployment target 17.0. Provide the native icon and display name. Pass the app bundle's marketing version and build number to About. A signed Apple build installs and updates as one package, with the existing app container retaining validated preferences and imported recordings. Verify the real package through the first offline launch, repeated cold launch, versioned upgrade and release identity tests. [App Store release plan](APP-STORE-RELEASE.md) · [Test plan](TEST-PLAN.md#evidence-and-release-workflow)
 

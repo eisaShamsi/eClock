@@ -12,7 +12,7 @@ This design serves the 23 original requirements and owner-approved refinements i
 
 ## Architecture and proposed directory structure
 
-Bundle the shared HTML, CSS, and native JavaScript frontend inside an iPad application and render it in `WKWebView`. The web runtime provides the device clock, time-zone formatting, and local storage. Use a small platform adapter for app version metadata and system location permission. Keep the domain model independent of the DOM and storage so that fixed timestamps, civil dates, and settings can be exercised in automated tests. Use the system font stack and package fonts needed for script coverage.
+Bundle the shared HTML, CSS, and native JavaScript frontend inside an iPad application and render it in `WKWebView`. The web runtime provides the device clock, time-zone formatting, and local storage. Use a small platform adapter for app version metadata, system location permission, and local alarm notifications and audio. Keep the domain model independent of the DOM and storage so that fixed timestamps, civil dates, and settings can be exercised in automated tests. Use the system font stack and package fonts needed for script coverage.
 
 ```text
 app/
@@ -23,8 +23,9 @@ app/
   locales/                   UTF-8 message packs and reviewed locale registry
   js/
     main.js                  Bootstrap and application composition
-    platform.js              Platform metadata and location adapter
+    platform.js              Platform metadata, location and alarm adapters
     clock/                   System clock, scheduling and time-zone adapter
+    alarm/                   Daily wall-clock matching and bundled tone playback
     calendar/                Gregorian/Hijri dates, grid and navigation
     i18n/                    Locale loading, messages, formatters and preferences
     settings/                Defaults, validation, migration and storage
@@ -54,6 +55,12 @@ The bundled IANA `zone.tab` catalog from release `2026f` contains 418 geographic
 The UI offers an Abu Dhabi entry alongside Dubai. The saved Abu Dhabi choice uses the application key `abu-dhabi` and resolves to `Asia/Dubai` for calculation. The selected entry retains its own localized label. Both choices produce the same time, date, and calendar transitions.
 
 Display `h23` as four digits in hour-minute order. Give optional seconds a narrow non-breaking separator and a smaller type size. Provide equivalent text for assistive technology with distinct hour, minute, and second fields. The `h12` display retains colons and the locale's day-period marker.
+
+### Daily alarm
+
+Store one alarm's enabled state, wall-clock time and tone with the local preferences. Match only the live clock snapshot's current minute in its effective time zone. A civil-day receipt prevents replay within the same day after Stop, clock correction or duplicate observations of a repeated wall-clock minute. Keep the alarm logic independent of the selected calendar preview and prayer-time controller. Offer a short preview of each packaged tone and cap active foreground ringing at about one minute. [Timing design verification](TEST-PLAN.md#t-clk-005) · [Original tone files and license](../app/assets/audio/alarms/SOURCES.md)
+
+The native bridge accepts requests from the bundled main frame. It checks notification authorization and prompts only on an explicit action. With authorization, replace one app-owned repeating calendar notification in the selected clock zone, or follow the system zone when using device time. Remove that request when disabled. Bundle PCM WAV files for native foreground playback and place the same files at the app bundle root for notification sounds. Suppress the app's own notification presentation while the foreground clock handles the alarm. Outside the app, iPadOS handles standard notification delivery and sound according to its settings. [Apple local notifications](https://developer.apple.com/documentation/usernotifications/scheduling-a-notification-locally-from-your-app) · [Apple custom notification sounds](https://developer.apple.com/documentation/usernotifications/unnotificationsound)
 
 ### Civil dates and navigation
 
@@ -91,7 +98,7 @@ Use the pinned Hijri Calendar implementation as the reference for calculation re
 
 During the scheduled minute, accent the matching prayer tile and expose a text marker and a polite status announcement. Use the same rounded event instant for display and scheduling so a user's language, numerals, 12/24-hour mode, and separate clock zone leave the trigger unchanged. Sunrise stays visible in the schedule. It has no prayer trigger.
 
-Store the adhan playback switch separately within Prayer times settings. It defaults to off. Turning it on through Settings activates Web Audio in the current session. WebKit can require another gesture after reopening or interrupting audio, so Settings offers a session activation button when needed. After activation, decode the selected recordings for Fajr and the other four prayers. The foreground clock checks the active prayer minute and remembers the latest observed prayer instants to suppress repeats on refresh or clock correction. It skips missed calls after the matching minute and stops playback on opt-out, hiding the prayer schedule, or leaving the foreground. Confirm actual playback and gesture requirements in the installed app on the target device. [Adhan verification](TEST-PLAN.md#t-cal-016)
+Store the adhan playback switch separately within Prayer times settings. It defaults to off. The installed iPad app sends foreground playback through the native bridge to `AVAudioPlayer`, using the saved setting after a relaunch. Request the `AVAudioSession` playback category for the recording so the call can be heard in Silent Mode at the device's media volume and current audio output. The browser harness uses Web Audio and offers a session activation control where a user gesture is required. The foreground clock checks the active prayer minute and remembers recent prayer instants to suppress repeats on refresh or clock correction. It skips missed calls after the matching minute and stops playback on opt-out, hiding the prayer schedule, or leaving the foreground. Full adhan recordings are foreground audio. A standard iPadOS notification uses a custom sound shorter than 30 seconds. [Apple playback audio session](https://developer.apple.com/documentation/avfaudio/avaudiosession/category-swift.struct/playback) · [Apple custom notification sounds](https://developer.apple.com/documentation/usernotifications/unnotificationsound) · [Adhan verification](TEST-PLAN.md#t-cal-016)
 
 #### Adhan recording selection and stop
 
@@ -99,7 +106,7 @@ Save the selected recording identifier in `calendar.adhanRecordingId` independen
 
 For a slot without a bundled track, let the user choose or remove an audio file. Web Audio verifies that the file can be decoded before an IndexedDB transaction saves its bytes under the selected recording ID and slot. A failed replacement leaves the previously saved file available. The browser stores these files in its own context on the device. Adding, changing, playing, or removing an added file uses no network request for that file. The regular slot serves Dhuhr, Asr, Maghrib, and Isha. If a regular recording is available and the selected option has no Fajr track, play the bundled dawn call at Fajr. A supplied Fajr track can play on its own. A regular call remains silent while its slot is empty. An option with both slots empty prompts the user to add a recording.
 
-Show a localized stop button during playback. On activation, stop and disconnect the current audio source and hide the button. Keep the scheduled event marked as handled so repeated updates within the same minute cannot restart it. The prayer highlight and saved opt-in continue to follow their own state. A later prayer can play when the app is in the foreground and session audio is ready. [Recording selection and stop procedure](TEST-PLAN.md#t-cal-017)
+Show a localized stop button during playback. On activation, stop the current recording and hide the button. Keep the scheduled event marked as handled so repeated updates within the same minute cannot restart it. The prayer highlight and saved opt-in continue to follow their own state. A later prayer can play when the app is in the foreground with its audio path available. The recording settings offer regular and Fajr previews when the corresponding recording is available. Previews use the selected playback path and leave the live prayer schedule independent. [Recording selection and stop procedure](TEST-PLAN.md#t-cal-017)
 
 ### Dirat Al-Duror
 
@@ -132,6 +139,8 @@ Keep the principal dashboard within the visible screen when Settings is closed. 
 Automatic dimming derives a temporary rendered theme from UIKit's current screen brightness and a session reference that tracks the highest valid reading since opt-in or launch. Enter the dark theme and apply the smooth brightness filter below 0.35 when the drop reaches the larger of 0.03 and a quarter of the reference. Restore the saved theme and full content brightness if the drop is half that trigger or less, brightness reaches 0.35, or the setting is turned off. Invalid readings clear the reference and exit the override. The content brightness factor stays at or above 0.70. iPadOS retains control over system brightness. [Dimming verification](TEST-PLAN.md#t-ui-009)
 
 Manage the app's idle timer in UIKit starting when a native eClock view attaches to a foreground scene. Acquire the hold without waiting for WebKit and reassert it on scene and application activation. Preserve the hold during transient foreground inactivity. Release it on scene background, disconnect, or view detach and restore the prior idle-timer state once the last foreground window leaves. [UIKit idle timer](https://developer.apple.com/documentation/uikit/uiapplication/isidletimerdisabled) · [Keep-awake verification](TEST-PLAN.md#t-sys-007)
+
+Display the system's current Guided Access session status in the installed iPad app's display settings. Provide setup instructions for installing a Guided Access passcode and enabling supported biometrics in iPadOS. UIKit reports whether the session is active. iPadOS manages session entry, exit, and authentication as well as device locking and the app sandbox. Record protected exit on physical iPad separately from the app's foreground idle-timer check. [Guided Access on iPadOS 17](https://support.apple.com/guide/ipad/lock-ipad-to-one-app-with-guided-access-ipada16d1374/17.0/ipados/17.0) · [Apple iPadOS sandboxing](https://support.apple.com/en-ie/guide/security-pdf/sec15bfe098e/1/web/1) · [Guided Access verification](TEST-PLAN.md#guided-access-exit-verification)
 
 Use native controls, visible focus, accessible names, keyboard navigation, and a calendar table with associated weekday headers. Identify today through a visible shape or label and accessible current-date semantics. Preserve sensible source and focus order through reflow and orientation changes. Clock ticks update the display without becoming continuous screen-reader announcements. Test VoiceOver, zoom, contrast, and controls in both directions and orientations on the target device.
 

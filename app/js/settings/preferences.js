@@ -1,3 +1,5 @@
+import { DEFAULT_ALARM_TIME, normalizeAlarmTime } from "../alarm/timing.js";
+import { ALARM_TONES, DEFAULT_ALARM_TONE } from "../alarm/tones.js";
 import { CALENDAR_MODES, isHijriAdjustment } from "../calendar/modes.js";
 import { CLOCK_TIME_ZONES } from "../clock/time-zones.js";
 import { getLocale } from "../i18n/locales.js";
@@ -32,6 +34,9 @@ const DEFAULTS = Object.freeze({
   fontScale: 100,
   fontFamily: "system",
   autoDim: false,
+  alarmEnabled: false,
+  alarmTime: DEFAULT_ALARM_TIME,
+  alarmTone: DEFAULT_ALARM_TONE,
 });
 
 function normalize(values) {
@@ -64,6 +69,9 @@ function normalize(values) {
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
     fontFamily: FONT_FAMILIES.includes(values.fontFamily) ? values.fontFamily : DEFAULTS.fontFamily,
     autoDim: values.autoDim === true,
+    alarmEnabled: values.alarmEnabled === true,
+    alarmTime: normalizeAlarmTime(values.alarmTime) ?? DEFAULTS.alarmTime,
+    alarmTone: Object.hasOwn(ALARM_TONES, values.alarmTone) ? values.alarmTone : DEFAULTS.alarmTone,
   };
 }
 
@@ -113,6 +121,9 @@ export function createPreferences(storage) {
       fontScale: saved?.display?.fontScale,
       fontFamily: saved?.display?.fontFamily,
       autoDim: saved?.display?.autoDim,
+      alarmEnabled: saved?.alarm?.enabled,
+      alarmTime: saved?.alarm?.time,
+      alarmTone: saved?.alarm?.tone,
       ...pending,
     });
     return record;
@@ -127,7 +138,7 @@ export function createPreferences(storage) {
       const {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
         showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-        theme, fontScale, fontFamily, autoDim, ...clock
+        theme, fontScale, fontFamily, autoDim, alarmEnabled, alarmTime, alarmTone, ...clock
       } = preferences;
       const display = { ...record.display, theme, fontScale, fontFamily, autoDim };
       delete display.layout;
@@ -142,6 +153,7 @@ export function createPreferences(storage) {
           showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
         },
         display,
+        alarm: { ...record.alarm, enabled: alarmEnabled, time: alarmTime, tone: alarmTone },
       }));
       resetting = false;
       available = true;

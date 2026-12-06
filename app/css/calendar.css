@@ -369,3 +369,51 @@
     margin-block-start: 1px;
   }
 }
+
+@supports (container-type: size) and (font-size: 1cqh) {
+  .calendar-grid:has(.calendar-day-secondary) td {
+    block-size: max(calc(clamp(1.75rem, 4.6vmin, 2.75rem) * var(--font-scale)), calc(2.12em + 0.6rem));
+  }
+
+  :root[data-platform="ipad"] .calendar-grid:has(.calendar-day-secondary) td {
+    block-size: max(1.875rem, 3cqh, calc(1.76em + 4.75px));
+  }
+
+  .calendar-grid td:has(> .calendar-day) {
+    padding-block: 0;
+  }
+
+  /* The button follows its cell without changing the table's row sizing. */
+  .calendar-day {
+    --calendar-day-target: 62cqh;
+    --calendar-day-height-limit: 80cqh;
+    --calendar-day-size: min(calc(var(--calendar-day-target) * var(--font-scale)), var(--calendar-day-height-limit), 61cqi);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    block-size: 100%;
+    container-type: size;
+    line-height: 1.03;
+  }
+
+  .calendar-grid:has(.calendar-day-secondary) .calendar-day {
+    --calendar-day-target: 47cqh;
+    --calendar-day-height-limit: 55cqh;
+  }
+
+  .calendar-day::after {
+    content: none;
+  }
+
+  .calendar-day-primary {
+    font-size: var(--calendar-day-size);
+  }
+
+  .calendar-grid .calendar-day-secondary {
+    margin-block-start: min(2px, 4cqh);
+    font-size: calc(var(--calendar-day-size) * 0.57);
+  }
+}

@@ -65,6 +65,9 @@ jobs:
           assert filecmp.cmp("LICENSE", app / "LICENSE", shallow=False)
           for name in ["index.html", "js/main.js", "assets/audio/adhan-fajr.mp3"]:
               assert filecmp.cmp(Path("app") / name, app / "app" / name, shallow=False), name
+          for tone in ("twin-bell.wav", "digital-beep.wav", "rising-chime.wav"):
+              source = Path("app/assets/audio/alarms") / tone
+              assert filecmp.cmp(source, app / tone, shallow=False), tone
           print(f"Unsigned iPad device Release {info['CFBundleShortVersionString']} ({info['CFBundleVersion']}) passed package checks.")
           PY
 
@@ -144,6 +147,8 @@ jobs:
           assert not missing and not extra, f"Resource differences: missing {missing}, extra {extra}"
           changed = [name for name, path in source.items() if not filecmp.cmp(path, packaged[name], shallow=False)]
           assert not changed, f"Bundled resources differ from source: {changed}"
+          for tone in ("twin-bell.wav", "digital-beep.wav", "rising-chime.wav"):
+              assert filecmp.cmp(bundle / "app/assets/audio/alarms" / tone, bundle / tone, shallow=False), tone
           print(f"iPad-only deployment target {info['MinimumOSVersion']}; {len(source)} resources match source.")
           PY
 
@@ -233,11 +238,18 @@ jobs:
           assert smoke["build"] == info["CFBundleVersion"], smoke
           assert smoke["origin"] == "eclock://app", smoke
           assert smoke["locale"] == "ar-AE", smoke
-          assert set(smoke["fetched"]) == {"./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3"}, smoke
+          assert set(smoke["fetched"]) == {
+              "./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3",
+              "./assets/audio/alarms/twin-bell.wav", "./assets/audio/alarms/digital-beep.wav",
+              "./assets/audio/alarms/rising-chime.wav",
+          }, smoke
           assert smoke["localStorage"] is True and smoke["indexedDB"] is True, smoke
           assert smoke["nativeDisplayFit"] is True, smoke
           assert smoke["nativeHeaderControls"] is True, smoke
           assert smoke["nativeStayAwake"] is True, smoke
+          assert smoke["nativeAlarm"] is True, smoke
+          assert smoke["nativeAdhan"] is True, smoke
+          assert smoke["nativeGuidedAccessStatus"] is True, smoke
           print(json.dumps(smoke, ensure_ascii=False, indent=2))
           PY
 

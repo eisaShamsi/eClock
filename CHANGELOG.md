@@ -8,12 +8,14 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- An optional daily alarm in Settings. The initial time is 07:00 in the clock's selected time zone, the alarm defaults to off, and three original offline tones have a preview. A foreground alarm provides Stop and ends after about a minute. With permission, iPadOS handles the repeating local notification outside eClock. [Tone sources](app/assets/audio/alarms/SOURCES.md)
 - Temporary calendar-day previews show the selected date and its local prayer schedule. Today returns to the live view. The live clock and adhan follow their existing schedules.
 - An iPad-only Xcode project targeting iPadOS 17 and later, with the clock, calendars, audio and local data packaged for a first launch offline.
 - An About screen with the packaged version, UAE flag and founding attribution, plus an in-app privacy policy and restore defaults.
 - Saved adhan recording choice, with offline recordings from the Grand Mosque in Makkah and the Prophet’s Mosque in Madinah, and device-local audio files for Al-Azhar and Al-Aqsa. Missing Fajr tracks use the bundled dawn call when a regular recording is available.
 - A stop button during adhan playback. It ends the current call and leaves later calls enabled.
 - Prayer-tile highlighting and optional offline adhan with a distinct Fajr recording.
+- Adhan previews for regular prayers and Fajr in iPad Settings, and a separate Guided Access section with the system session status and instructions for securing exit.
 - Optional offline Dirat Al-Duror seasonal wheel with a calendar launcher and return control.
 - Optional device location inside Dirat Al-Duror for a session-only Suhail start, with a control to restore the 15 August Liwa reference.
 - Offline city search for prayer times, with a saved city selection and its name above the schedule.
@@ -34,6 +36,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Calendar day numerals grow to fit the available cell space in portrait and landscape. Paired cells keep both dates visible, with the secondary numeral smaller.
+- Foreground adhan uses native iPad audio after launch with the saved setting. Browser sessions continue to use Web Audio activation.
 - Candidate `0.5.0 (5)` now holds the iPad idle timer automatically for foreground eClock windows. The hold starts with the native view, survives temporary loss of focus, and releases when the last foreground window leaves.
 - Dirat Al-Duror supports dragging the pointer tip outside the rim and formats the selected day in the configured primary and available secondary calendars.
 - Candidate `0.5.0 (4)` enlarges the clock within the balanced layout while preserving the complete month grid, enabled extras, and 4 CSS px clock-to-calendar gap.

@@ -1,4 +1,5 @@
 import { getAdhanRecording } from "./adhan-recordings.js";
+import { createNativeAdhanAudio } from "./native-adhan-audio.js";
 
 const DEFAULT_RECORDING = getAdhanRecording("default");
 
@@ -14,7 +15,8 @@ function hasRecording(selection) {
   return Boolean(track(selection, "regular") || track(selection, "fajr"));
 }
 
-export function createAdhanAudio({ AudioContext, fileStore, onChange }) {
+export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlayback, eventTarget }) {
+  const native = nativePlayback && createNativeAdhanAudio(nativePlayback, eventTarget, onChange);
   let context;
   let activated = false;
   let resumeAttempt = 0;
@@ -26,6 +28,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange }) {
   function status() {
     if (selected.reading || selected.saving || selected.decoding) return "adhanActivating";
     if (!hasRecording(selected)) return "adhanRecordingUnavailable";
+    if (native) return native.failed ? "adhanUnavailable" : "adhanReady";
     if (!AudioContext || resumeFailed || selected.decodeFailed) return "adhanUnavailable";
     if (selected.decoded && context.state === "running") return "adhanReady";
     return "adhanNeedsActivation";
@@ -69,7 +72,17 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange }) {
     });
   }
 
+  function recordingFor(name) {
+    return name === "fajr" ? track(selected, "fajr") ?? DEFAULT_RECORDING.fajr : track(selected, "regular");
+  }
+
+  function canPlay(name) {
+    if (!native) return status() === "adhanReady";
+    return !selected.reading && !selected.saving && hasRecording(selected) && Boolean(recordingFor(name));
+  }
+
   function stop() {
+    native?.stop();
     if (!source) return;
     const playing = source;
     source = null;
@@ -80,7 +93,8 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange }) {
 
   return {
     get status() { return status(); },
-    get playing() { return Boolean(source); },
+    get playing() { return native?.playing ?? Boolean(source); },
+    get preview() { return native && { regular: canPlay("dhuhr"), fajr: canPlay("fajr") }; },
     get fileFailed() { return Boolean(selected.fileFailed); },
     get files() {
       return {
@@ -92,6 +106,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange }) {
       const profile = getAdhanRecording(id);
       if (profile.id === selected.profile.id) return;
       stop();
+      native?.clearError();
       selected.decoded = null;
       selected.decoding = null;
       selected.decodeFailed = false;
@@ -126,9 +141,16 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange }) {
         selection.fileFailed = false;
         try {
           const blob = file?.slice(0, file.size, file.type) ?? null;
-          if (blob) await decode(blob);
+          if (blob && native) {
+            if (!(await native.validate(blob))) throw new Error("Unsupported adhan recording");
+          } else if (blob) {
+            await decode(blob);
+          }
           await fileStore.write(selection.profile.id, kind, blob);
-          if (selected === selection) stop();
+          if (selected === selection) {
+            stop();
+            native?.clearError();
+          }
           selection.files[kind] = blob;
           selection.decoded = null;
           selection.decoding = null;
@@ -149,7 +171,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange }) {
       });
     },
     activate() {
-      if (!AudioContext || selected.reading || selected.saving || !hasRecording(selected)
+      if (native || !AudioContext || selected.reading || selected.saving || !hasRecording(selected)
           || status() === "adhanReady") return;
       const attempt = ++resumeAttempt;
       resumeFailed = false;
@@ -169,8 +191,13 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange }) {
       }
       onChange();
     },
-    play(name) {
-      if (status() !== "adhanReady") return;
+    canPlay,
+    play(name, { preview = false } = {}) {
+      if (!canPlay(name)) return;
+      if (native) {
+        native.play(recordingFor(name), preview);
+        return;
+      }
       const buffer = name === "fajr" ? selected.decoded.fajr : selected.decoded.regular;
       if (!buffer) return;
       stop();

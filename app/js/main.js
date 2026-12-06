@@ -18,6 +18,7 @@ import {
   PREFERENCES_KEY,
   createPreferences,
 } from "./settings/preferences.js";
+import { createAlarmController } from "./ui/alarm-controller.js";
 import { createApplicationView } from "./ui/application-view.js";
 import { createCalendarSettings } from "./ui/calendar-settings.js";
 import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from "./ui/calendar-view.js";
@@ -38,8 +39,10 @@ function browserStorage(name) {
   }
 }
 
-const settings = createPreferences(browserStorage("localStorage"));
+const localStorage = browserStorage("localStorage");
+const settings = createPreferences(localStorage);
 const platform = createPlatform(window);
+const alarm = createAlarmController(document, window, platform, localStorage);
 if (platform.native) {
   document.documentElement.dataset.platform = "ipad";
   document.getElementById("ipad-display-settings").hidden = false;
@@ -77,6 +80,7 @@ let prayerCity = null;
 let countryNames;
 let previousPrayerPosition;
 let nearbyPrayerCity;
+let adhanEntryMinute = null;
 
 const renderPrayer = createPrayerView(document, {
   searchCities,
@@ -92,6 +96,10 @@ const renderPrayer = createPrayerView(document, {
   onAdhanFile(kind, file) {
     adhanAudio.setFile(kind, file);
   },
+  onAdhanPreview(name) {
+    adhanAudio.play(name, { preview: true });
+    controller.refresh();
+  },
 });
 const prayerLocation = createDeviceLocation(platform.geolocation, () => {
   if (prayerLocation.state.position && prayerCity) updatePreference("prayerCityId", null);
@@ -102,6 +110,8 @@ const isAdhanDue = createAdhanTiming();
 const adhanAudio = createAdhanAudio({
   AudioContext: window.AudioContext ?? window.webkitAudioContext,
   fileStore: createAdhanFileStore(browserStorage("indexedDB")),
+  nativePlayback: platform.adhan,
+  eventTarget: window,
   onChange: () => controller.refresh(),
 });
 
@@ -114,7 +124,7 @@ function effectivePreferences() {
   };
 }
 
-function synchronizeControls() {
+function synchronizeControls(requestAlarmPermission = false) {
   const locale = getLocale(settings.preferences.locale);
   if (messages !== locale) {
     messages = locale;
@@ -169,6 +179,7 @@ function synchronizeControls() {
   }
   applyDisplayPreferences(settings.preferences, applyRoomDimming(autoDim));
   durorPage.applySettings(settings.preferences);
+  alarm.applySettings(settings.preferences, requestAlarmPermission);
 
   const status = settings.unsaved ? messages.saveUnavailable : "";
   if (settingsStatus.textContent !== status) settingsStatus.textContent = status;
@@ -183,7 +194,9 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
   const prayerMessages = prayerMessagesFor(preferences.locale);
   const playAdhan = preferences.playAdhan;
   const adhanEnabled = enabled && playAdhan;
-  if (isAdhanDue(liveSchedule.active, instantMs, adhanEnabled && adhanAudio.status === "adhanReady" && !document.hidden)) {
+  const enteredThisMinute = platform.adhan && adhanEntryMinute === Math.floor(instantMs / 60_000);
+  const canPlay = adhanEnabled && !enteredThisMinute && !document.hidden && adhanAudio.canPlay(liveSchedule.active?.name);
+  if (isAdhanDue(liveSchedule.active, instantMs, canPlay)) {
     adhanAudio.play(liveSchedule.active.name);
   }
   if (position !== previousPrayerPosition) {
@@ -205,6 +218,7 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
     status: settled && (prayerCity || position) ? (times ? "ready" : "calculationUnavailable") : status,
     playAdhan, adhanStatus: adhanEnabled ? adhanAudio.status : null, activePrayer: active?.name ?? null,
     adhanRecordingId: preferences.adhanRecordingId, adhanPlaying: adhanAudio.playing,
+    adhanPreview: adhanAudio.preview,
     adhanFiles: adhanAudio.files, adhanFileFailed: adhanAudio.fileFailed,
     messages: prayerMessages,
     timeDirection: preferences.hourCycle === "h23" ? "ltr" : "auto",
@@ -252,12 +266,13 @@ const controller = createClockController({
     renderCalendar(calendar.getView(firstWeekday), preferences, calendar.selectedOrdinal);
     renderPrayerTimes(snapshot.instantMs, preferences, selectedDate);
     durorPage.render(gregorianDate, preferences, messages);
+    alarm.tick(snapshot);
   },
 });
 
-function updatePreference(name, value) {
+function updatePreference(name, value, requestAlarmPermission = false) {
   settings.update(name, value);
-  synchronizeControls();
+  synchronizeControls(requestAlarmPermission);
   controller.refresh();
 }
 
@@ -269,10 +284,15 @@ form.addEventListener("change", (event) => {
     updatePreference("calendarSystem", calendarSettings.getSelection());
     return;
   }
+  if (target.name === "alarmTime" && !target.value) {
+    synchronizeControls();
+    return;
+  }
   const numericPreference = target.name === "firstWeekday" || target.name === "fontScale";
   const value = target.type === "checkbox" ? target.checked
     : numericPreference ? Number(target.value) : target.value;
-  updatePreference(target.name, value);
+  const requestAlarmPermission = target.name === "alarmEnabled" && value === true && event.isTrusted;
+  updatePreference(target.name, value, requestAlarmPermission);
   if (target.name === "playAdhan" && value && settings.preferences.showPrayerTimes && event.isTrusted) {
     adhanAudio.activate();
   }
@@ -324,9 +344,14 @@ window.addEventListener("storage", ({ key }) => {
 
 function updateVisibility() {
   if (document.hidden) {
+    adhanEntryMinute = null;
     controller.pause();
     adhanAudio.stop();
+    alarm.suspend();
   } else {
+    // A foreground clock plays upcoming prayers. Reopening it mid-call does not replay a missed one.
+    adhanEntryMinute ??= Math.floor(Date.now() / 60_000);
+    alarm.resume();
     controller.resume();
   }
 }
@@ -334,8 +359,10 @@ function updateVisibility() {
 document.addEventListener("visibilitychange", updateVisibility);
 window.addEventListener("pageshow", updateVisibility);
 window.addEventListener("pagehide", () => {
+  adhanEntryMinute = null;
   controller.pause();
   adhanAudio.stop();
+  alarm.suspend();
 });
 window.addEventListener("focus", () => {
   if (!document.hidden) controller.refresh();

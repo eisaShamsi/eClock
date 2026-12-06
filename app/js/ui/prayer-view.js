@@ -2,7 +2,7 @@ function updateText(element, text) {
   if (element.textContent !== text) element.textContent = text;
 }
 
-export function createPrayerView(document, { searchCities, cityLabel, onSelectCity, onAdhanFile }) {
+export function createPrayerView(document, { searchCities, cityLabel, onSelectCity, onAdhanFile, onAdhanPreview }) {
   const section = document.getElementById("prayer-times");
   const option = document.getElementById("show-prayer-times");
   const controls = document.getElementById("prayer-settings-controls");
@@ -12,6 +12,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const adhanOption = document.getElementById("play-adhan");
   const adhanControls = document.getElementById("adhan-audio-controls");
   const adhanEnable = document.getElementById("adhan-enable-audio");
+  const adhanPreviews = document.getElementById("adhan-previews");
   const adhanAudioStatus = document.getElementById("adhan-audio-status");
   const adhanRecording = document.getElementById("adhan-recording");
   const adhanStop = document.getElementById("adhan-stop");
@@ -38,6 +39,13 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     label: document.getElementById(`adhan-${kind}-file-label`),
     choose: document.getElementById(`adhan-${kind}-file-choose`),
     labelKey,
+  }));
+  const previewControls = [
+    { kind: "regular", name: "dhuhr", labelKey: "adhanRegularFile" },
+    { kind: "fajr", name: "fajr", labelKey: "adhanFajrFile" },
+  ].map((preview) => ({
+    ...preview,
+    button: document.getElementById(`adhan-preview-${preview.kind}`),
   }));
   const labels = [
     [document.getElementById("prayer-settings-heading"), "title"],
@@ -80,6 +88,12 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
       event.stopImmediatePropagation();
     }
   }, { capture: true });
+
+  for (const { name, button } of previewControls) {
+    button.addEventListener("click", () => {
+      if (!button.hidden) onAdhanPreview?.(name);
+    });
+  }
 
   for (const { kind, input, remove } of fileControls) {
     input.addEventListener("change", () => {
@@ -197,6 +211,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     enabled, status, times, messages, selectedCity, cityName = "", timeDirection = "auto",
     playAdhan = false, adhanStatus = null, activePrayer = null,
     adhanRecordingId = "default", adhanPlaying = false, adhanFiles = {}, adhanFileFailed = false,
+    adhanPreview,
   }) {
     selectedLabel = selectedCity ? cityName : "";
     if (!editing && citySearch.value !== selectedLabel) citySearch.value = selectedLabel;
@@ -204,6 +219,9 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
 
     if (messages !== lastMessages) {
       for (const [element, key] of labels) updateText(element, messages[key]);
+      for (const { button, labelKey } of previewControls) {
+        updateText(button, messages.adhanPreviewLabel.replace("{recording}", () => messages[labelKey]));
+      }
       for (const { name, label } of entries) updateText(label, messages[name]);
       citySearch.placeholder = messages.cityPlaceholder;
       cityResults.setAttribute("aria-label", messages.chooseCity);
@@ -219,12 +237,22 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     const adhanEnabled = enabled && playAdhan;
     adhanControls.hidden = !adhanEnabled;
     if (adhanRecording.value !== adhanRecordingId) adhanRecording.value = adhanRecordingId;
-    const hideActivator = ["adhanReady", "adhanRecordingUnavailable"].includes(adhanStatus);
+    const hideActivator = adhanPreview !== undefined
+      || ["adhanReady", "adhanRecordingUnavailable"].includes(adhanStatus);
     if (adhanEnabled && hideActivator && document.activeElement === adhanEnable) {
       adhanOption.focus({ preventScroll: true });
     }
     adhanEnable.hidden = !adhanEnabled || hideActivator;
     adhanEnable.setAttribute("aria-disabled", String(adhanStatus === "adhanActivating"));
+    for (const { kind, button } of previewControls) {
+      const available = adhanEnabled && adhanPreview?.[kind] === true;
+      if (!available && document.activeElement === button) {
+        const focusTarget = adhanEnabled ? adhanRecording : enabled ? adhanOption : option;
+        focusTarget.focus({ preventScroll: true });
+      }
+      button.hidden = !available;
+    }
+    adhanPreviews.hidden = previewControls.every(({ button }) => button.hidden);
     updateText(adhanAudioStatus, adhanEnabled ? messages[adhanStatus] ?? "" : "");
     for (const { kind, group, input, remove } of fileControls) {
       const { editable = false, present = false } = adhanFiles?.[kind] ?? {};

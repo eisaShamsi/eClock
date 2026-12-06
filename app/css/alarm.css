@@ -1,7 +1,89 @@
-.alarm-settings {
+.alarm-open {
+  align-self: center;
+  margin-block-start: 0.25rem;
+  font-size: min(1em, 1.125rem);
+}
+
+@media (min-width: 46rem) and (min-height: 46rem) {
+  :root[data-platform="ipad"] .clock-face {
+    --clock-action-space: 3rem;
+  }
+}
+
+.alarm-dialog {
+  inline-size: min(42rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.875rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.alarm-dialog[open] {
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.alarm-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.alarm-editor-header {
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.alarm-editor-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
+}
+
+.alarm-editor-title h2 {
+  min-inline-size: 0;
+  margin: 0;
+  font-size: 1.25em;
+  overflow-wrap: anywhere;
+}
+
+.alarm-editor-body,
+.alarm-list {
+  display: grid;
+  gap: 0.75rem;
   align-content: start;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.alarm-editor-body {
+  grid-auto-rows: max-content;
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.alarm-list:empty {
+  display: none;
+}
+
+.alarm-record {
+  display: grid;
+  gap: 0.625rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+}
+
+.alarm-record legend {
+  max-inline-size: 100%;
+  padding-inline: 0.375rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .alarm-note {
@@ -11,29 +93,35 @@
   overflow-wrap: anywhere;
 }
 
-.alarm-options {
+.alarm-fields,
+.alarm-record-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 0.5rem;
 }
 
-.alarm-options .field {
-  flex: 1 1 8rem;
+.alarm-record-actions {
+  align-items: center;
+}
+
+.alarm-fields .field {
+  flex: 1 1 7.5rem;
   min-inline-size: 0;
 }
 
-.alarm-options .field:has(select) {
+.alarm-fields .field:has(input[type="text"]),
+.alarm-fields .field:has(select) {
   flex: 2 1 11rem;
 }
 
-.alarm-options :is(input, select) {
+.alarm-fields :is(input, select) {
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 2.75rem;
 }
 
-#alarm-time {
+.alarm-fields input {
   padding: 0.45rem 0.65rem;
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
@@ -57,7 +145,8 @@
   position: absolute;
 }
 
-.alarm-settings button,
+.alarm-open,
+.alarm-dialog button,
 .alarm-ringing button {
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
@@ -67,12 +156,18 @@
   border-radius: 0.5rem;
   background: var(--color-surface);
   color: var(--color-text);
-  font: inherit;
+  font-family: inherit;
+  font-weight: inherit;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.alarm-settings button:disabled {
+.alarm-dialog button,
+.alarm-ringing button {
+  font-size: inherit;
+}
+
+.alarm-dialog button:disabled {
   cursor: default;
   opacity: 0.7;
 }
@@ -96,6 +191,15 @@
   pointer-events: auto;
 }
 
+.alarm-dialog .active-audio-controls {
+  position: static;
+  inline-size: 100%;
+}
+
+.alarm-dialog .active-audio-controls:has(> :not([hidden])) {
+  margin-block-start: 0.5rem;
+}
+
 .alarm-ringing:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
@@ -114,6 +218,11 @@
 
 .alarm-ringing strong {
   padding-inline: 0.375rem;
+}
+
+.alarm-ringing bdi {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .alarm-ringing button {

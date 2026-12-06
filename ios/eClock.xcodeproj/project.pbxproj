@@ -20,6 +20,9 @@
 		A1710000000000000000002A /* digital-beep.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1710000000000000000001D /* digital-beep.wav */; };
 		A1710000000000000000002B /* rising-chime.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1710000000000000000001E /* rising-chime.wav */; };
 		A1710000000000000000002C /* AdhanBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1710000000000000000001F /* AdhanBridge.swift */; };
+		A1710000000000000000002D /* classic-bell.wav in Resources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000040 /* classic-bell.wav */; };
+		A1710000000000000000002E /* westminster.wav in Resources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000041 /* westminster.wav */; };
+		A1710000000000000000002F /* radio-buzzer.wav in Resources */ = {isa = PBXBuildFile; fileRef = A17100000000000000000042 /* radio-buzzer.wav */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +42,9 @@
 		A1710000000000000000001D /* digital-beep.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "digital-beep.wav"; path = "../app/assets/audio/alarms/digital-beep.wav"; sourceTree = "<group>"; };
 		A1710000000000000000001E /* rising-chime.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "rising-chime.wav"; path = "../app/assets/audio/alarms/rising-chime.wav"; sourceTree = "<group>"; };
 		A1710000000000000000001F /* AdhanBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdhanBridge.swift; sourceTree = "<group>"; };
+		A17100000000000000000040 /* classic-bell.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "classic-bell.wav"; path = "../app/assets/audio/alarms/classic-bell.wav"; sourceTree = "<group>"; };
+		A17100000000000000000041 /* westminster.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "westminster.wav"; path = "../app/assets/audio/alarms/westminster.wav"; sourceTree = "<group>"; };
+		A17100000000000000000042 /* radio-buzzer.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "radio-buzzer.wav"; path = "../app/assets/audio/alarms/radio-buzzer.wav"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -61,6 +67,9 @@
 				A1710000000000000000001C /* twin-bell.wav */,
 				A1710000000000000000001D /* digital-beep.wav */,
 				A1710000000000000000001E /* rising-chime.wav */,
+				A17100000000000000000040 /* classic-bell.wav */,
+				A17100000000000000000041 /* westminster.wav */,
+				A17100000000000000000042 /* radio-buzzer.wav */,
 				A17100000000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -150,6 +159,9 @@
 				A17100000000000000000029 /* twin-bell.wav in Resources */,
 				A1710000000000000000002A /* digital-beep.wav in Resources */,
 				A1710000000000000000002B /* rising-chime.wav in Resources */,
+				A1710000000000000000002D /* classic-bell.wav in Resources */,
+				A1710000000000000000002E /* westminster.wav in Resources */,
+				A1710000000000000000002F /* radio-buzzer.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -210,7 +222,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = eClock/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -231,7 +243,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = eClock/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;

@@ -34,15 +34,16 @@ function civilMinuteNumber(fields) {
   return day === null ? NaN : day * MINUTES_PER_DAY + fields.hour * 60 + fields.minute;
 }
 
-function readReceipt(storage) {
+function readReceipt(storage, receiptKey) {
   try {
-    return storage?.getItem(RECEIPT_KEY);
+    return storage?.getItem(receiptKey);
   } catch {
     return null;
   }
 }
 
-export function createAlarmTiming({ storage } = {}) {
+export function createAlarmTiming({ storage, alarmId = "alarm-1" } = {}) {
+  const receiptKey = alarmId === "alarm-1" ? RECEIPT_KEY : `${RECEIPT_KEY}.${alarmId}`;
   const handled = new Set();
   let timeZone;
   let formatter;
@@ -118,11 +119,11 @@ export function createAlarmTiming({ storage } = {}) {
 
     // A repeated wall-clock minute shares the same receipt, including during a DST fold.
     const occurrence = `${civilDay(minute.year, minute.month, minute.day)}T${alarmTime}`;
-    if (handled.has(occurrence) || readReceipt(storage) === occurrence) return false;
+    if (handled.has(occurrence) || readReceipt(storage, receiptKey) === occurrence) return false;
     handled.add(occurrence);
     if (handled.size > MAX_SESSION_OCCURRENCES) handled.delete(handled.values().next().value);
     try {
-      storage?.setItem(RECEIPT_KEY, occurrence);
+      storage?.setItem(receiptKey, occurrence);
     } catch {
       // A restricted storage session can still prevent duplicate playback in memory.
     }
@@ -131,5 +132,13 @@ export function createAlarmTiming({ storage } = {}) {
     return armed && canPlay === true && !isRepeatedMinute(instantMs, zone, minute);
   }
 
-  return { isDue, suspend };
+  function forget() {
+    try {
+      storage?.removeItem(receiptKey);
+    } catch {
+      // The removed alarm no longer participates in playback.
+    }
+  }
+
+  return { isDue, suspend, forget };
 }

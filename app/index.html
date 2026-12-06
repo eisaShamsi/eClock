@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./css/alarm.css">
   <link rel="stylesheet" href="./css/duror.css">
   <link rel="stylesheet" href="./css/native.css">
+  <link rel="stylesheet" href="./css/screensaver.css">
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -147,6 +148,10 @@
               </select>
             </label>
             <p id="font-family-note" class="font-family-note" data-label="fontFamilyNote" hidden>يعتمد عرض الخط على إتاحته للمتصفح من خطوط الجهاز. وعند تعذّر استخدامه يختار المتصفح خطًا بديلًا.</p>
+            <label class="choice">
+              <input id="photo-screensaver-enabled" name="photoScreensaver" type="checkbox">
+              <span id="screensaver-label">حافظة الشاشة بالصور</span>
+            </label>
             <div id="ipad-display-settings" class="ipad-display-settings" hidden>
               <div id="auto-dim-settings" class="ipad-display-option">
                 <label class="choice">
@@ -159,12 +164,19 @@
                 <summary id="app-interruptions-guide">تقليل المقاطعات</summary>
                 <p id="app-focus-guide">في إعدادات iPad، افتح «التركيز» وحدّد الإشعارات المسموح بها. أضف جدولًا لتفعيل التركيز عند فتح eClock.</p>
               </details>
-              <details id="guided-access-guide" class="interruptions-guide">
-                <summary id="app-guided-access">الوصول الموجّه</summary>
-                <p id="app-guided-access-status" class="guided-access-status" role="status" aria-atomic="true" hidden></p>
-                <p id="app-guided-access-guide">في إعدادات iPad، افتح «تسهيلات الاستخدام» ثم «الوصول الموجّه». فعّله واضبط رمز دخول لإنهاء الجلسة. يمكنك أيضًا استخدام بصمة الوجه أو بصمة الإصبع إذا كانت متاحة.</p>
-                <p id="app-guided-access-start">افتح eClock واضغط ثلاث مرات على الزر العلوي أو زر الشاشة الرئيسية. اختر «الوصول الموجّه» إذا ظهر ضمن الاختصارات، ثم اضغط «بدء». للخروج، استخدم اختصار النظام وأكّد هويتك.</p>
-              </details>
+              <section class="guided-access-settings" aria-labelledby="app-guided-access">
+                <h3 id="app-guided-access">الوصول الموجّه</h3>
+                <p id="app-guided-access-status" class="guided-access-status" role="status" aria-atomic="true">تعذّر التحقق من حالة الوصول الموجّه.</p>
+                <details id="guided-access-setup" class="interruptions-guide">
+                  <summary id="app-guided-access-setup">خطوات الإعداد</summary>
+                  <p id="app-guided-access-guide">في إعدادات iPad، افتح «تسهيلات الاستخدام» ثم «الوصول الموجّه». فعّله واضبط رمز دخول لإنهاء الجلسة. يمكنك أيضًا استخدام بصمة الوجه أو بصمة الإصبع إذا كانت متاحة.</p>
+                  <p id="app-guided-access-start">افتح eClock واضغط ثلاث مرات على الزر العلوي أو زر الشاشة الرئيسية. اختر «الوصول الموجّه» إذا ظهر ضمن الاختصارات، ثم اضغط «بدء». للخروج، استخدم اختصار النظام وأكّد هويتك.</p>
+                </details>
+                <label class="choice">
+                  <input id="guided-access-reminder" name="guidedAccessReminder" type="checkbox" aria-describedby="app-guided-access-status">
+                  <span id="app-guided-access-reminder">ذكّرني ببدء الوصول الموجّه</span>
+                </label>
+              </section>
             </div>
           </div>
         </fieldset>
@@ -241,34 +253,6 @@
             </div>
           </div>
         </fieldset>
-        <fieldset id="alarm-settings" class="settings-group alarm-settings">
-          <legend id="alarm-title">المنبّه</legend>
-          <label class="choice">
-            <input id="alarm-enabled" name="alarmEnabled" type="checkbox" aria-describedby="alarm-schedule-note">
-            <span id="alarm-enabled-label">تفعيل المنبّه اليومي</span>
-          </label>
-          <p id="alarm-schedule-note" class="alarm-note">يتكرر المنبّه كل يوم حسب المنطقة الزمنية المختارة للساعة.</p>
-          <div class="alarm-options">
-            <label class="field">
-              <span id="alarm-time-label">وقت المنبّه</span>
-              <input id="alarm-time" name="alarmTime" type="time" value="07:00" dir="ltr" required>
-            </label>
-            <label class="field">
-              <span id="alarm-tone-label">نغمة المنبّه</span>
-              <select id="alarm-tone" name="alarmTone">
-                <option value="twin-bell" selected>جرس مزدوج</option>
-                <option value="digital-beep">صفير رقمي</option>
-                <option value="rising-chime">نغمة متصاعدة</option>
-              </select>
-            </label>
-            <button id="alarm-preview" type="button">معاينة النغمة</button>
-          </div>
-          <div id="alarm-notification-controls" hidden>
-            <p id="alarm-notification-note" class="alarm-note">اسمح بالإشعارات لتلقّي تنبيهات المنبّه خارج التطبيق. قد يكتمها «التركيز».</p>
-            <button id="alarm-notifications" type="button" aria-describedby="alarm-notification-note alarm-notification-status">السماح بإشعارات المنبّه</button>
-            <p id="alarm-notification-status" class="status" role="status" aria-atomic="true"></p>
-          </div>
-        </fieldset>
         <div class="app-information">
           <details>
             <summary id="app-about">حول eClock</summary>
@@ -300,6 +284,7 @@
       <p id="clock-weekday" class="clock-weekday" hidden></p>
       <time id="clock-date" class="clock-date"></time>
       <time id="clock-secondary-date" class="clock-date clock-secondary-date" hidden></time>
+      <button id="alarm-open" class="alarm-open" type="button" aria-haspopup="dialog" aria-controls="alarm-dialog">المنبّهات</button>
       <p id="zone-status" class="status" role="status"></p>
       <noscript><p class="status">تحتاج الساعة إلى JavaScript لعرض وقت الجهاز.</p></noscript>
     </section>
@@ -432,10 +417,77 @@
       </div>
     </div>
   </main>
+  <button id="guided-access-display-reminder" type="button" aria-controls="guided-access-setup" hidden>
+    <span id="guided-access-display-status"></span>
+    <span id="guided-access-display-action">خطوات الإعداد</span>
+  </button>
+  <dialog id="alarm-dialog" class="alarm-dialog" aria-labelledby="alarm-title" aria-describedby="alarm-schedule-note">
+    <header class="alarm-editor-header">
+      <div class="alarm-editor-title">
+        <h2 id="alarm-title">المنبّهات</h2>
+        <button id="alarm-close" type="button" autofocus>تم</button>
+      </div>
+      <div id="alarm-dialog-alert"></div>
+    </header>
+    <div class="alarm-editor-body">
+      <p id="alarm-schedule-note" class="alarm-note">تتكرر المنبّهات يوميًا حسب المنطقة الزمنية المختارة للساعة.</p>
+      <p id="alarm-empty" class="alarm-note" hidden>لا توجد منبّهات.</p>
+      <div id="alarm-list" class="alarm-list"></div>
+      <div class="alarm-record-actions">
+        <button id="alarm-add" type="button" aria-describedby="alarm-limit">إضافة منبّه</button>
+        <p id="alarm-limit" class="alarm-note" hidden>الحد الأقصى أربعة منبّهات.</p>
+      </div>
+      <div id="alarm-notification-controls" hidden>
+        <p id="alarm-notification-note" class="alarm-note">اسمح بالإشعارات لتلقّي تنبيهات المنبّه خارج التطبيق. قد يكتمها «التركيز».</p>
+        <button id="alarm-notifications" type="button" aria-describedby="alarm-notification-note alarm-notification-status">السماح بإشعارات المنبّه</button>
+        <p id="alarm-notification-status" class="status" role="status" aria-atomic="true"></p>
+      </div>
+    </div>
+  </dialog>
+  <template id="alarm-template">
+    <fieldset class="alarm-record">
+      <legend data-alarm-caption>المنبّه</legend>
+      <label class="choice">
+        <input name="alarmEnabled" type="checkbox" data-alarm-field="enabled">
+        <span data-alarm-label="enable">تفعيل المنبّه اليومي</span>
+      </label>
+      <div class="alarm-fields">
+        <label class="field">
+          <span data-alarm-label="name">الاسم</span>
+          <input name="alarmName" type="text" dir="auto" data-alarm-field="name">
+        </label>
+        <label class="field">
+          <span data-alarm-label="time">وقت المنبّه</span>
+          <input name="alarmTime" type="time" dir="ltr" required data-alarm-field="time">
+        </label>
+        <label class="field">
+          <span data-alarm-label="tone">نغمة المنبّه</span>
+          <select name="alarmTone" data-alarm-field="tone">
+            <option value="twin-bell">جرس مزدوج</option>
+            <option value="digital-beep">صفير رقمي</option>
+            <option value="rising-chime">نغمة متصاعدة</option>
+            <option value="classic-bell">جرس ميكانيكي</option>
+            <option value="westminster">رنين وستمنستر</option>
+            <option value="radio-buzzer">طنين ساعة الراديو</option>
+          </select>
+        </label>
+      </div>
+      <div class="alarm-record-actions">
+        <button type="button" data-alarm-preview data-alarm-label="preview">معاينة النغمة</button>
+        <button type="button" data-alarm-delete data-alarm-label="remove">حذف المنبّه</button>
+      </div>
+    </fieldset>
+  </template>
+  <section id="photo-screensaver" class="photo-screensaver" hidden>
+    <img id="screensaver-image" alt="" aria-hidden="true">
+    <time id="screensaver-time" class="screensaver-time"></time>
+    <button id="screensaver-dismiss" class="screensaver-dismiss" type="button">العودة إلى الساعة</button>
+  </section>
   <p id="alarm-announcement" class="visually-hidden" role="alert" aria-atomic="true"></p>
   <div class="active-audio-controls">
-    <div id="alarm-ringing" class="alarm-ringing" role="group" aria-labelledby="alarm-ringing-label" hidden>
+    <div id="alarm-ringing" class="alarm-ringing" role="group" aria-labelledby="alarm-ringing-label alarm-ringing-name" hidden>
       <strong id="alarm-ringing-label">المنبّه يرنّ</strong>
+      <bdi id="alarm-ringing-name" dir="auto" hidden></bdi>
       <button id="alarm-stop" type="button">إيقاف المنبّه</button>
     </div>
     <button id="adhan-stop" class="adhan-stop" type="button" hidden>إيقاف الأذان</button>

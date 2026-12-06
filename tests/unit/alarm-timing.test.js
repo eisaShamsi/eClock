@@ -8,6 +8,27 @@ function snapshot(iso, effectiveTimeZone = "Asia/Dubai") {
   return { instantMs: Date.parse(iso), effectiveTimeZone };
 }
 
+test("same-time alarms have separate occurrence receipts and deleting one only removes its receipt", () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key),
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  const migrated = createAlarmTiming({ storage, alarmId: "alarm-1" });
+  const added = createAlarmTiming({ storage, alarmId: "alarm-new" });
+  const before = snapshot("2026-05-22T02:59:00Z");
+  const due = snapshot("2026-05-22T03:00:00Z");
+  assert.equal(migrated.isDue(before, alarm), false);
+  assert.equal(added.isDue(before, alarm), false);
+  assert.equal(migrated.isDue(due, alarm), true);
+  assert.equal(added.isDue(due, alarm), true);
+  assert.equal(added.isDue(due, alarm), false);
+  added.forget();
+  assert.equal(values.size, 1);
+  assert.equal(values.get("eclock.alarm.lastOccurrence"), "2026-05-22T07:00");
+});
+
 test("normalizes valid alarm times and rejects invalid or sub-minute values", () => {
   assert.equal(normalizeAlarmTime("7:05"), "07:05");
   assert.equal(normalizeAlarmTime("00:00"), "00:00");

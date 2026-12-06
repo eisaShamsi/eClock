@@ -1,0 +1,64 @@
+.photo-screensaver:not([hidden]) {
+  position: fixed;
+  z-index: 19;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  place-content: stretch;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+  isolation: isolate;
+  overflow: hidden;
+  background: #171b1c;
+  color: #fff;
+  text-align: center;
+}
+
+.photo-screensaver img {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.photo-screensaver::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg, #05060820, #070b123d 45%, #050608a6);
+  content: "";
+}
+
+.screensaver-time {
+  grid-row: 2;
+  max-inline-size: 100%;
+  padding: 0.13em 0.21em 0.19em;
+  border-radius: 0.13em;
+  background: #050608b8;
+  font-size: min(10.5vw, 19dvh, 10.5rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.screensaver-dismiss {
+  grid-row: 3;
+  align-self: end;
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid #fffe;
+  border-radius: 0.625rem;
+  background: #080d14d9;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+html[data-platform="ipad"][data-room-dim] #photo-screensaver {
+  filter: brightness(var(--room-brightness, 1));
+}

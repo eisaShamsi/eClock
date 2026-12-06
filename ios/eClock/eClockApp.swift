@@ -399,7 +399,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     private func startSmokeWatchdog() {
         guard SmokeTrace.requested, !smokeFinished, smokeWatchdog == nil else { return }
         smokeWatchdog = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(30))
+            try? await Task.sleep(for: .seconds(45))
             guard !Task.isCancelled else { return }
             self?.finishSmoke(["ok": false, "error": "Native smoke watchdog expired"])
         }
@@ -626,21 +626,95 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       }
 
       phase = "alarm";
-      const alarmTones = ["twin-bell", "digital-beep", "rising-chime"];
-      const toneOptions = [...document.getElementById("alarm-tone").options].map(option => option.value);
+      const alarmTones = ["twin-bell", "digital-beep", "rising-chime", "classic-bell", "westminster", "radio-buzzer"];
       const alarm = window.webkit.messageHandlers.eClockAlarm;
-      if (JSON.stringify(toneOptions) !== JSON.stringify(alarmTones) || !document.getElementById("alarm-ringing").hidden
-          || typeof alarm?.postMessage !== "function") {
-        throw new Error("The alarm settings, tones, or native bridge did not load");
+      if (!document.getElementById("alarm-ringing").hidden || typeof alarm?.postMessage !== "function") {
+        throw new Error("The native alarm bridge did not load");
+      }
+      const alarmDialog = document.getElementById("alarm-dialog");
+      try {
+        localStorage.setItem(settingsKey, JSON.stringify({ ...settings, schemaVersion: 1, alarms: [] }));
+        reloadSettings();
+        const openAlarms = document.getElementById("alarm-open");
+        const clock = document.getElementById("clock-face");
+        if (!clock.contains(openAlarms)
+            || !(document.getElementById("clock-date").compareDocumentPosition(openAlarms) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+          throw new Error("The alarm launcher was not below the date");
+        }
+        openAlarms.click();
+        if (!alarmDialog.open) throw new Error("The alarm editor did not open from the clock");
+        const addAlarm = document.getElementById("alarm-add");
+        for (let index = 0; index < 5; index++) addAlarm.click();
+        const rows = [...document.querySelectorAll("#alarm-list [data-alarm-id]")];
+        const toneOptions = [...(rows[0]?.querySelector('[data-alarm-field="tone"]').options ?? [])].map(option => option.value);
+        if (rows.length !== 4 || JSON.stringify(toneOptions) !== JSON.stringify(alarmTones)) {
+          throw new Error("The alarm editor did not provide four alarms and the six packaged tones");
+        }
+        const name = rows[0].querySelector('[data-alarm-field="name"]');
+        name.value = "eClock smoke";
+        name.dispatchEvent(new Event("change", { bubbles: true }));
+        if (JSON.parse(localStorage.getItem(settingsKey)).alarms[0].name !== name.value) {
+          throw new Error("The iPad did not save the alarm name");
+        }
+      } finally {
+        if (alarmDialog.open) alarmDialog.close();
+        if (savedSettings === null) localStorage.removeItem(settingsKey);
+        else localStorage.setItem(settingsKey, savedSettings);
+        reloadSettings();
       }
       const authorization = await bounded(alarm.postMessage({ action: "status" }));
       if (!["notDetermined", "authorized", "denied"].includes(authorization.status)) {
         throw new Error("The alarm could not read its notification status");
       }
+      const disabledAlarm = { id: "smoke-probe", enabled: false, time: "08:09", tone: "westminster",
+        name: "eClock", title: "eClock", body: "Disabled" };
+      const invalid = await bounded(alarm.postMessage({ action: "configure", timeZone: "device",
+        alarms: [disabledAlarm, disabledAlarm] }));
+      const cleanup = await bounded(alarm.postMessage({ action: "configure", timeZone: "Asia/Dubai",
+        alarms: [disabledAlarm] }));
+      const pending = await bounded(alarm.postMessage({ action: "pending" }));
+      if (invalid.status !== "unavailable" || !["notDetermined", "authorized", "denied"].includes(cleanup.status)
+          || pending.alarms.length !== 0) {
+        throw new Error("The alarm bridge accepted a duplicate or scheduled a disabled alarm");
+      }
       for (const tone of alarmTones) {
         const preview = await bounded(alarm.postMessage({ action: "preview", tone }));
         const stop = await bounded(alarm.postMessage({ action: "stop" }));
         if (!preview.ok || !stop.ok) throw new Error("Could not preview the native alarm tone " + tone);
+      }
+
+      phase = "photo-screensaver";
+      const originalTimeout = window.setTimeout;
+      const saverCallbacks = [];
+      window.setTimeout = (callback, delay, ...args) => {
+        if (delay !== 600_000) return originalTimeout(callback, delay, ...args);
+        saverCallbacks.push(callback);
+        return -1;
+      };
+      try {
+        localStorage.setItem(settingsKey, JSON.stringify({
+          ...settings, schemaVersion: 1, display: { ...settings.display, photoScreensaver: true },
+        }));
+        reloadSettings();
+        const saver = document.getElementById("photo-screensaver");
+        const saverTime = document.getElementById("screensaver-time");
+        const photo = document.getElementById("screensaver-image");
+        if (!saver.hidden || saverCallbacks.length !== 1) throw new Error("The photo display did not wait ten minutes");
+        saverCallbacks.shift()();
+        if (saver.hidden || !/\p{Nd}/u.test(saverTime.textContent) || !photo.src.endsWith("/mountains.jpg")) {
+          throw new Error("The first photograph did not show live clock time");
+        }
+        saverCallbacks.shift()();
+        if (!saver.hidden || saverCallbacks.length !== 1) throw new Error("The photo display did not end after ten minutes");
+        saverCallbacks.shift()();
+        if (saver.hidden || !photo.src.endsWith("/beach.jpg")) throw new Error("The photo display did not rotate images");
+        document.getElementById("screensaver-dismiss").click();
+        if (!saver.hidden) throw new Error("Touch did not return to the clock from the photo display");
+      } finally {
+        window.setTimeout = originalTimeout;
+        if (savedSettings === null) localStorage.removeItem(settingsKey);
+        else localStorage.setItem(settingsKey, savedSettings);
+        reloadSettings();
       }
 
       phase = "adhan";
@@ -671,9 +745,12 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       }
 
       phase = "assets";
+      const photos = ["mountains", "beach", "forest", "city"];
       const paths = ["./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3",
-        ...alarmTones.map(tone => `./assets/audio/alarms/${tone}.wav`)];
-      const expectedTypes = ["text/javascript", "text/css", "audio/mpeg", ...alarmTones.map(() => "audio/wav")];
+        ...alarmTones.map(tone => `./assets/audio/alarms/${tone}.wav`),
+        ...photos.map(photo => `./assets/screensaver/${photo}.jpg`)];
+      const expectedTypes = ["text/javascript", "text/css", "audio/mpeg", ...alarmTones.map(() => "audio/wav"),
+        ...photos.map(() => "image/jpeg")];
       const fetched = await bounded(Promise.all(paths.map(async (path, index) => {
         const response = await fetch(new URL(path, location.href));
         if (!response.ok || !response.headers.get("content-type")?.includes(expectedTypes[index])
@@ -711,7 +788,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         ok: true, phase: "complete", clockValue, version, build, origin, webKitOrigin, fetched,
         locale: document.documentElement.lang, localStorage: true, indexedDB: true,
         nativeDisplayFit: true, nativeHeaderControls: true, nativeAlarm: true, nativeAdhan: true,
-        nativeGuidedAccessStatus: true
+        nativeGuidedAccessStatus: true, nativePhotoScreensaver: true
       };
     } catch (error) {
       return { ok: false, phase, origin, webKitOrigin, error: String(error) };

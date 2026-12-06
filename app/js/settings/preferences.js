@@ -1,5 +1,4 @@
-import { DEFAULT_ALARM_TIME, normalizeAlarmTime } from "../alarm/timing.js";
-import { ALARM_TONES, DEFAULT_ALARM_TONE } from "../alarm/tones.js";
+import { normalizeAlarmRecords } from "../alarm/records.js";
 import { CALENDAR_MODES, isHijriAdjustment } from "../calendar/modes.js";
 import { CLOCK_TIME_ZONES } from "../clock/time-zones.js";
 import { getLocale } from "../i18n/locales.js";
@@ -34,9 +33,9 @@ const DEFAULTS = Object.freeze({
   fontScale: 100,
   fontFamily: "system",
   autoDim: false,
-  alarmEnabled: false,
-  alarmTime: DEFAULT_ALARM_TIME,
-  alarmTone: DEFAULT_ALARM_TONE,
+  alarms: Object.freeze([]),
+  photoScreensaver: false,
+  guidedAccessReminder: false,
 });
 
 function normalize(values) {
@@ -69,9 +68,9 @@ function normalize(values) {
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
     fontFamily: FONT_FAMILIES.includes(values.fontFamily) ? values.fontFamily : DEFAULTS.fontFamily,
     autoDim: values.autoDim === true,
-    alarmEnabled: values.alarmEnabled === true,
-    alarmTime: normalizeAlarmTime(values.alarmTime) ?? DEFAULTS.alarmTime,
-    alarmTone: Object.hasOwn(ALARM_TONES, values.alarmTone) ? values.alarmTone : DEFAULTS.alarmTone,
+    alarms: normalizeAlarmRecords(values.alarms, values.legacyAlarm),
+    photoScreensaver: values.photoScreensaver === true,
+    guidedAccessReminder: values.guidedAccessReminder === true,
   };
 }
 
@@ -121,9 +120,10 @@ export function createPreferences(storage) {
       fontScale: saved?.display?.fontScale,
       fontFamily: saved?.display?.fontFamily,
       autoDim: saved?.display?.autoDim,
-      alarmEnabled: saved?.alarm?.enabled,
-      alarmTime: saved?.alarm?.time,
-      alarmTone: saved?.alarm?.tone,
+      alarms: saved?.alarms,
+      legacyAlarm: saved?.alarm,
+      photoScreensaver: saved?.display?.photoScreensaver,
+      guidedAccessReminder: saved?.display?.guidedAccessReminder,
       ...pending,
     });
     return record;
@@ -132,17 +132,18 @@ export function createPreferences(storage) {
   function persist() {
     const storedRecord = synchronize();
     if (storedRecord === null || (!available && !resetting)) return;
-    const record = resetting ? {} : storedRecord;
+    const record = resetting ? {} : { ...storedRecord };
 
     try {
       const {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
         showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-        theme, fontScale, fontFamily, autoDim, alarmEnabled, alarmTime, alarmTone, ...clock
+        theme, fontScale, fontFamily, autoDim, photoScreensaver, guidedAccessReminder, alarms, ...clock
       } = preferences;
-      const display = { ...record.display, theme, fontScale, fontFamily, autoDim };
+      const display = { ...record.display, theme, fontScale, fontFamily, autoDim, photoScreensaver, guidedAccessReminder };
       delete display.layout;
       delete display.keepAwake;
+      delete record.alarm;
       storage.setItem(PREFERENCES_KEY, JSON.stringify({
         ...record,
         schemaVersion: SCHEMA_VERSION,
@@ -153,7 +154,7 @@ export function createPreferences(storage) {
           showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
         },
         display,
-        alarm: { ...record.alarm, enabled: alarmEnabled, time: alarmTime, tone: alarmTone },
+        alarms,
       }));
       resetting = false;
       available = true;
@@ -175,6 +176,11 @@ export function createPreferences(storage) {
     update(name, value) {
       if (!Object.hasOwn(DEFAULTS, name)) return;
       pending[name] = value;
+      persist();
+    },
+    updateAlarms(edit) {
+      synchronize();
+      pending.alarms = edit(preferences.alarms);
       persist();
     },
     reset() {

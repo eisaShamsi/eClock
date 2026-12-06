@@ -13,6 +13,14 @@ DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "app" / "assets" / "audio
 BELL_PARTIALS = ((1.0, 0.9, 0.075), (1.42, 0.38, 0.041), (1.93, 0.22, 0.028), (2.66, 0.10, 0.020))
 PIEZO_PARTIALS = ((1.0, 0.90, 2.0), (2.0, 0.07, 0.8), (3.0, 0.16, 0.8))
 CHIME_PARTIALS = ((1.0, 0.86, 0.20), (2.0, 0.30, 0.12), (3.01, 0.12, 0.075), (4.19, 0.04, 0.045))
+MECHANICAL_PARTIALS = (
+    (1.0, 0.61, 0.115), (1.56, 0.38, 0.068), (2.13, 0.24, 0.050),
+    (2.76, 0.19, 0.038), (4.82, 0.08, 0.022), (6.28, 0.06, 0.014),
+)
+TOWER_PARTIALS = (
+    (0.5, 0.15, 0.80), (1.0, 0.60, 0.72), (1.20, 0.26, 0.46),
+    (1.50, 0.16, 0.42), (2.02, 0.43, 0.32), (2.51, 0.20, 0.25), (3.05, 0.10, 0.17),
+)
 
 
 def fade(frame, length):
@@ -66,6 +74,43 @@ def rising_chime():
     return samples
 
 
+def classic_bell():
+    samples = [0.0] * round(4.08 * SAMPLE_RATE)
+    for burst in (0.04, 1.40, 2.76):
+        for strike in range(18):
+            # A fast, slightly uneven hammer alternates between the two bell bowls.
+            offset = 0.004 if strike % 2 else 0
+            pitch, level = (962, 0.90) if strike % 2 == 0 else (1208, 0.74)
+            mix_note(samples, burst + strike * 0.052 + offset, 0.27, pitch, level,
+                     MECHANICAL_PARTIALS, attack=0.002, release=0.035)
+    return samples
+
+
+def westminster():
+    samples = [0.0] * round(4.20 * SAMPLE_RATE)
+    # The traditional first-quarter Cambridge/Westminster phrase, G♯4–F♯4–E4–B3.
+    notes = ((0.045, 68, 1.52), (0.700, 66, 1.52), (1.355, 64, 1.52), (2.010, 59, 1.93))
+    for start, midi_note, duration in notes:
+        pitch = 440 * 2 ** ((midi_note - 69) / 12)
+        mix_note(samples, start, duration, pitch, 1.0, TOWER_PARTIALS, attack=0.008, release=0.17)
+    return samples
+
+
+def radio_buzzer():
+    samples = [0.0] * round(4.12 * SAMPLE_RATE)
+    pitch = 440
+    mains = 60 / pitch
+    partials = (
+        (1.0, 0.74, 0.48), (1.0 - mains, 0.19, 0.48), (1.0 + mains, 0.19, 0.48),
+        (2.0, 0.23, 0.33), (3.0, 0.29, 0.42), (4.0, 0.09, 0.29), (5.0, 0.10, 0.36),
+    )
+    for burst in (0.04, 1.36, 2.68):
+        for onset in (0.0, 0.345, 0.690):
+            mix_note(samples, burst + onset, 0.247, pitch, 1.0, partials,
+                     attack=0.017, release=0.029)
+    return samples
+
+
 def write_wav(path, samples, peak):
     scale = peak * 32_767 / max(map(abs, samples))
     pcm = struct.pack(f"<{len(samples)}h", *(round(sample * scale) for sample in samples))
@@ -84,6 +129,9 @@ def main():
         ("twin-bell.wav", twin_bell, 0.68),
         ("digital-beep.wav", digital_beep, 0.40),
         ("rising-chime.wav", rising_chime, 0.68),
+        ("classic-bell.wav", classic_bell, 0.62),
+        ("westminster.wav", westminster, 0.64),
+        ("radio-buzzer.wav", radio_buzzer, 0.43),
     ):
         write_wav(args.output_dir / filename, synthesize(), peak)
 

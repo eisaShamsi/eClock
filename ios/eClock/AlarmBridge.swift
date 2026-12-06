@@ -4,7 +4,12 @@ import UIKit
 import UserNotifications
 import WebKit
 
-private let alarmNotificationIdentifier = "ae.eisashamsi.eclock.daily-alarm"
+private let legacyAlarmNotificationIdentifier = "ae.eisashamsi.eclock.daily-alarm"
+private let alarmNotificationPrefix = legacyAlarmNotificationIdentifier + "."
+
+private func isAlarmNotification(_ identifier: String) -> Bool {
+    identifier == legacyAlarmNotificationIdentifier || identifier.hasPrefix(alarmNotificationPrefix)
+}
 
 @MainActor
 final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotificationCenterDelegate, AVAudioPlayerDelegate {
@@ -21,20 +26,29 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
         case twinBell = "twin-bell"
         case digitalBeep = "digital-beep"
         case risingChime = "rising-chime"
+        case classicBell = "classic-bell"
+        case westminster
+        case radioBuzzer = "radio-buzzer"
 
         var fileName: String { rawValue + ".wav" }
         var fileURL: URL? { Bundle.main.url(forResource: rawValue, withExtension: "wav") }
     }
 
     private struct Configuration {
+        let id: String
+        let enabled: Bool
         let dateComponents: DateComponents
         let tone: Tone
         let title: String
         let body: String
 
-        init?(_ message: [String: Any]) {
-            guard let time = message["time"] as? String, let toneName = message["tone"] as? String,
-                  let tone = Tone(rawValue: toneName), let timeZoneChoice = message["timeZone"] as? String,
+        var identifier: String { alarmNotificationPrefix + id }
+
+        init?(_ message: [String: Any], timeZone: TimeZone?) {
+            guard let id = message["id"] as? String, Self.validID(id),
+                  let enabled = AlarmBridge.boolean(message["enabled"]), message["name"] is String,
+                  let time = message["time"] as? String, let toneName = message["tone"] as? String,
+                  let tone = Tone(rawValue: toneName),
                   let title = message["title"] as? String, let body = message["body"] as? String else { return nil }
 
             let bytes = Array(time.utf8)
@@ -43,22 +57,44 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                   let hour = Int(time.prefix(2)), let minute = Int(time.suffix(2)),
                   hour < 24, minute < 60 else { return nil }
 
-            var components = DateComponents(hour: hour, minute: minute)
             // Without a fixed zone, match the clock's wall time in the device's current zone.
-            if timeZoneChoice != "device" {
-                guard let zone = TimeZone(identifier: timeZoneChoice) else { return nil }
-                components.timeZone = zone
-            }
-            self.dateComponents = components
+            self.id = id
+            self.enabled = enabled
+            self.dateComponents = DateComponents(timeZone: timeZone, hour: hour, minute: minute)
             self.tone = tone
             self.title = String(title.prefix(120))
             self.body = String(body.prefix(240))
+        }
+
+        private static func validID(_ id: String) -> Bool {
+            (1...48).contains(id.utf8.count)
+                && id.utf8.allSatisfy { $0 == 45 || (48...57).contains($0) || (97...122).contains($0) }
+        }
+
+        func matches(_ request: UNNotificationRequest) -> Bool {
+            guard let trigger = request.trigger as? UNCalendarNotificationTrigger, trigger.repeats else { return false }
+            return trigger.dateComponents.hour == dateComponents.hour
+                && trigger.dateComponents.minute == dateComponents.minute
+                && trigger.dateComponents.timeZone?.identifier == dateComponents.timeZone?.identifier
+                && request.content.title == title
+                && request.content.body == body
+                && request.content.userInfo["eClockAlarmTone"] as? String == tone.rawValue
+        }
+
+        func notificationRequest() -> UNNotificationRequest {
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: tone.fileName))
+            content.userInfo = ["eClockAlarmTone": tone.rawValue]
+            let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+            return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
         }
     }
 
     private let notifications = UNUserNotificationCenter.current()
     private var latestRevision = 0
-    private var alarmEnabled = false
+    private var hasEnabledAlarms = false
     private var authorizationTask: Task<Status, Never>?
     private var schedulingTask: Task<Status, Never>?
     private var audioPlayer: AVAudioPlayer?
@@ -78,7 +114,7 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                             willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         // The live clock presents and plays its own alarm when it is in the foreground.
-        notification.request.identifier == alarmNotificationIdentifier ? [] : [.banner, .list, .sound]
+        isAlarmNotification(notification.request.identifier) ? [] : [.banner, .list, .sound]
     }
 
     func userContentController(_ userContentController: WKUserContentController,
@@ -93,20 +129,21 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
 
         switch action {
         case "configure":
-            guard let enabled = Self.boolean(body["enabled"]) else {
+            guard let configurations = Self.configurations(body) else {
                 replyHandler(Status.unavailable.reply, nil)
                 return
             }
-            let configuration = enabled ? Configuration(body) : nil
-            guard !enabled || configuration != nil else {
-                replyHandler(Status.unavailable.reply, nil)
-                return
-            }
-            configure(configuration, requestPermission: Self.boolean(body["requestPermission"]) == true, replyHandler)
+            configure(configurations, requestPermission: Self.boolean(body["requestPermission"]) == true, replyHandler)
         case "status":
             Task { @MainActor in
                 replyHandler((await notificationStatus()).reply, nil)
             }
+        #if DEBUG
+        case "pending":
+            Task { @MainActor in
+                replyHandler(["alarms": await pendingAlarms()], nil)
+            }
+        #endif
         case "ring", "preview":
             guard let webView = message.webView, let toneName = body["tone"] as? String,
                   let tone = Tone(rawValue: toneName) else {
@@ -128,33 +165,56 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
         }
     }
 
-    private static func boolean(_ value: Any?) -> Bool? {
+    private nonisolated static func boolean(_ value: Any?) -> Bool? {
         guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { return nil }
         return number.boolValue
     }
 
-    private func configure(_ configuration: Configuration?, requestPermission: Bool,
+    private static func configurations(_ message: [String: Any]) -> [Configuration]? {
+        guard let records = message["alarms"] as? [[String: Any]], records.count <= 4,
+              let choice = message["timeZone"] as? String else { return nil }
+        let timeZone = choice == "device" ? nil : TimeZone(identifier: choice)
+        guard choice == "device" || timeZone != nil else { return nil }
+
+        var ids = Set<String>()
+        var enabled: [Configuration] = []
+        for record in records {
+            guard let configuration = Configuration(record, timeZone: timeZone),
+                  ids.insert(configuration.id).inserted else { return nil }
+            if configuration.enabled { enabled.append(configuration) }
+        }
+        return enabled
+    }
+
+    #if DEBUG
+    private func pendingAlarms() async -> [[String: String]] {
+        let pending = await notifications.pendingNotificationRequests()
+        return pending.sorted { $0.identifier < $1.identifier }.compactMap { request in
+            guard request.identifier.hasPrefix(alarmNotificationPrefix),
+                  let trigger = request.trigger as? UNCalendarNotificationTrigger,
+                  let hour = trigger.dateComponents.hour, let minute = trigger.dateComponents.minute,
+                  let tone = request.content.userInfo["eClockAlarmTone"] as? String else { return nil }
+            return [
+                "id": String(request.identifier.dropFirst(alarmNotificationPrefix.count)),
+                "time": String(format: "%02d:%02d", hour, minute),
+                "timeZone": trigger.dateComponents.timeZone?.identifier ?? "device",
+                "tone": tone,
+            ]
+        }
+    }
+    #endif
+
+    private func configure(_ configurations: [Configuration], requestPermission: Bool,
                            _ replyHandler: @escaping (Any?, String?) -> Void) {
         latestRevision += 1
         let revision = latestRevision
-        alarmEnabled = configuration != nil
+        hasEnabledAlarms = !configurations.isEmpty
+        if !hasEnabledAlarms && isRinging { stopPlayback() }
 
-        guard let configuration else {
-            if isRinging {
-                stopPlayback()
-            }
-            let removal = queueSchedule(nil, status: .notDetermined, revision: revision)
-            Task { @MainActor in
-                _ = await removal.value
-                replyHandler((await notificationStatus()).reply, nil)
-            }
-            return
-        }
-
-        if requestPermission, authorizationTask == nil {
+        if requestPermission, hasEnabledAlarms, authorizationTask == nil {
             let task = Task<Status, Never> { @MainActor in
                 let status = await notificationStatus()
-                guard alarmEnabled, status == .notDetermined else { return status }
+                guard hasEnabledAlarms, status == .notDetermined else { return status }
                 do {
                     _ = try await notifications.requestAuthorization(options: [.alert, .sound])
                     return await notificationStatus()
@@ -168,7 +228,7 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                 authorizationTask = nil
             }
         }
-        let pendingAuthorization = authorizationTask
+        let pendingAuthorization = hasEnabledAlarms ? authorizationTask : nil
 
         Task { @MainActor in
             let status: Status
@@ -181,7 +241,7 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                 replyHandler(status.reply, nil)
                 return
             }
-            let scheduling = queueSchedule(configuration, status: status, revision: revision)
+            let scheduling = queueSchedule(configurations, status: status, revision: revision)
             replyHandler((await scheduling.value).reply, nil)
         }
     }
@@ -196,30 +256,45 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
         }
     }
 
-    private func queueSchedule(_ configuration: Configuration?, status: Status, revision: Int) -> Task<Status, Never> {
+    private func removeRequests(_ identifiers: [String]) async -> Bool {
+        let removing = Set(identifiers)
+        notifications.removePendingNotificationRequests(withIdentifiers: identifiers)
+        // Removal is asynchronous even though its API has no completion callback.
+        for attempt in 0..<4 {
+            if attempt > 0 { try? await Task.sleep(nanoseconds: 50_000_000) }
+            let pending = await notifications.pendingNotificationRequests()
+            if !pending.contains(where: { removing.contains($0.identifier) }) { return true }
+        }
+        return false
+    }
+
+    private func queueSchedule(_ configurations: [Configuration], status: Status, revision: Int) -> Task<Status, Never> {
         let previous = schedulingTask
         let task = Task<Status, Never> { @MainActor in
             // Serialize mutations so an earlier add cannot arrive after a newer removal.
             _ = await previous?.value
             guard revision == latestRevision else { return status }
-            guard let configuration, status == .authorized else {
-                notifications.removePendingNotificationRequests(withIdentifiers: [alarmNotificationIdentifier])
-                return status
-            }
+            let pending = await notifications.pendingNotificationRequests().filter { isAlarmNotification($0.identifier) }
+            guard revision == latestRevision else { return status }
+            let desired = status == .authorized ? configurations : []
+            let desiredIdentifiers = Set(desired.map(\.identifier))
+            let obsolete = pending.map(\.identifier).filter { !desiredIdentifiers.contains($0) }
+            var result = status
+            if !obsolete.isEmpty, !(await removeRequests(obsolete)) { result = .unavailable }
 
-            let content = UNMutableNotificationContent()
-            content.title = configuration.title
-            content.body = configuration.body
-            content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: configuration.tone.fileName))
-            let trigger = UNCalendarNotificationTrigger(dateMatching: configuration.dateComponents, repeats: true)
-            let request = UNNotificationRequest(identifier: alarmNotificationIdentifier, content: content, trigger: trigger)
-            do {
-                try await notifications.add(request)
-                return .authorized
-            } catch {
-                notifications.removePendingNotificationRequests(withIdentifiers: [alarmNotificationIdentifier])
-                return .unavailable
+            for configuration in desired {
+                guard revision == latestRevision else { return result }
+                if let previous = pending.first(where: { $0.identifier == configuration.identifier }),
+                   configuration.matches(previous) { continue }
+                do {
+                    try await notifications.add(configuration.notificationRequest())
+                } catch {
+                    guard revision == latestRevision else { return result }
+                    _ = await removeRequests([configuration.identifier])
+                    result = .unavailable
+                }
             }
+            return result
         }
         schedulingTask = task
         return task

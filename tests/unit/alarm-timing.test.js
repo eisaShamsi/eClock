@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAlarmTiming, DEFAULT_ALARM_TIME, normalizeAlarmTime } from "../../app/js/alarm/timing.js";
+import {
+  createAlarmTiming, DEFAULT_ALARM_TIME, hasMissedOneTimeAlarm, nextOneTimeAlarmDate, normalizeAlarmTime, zonedAlarmMinute,
+} from "../../app/js/alarm/timing.js";
 
 const alarm = { enabled: true, time: DEFAULT_ALARM_TIME };
 
@@ -36,6 +38,34 @@ test("normalizes valid alarm times and rejects invalid or sub-minute values", ()
   for (const value of ["24:00", "03:60", "x", "7:5", "07:05:00", 705, null]) {
     assert.equal(normalizeAlarmTime(value), null);
   }
+});
+
+test("a once alarm finds the next real minute across DST gaps and folds", () => {
+  const next = (instant, hour, zone = "America/New_York") => nextOneTimeAlarmDate(Date.parse(instant), zone, hour);
+  assert.equal(next("2026-05-22T02:59:59Z", "07:00", "Asia/Dubai"), "2026-05-22");
+  assert.equal(next("2026-05-22T03:00:00Z", "07:00", "Asia/Dubai"), "2026-05-23");
+  assert.equal(next("2026-03-08T06:00:00Z", "02:30"), "2026-03-09");
+  assert.equal(next("2026-11-01T05:29:59Z", "01:30"), "2026-11-01");
+  assert.equal(next("2026-11-01T05:40:00Z", "01:30"), "2026-11-02");
+  assert.equal(next("2026-04-04T14:44:59Z", "01:45", "Australia/Lord_Howe"), "2026-04-05");
+  assert.equal(next("2026-04-04T14:45:00Z", "01:45", "Australia/Lord_Howe"), "2026-04-06");
+});
+
+test("weekly weekdays and a one-time alarm are matched to the selected civil date", () => {
+  const clock = iso => snapshot(iso, "America/Adak");
+  const timing = createAlarmTiming();
+  const weekly = { ...alarm, time: "23:15", repeat: "weekly", weekdays: [6] };
+  assert.equal(timing.isDue(clock("2026-12-06T09:14:59Z"), weekly), false);
+  assert.equal(timing.isDue(clock("2026-12-06T09:15:00Z"), weekly), true);
+  assert.equal(timing.isDue(clock("2026-12-07T09:15:00Z"), weekly), false);
+
+  const once = { ...weekly, time: "23:16", repeat: "once", date: "2026-12-05" };
+  const due = clock("2026-12-06T09:16:00Z");
+  assert.equal(timing.isDue(clock("2026-12-06T09:15:00Z"), once), false);
+  assert.equal(timing.isDue(due, once), true);
+  assert.equal(hasMissedOneTimeAlarm(once, zonedAlarmMinute(due.instantMs + 59_999, due.effectiveTimeZone)), false);
+  assert.equal(hasMissedOneTimeAlarm(once, zonedAlarmMinute(due.instantMs + 60_000, due.effectiveTimeZone)), true);
+  assert.equal(timing.isDue(clock("2026-12-07T09:16:00Z"), once), false);
 });
 
 test("fires only once in a sampled minute of the selected clock zone", () => {

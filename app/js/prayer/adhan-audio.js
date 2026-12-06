@@ -192,10 +192,10 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
       onChange();
     },
     canPlay,
-    play(name, { preview = false } = {}) {
+    play(name, { preview = false, deadline } = {}) {
       if (!canPlay(name)) return;
       if (native) {
-        native.play(recordingFor(name), preview);
+        native.play(recordingFor(name), preview, deadline);
         return;
       }
       const buffer = name === "fajr" ? selected.decoded.fajr : selected.decoded.regular;

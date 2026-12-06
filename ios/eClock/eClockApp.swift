@@ -43,12 +43,14 @@ private struct NativeClockView: UIViewRepresentable {
         scripts.addScriptMessageHandler(coordinator.location, contentWorld: .page, name: LocationBridge.name)
         scripts.addScriptMessageHandler(AlarmBridge.shared, contentWorld: .page, name: AlarmBridge.name)
         scripts.addScriptMessageHandler(AdhanBridge.shared, contentWorld: .page, name: AdhanBridge.name)
+        scripts.addScriptMessageHandler(coordinator.appLock, contentWorld: .page, name: AppLockBridge.name)
 
         let webView = ClockWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
         webView.uiDelegate = coordinator
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
+        coordinator.appLock.attach(to: webView)
         webView.onWindowChange = { [weak coordinator] webView in
             coordinator?.foregroundDisplay.attach(to: webView.window?.windowScene)
             coordinator?.publishBrightness(in: webView)
@@ -67,6 +69,7 @@ private struct NativeClockView: UIViewRepresentable {
         coordinator.foregroundDisplay.detach()
         coordinator.stopObservingBrightness()
         coordinator.stopObservingGuidedAccess()
+        coordinator.appLock.detach()
         (webView as? ClockWebView)?.onWindowChange = nil
         webView.stopLoading()
         coordinator.location.cancel()
@@ -80,6 +83,9 @@ private struct NativeClockView: UIViewRepresentable {
         )
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: AdhanBridge.name, contentWorld: .page
+        )
+        webView.configuration.userContentController.removeScriptMessageHandler(
+            forName: AppLockBridge.name, contentWorld: .page
         )
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
@@ -177,6 +183,7 @@ private final class ClockWebView: WKWebView {
 @MainActor
 private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
     let location = LocationBridge()
+    let appLock = AppLockBridge()
     let foregroundDisplay = ForegroundDisplay()
     let webResources = BundledWebHandler(root: Bundle.main.bundleURL.appendingPathComponent("app", isDirectory: true))
     private var needsReload = false
@@ -238,6 +245,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     func updateScene(phase: ScenePhase, in webView: WKWebView) {
         let wasActive = sceneIsActive
         sceneIsActive = phase == .active
+        appLock.sceneChanged(active: sceneIsActive, background: phase == .background)
         foregroundDisplay.attach(to: webView.window?.windowScene)
         if phase == .background {
             AlarmBridge.shared.stopPlayback(in: webView)
@@ -249,6 +257,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         } else if !wasActive {
             publishBrightness(in: webView, force: true)
             publishGuidedAccess(in: webView)
+            if BundledWebHandler.owns(webView.url) {
+                webView.evaluateJavaScript("window.dispatchEvent(new Event('eclockforegroundactive'));", completionHandler: nil)
+            }
         }
     }
 
@@ -293,6 +304,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         (() => {
           let brightness = null;
           let guidedAccess = \(UIAccessibility.isGuidedAccessEnabled);
+          let appLockEnabled = \(AppLockBridge.protectionEnabled);
           window.addEventListener("eclockbrightnesschange", event => {
             const value = event.detail?.brightness;
             brightness = typeof value === "number" && value >= 0 && value <= 1 ? value : null;
@@ -301,11 +313,16 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
             const active = event.detail?.active;
             if (typeof active === "boolean") guidedAccess = active;
           });
+          window.addEventListener("eclockapplockchange", event => {
+            const enabled = event.detail?.enabled;
+            if (typeof enabled === "boolean") appLockEnabled = enabled;
+          });
           Object.defineProperty(window, "eClockNative", {
             value: Object.freeze({
               ...\(json),
               get brightness() { return brightness; },
-              get guidedAccess() { return guidedAccess; }
+              get guidedAccess() { return guidedAccess; },
+              get appLockEnabled() { return appLockEnabled; }
             }),
             configurable: false,
             writable: false
@@ -360,6 +377,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        appLock.endDocument()
         brightnessDocumentReady = false
         AlarmBridge.shared.stopPlayback(in: webView)
         AdhanBridge.shared.stopPlayback(in: webView)
@@ -378,11 +396,13 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        appLock.endDocument()
         brightnessDocumentReady = false
         AdhanBridge.shared.stopPlayback(in: webView)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        appLock.publish()
         brightnessDocumentReady = BundledWebHandler.owns(webView.url)
         publishBrightness(in: webView, force: true)
         publishGuidedAccess(in: webView)
@@ -508,6 +528,13 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           || !guidedAccessStatus?.textContent.trim()) {
         throw new Error("Settings did not report the iPad Guided Access session status");
       }
+      const appLock = window.webkit.messageHandlers.eClockAppLock;
+      const protection = await bounded(appLock.postMessage({ action: "status" }));
+      if (typeof window.eClockNative.appLockEnabled !== "boolean" || typeof protection.enabled !== "boolean"
+          || typeof protection.locked !== "boolean" || !Number.isSafeInteger(protection.revision)
+          || document.getElementById("app-lock-settings").hidden) {
+        throw new Error("The native app controls protection status was unavailable");
+      }
 
       phase = "display-fit";
       const root = document.documentElement;
@@ -535,6 +562,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         reloadSettings();
         const display = document.getElementById("display");
         const { rowGap, columnGap } = getComputedStyle(display);
+        if (getComputedStyle(display).touchAction !== "manipulation") {
+          throw new Error("The clock dashboard still allows double-tap zoom");
+        }
         const weekdays = [...document.querySelectorAll("#calendar-weekdays .weekday-full")];
         if (document.querySelector('[name="layout"]') || display.firstElementChild.id !== "clock-face"
             || rowGap !== "4px" || columnGap !== "4px"
@@ -650,11 +680,29 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (rows.length !== 4 || JSON.stringify(toneOptions) !== JSON.stringify(alarmTones)) {
           throw new Error("The alarm editor did not provide four alarms and the six packaged tones");
         }
+        const roster = document.getElementById("alarm-roster");
+        const rosterItems = [...roster.children];
+        if (roster.hidden || rosterItems.length !== 4
+            || !(openAlarms.compareDocumentPosition(roster) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+          throw new Error("The main clock did not list all four alarms below the launcher");
+        }
         const name = rows[0].querySelector('[data-alarm-field="name"]');
-        name.value = "eClock smoke";
+        name.value = "موعد اختبار الحروف العربية";
         name.dispatchEvent(new Event("change", { bubbles: true }));
-        if (JSON.parse(localStorage.getItem(settingsKey)).alarms[0].name !== name.value) {
+        if (JSON.parse(localStorage.getItem(settingsKey)).alarms[0].name !== name.value
+            || rosterItems[0].querySelector(".alarm-roster-name").textContent !== name.value) {
           throw new Error("The iPad did not save the alarm name");
+        }
+        const repeat = rows[0].querySelector('[data-alarm-field="repeat"]');
+        const repeats = Array.from(repeat.options, ({ value }) => value);
+        if (repeats.length !== 3 || !["once", "daily", "weekly"].every(value => repeats.includes(value))) {
+          throw new Error("The alarm repeat options were missing");
+        }
+        repeat.value = "weekly";
+        repeat.dispatchEvent(new Event("change", { bubbles: true }));
+        const weekly = JSON.parse(localStorage.getItem(settingsKey)).alarms[0];
+        if (weekly.repeat !== "weekly" || weekly.weekdays.length !== 1) {
+          throw new Error("The iPad failed to persist the repeat schedule");
         }
       } finally {
         if (alarmDialog.open) alarmDialog.close();
@@ -667,14 +715,17 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         throw new Error("The alarm could not read its notification status");
       }
       const disabledAlarm = { id: "smoke-probe", enabled: false, time: "08:09", tone: "westminster",
-        name: "eClock", title: "eClock", body: "Disabled" };
+        name: "eClock", title: "eClock", body: "Disabled", repeat: "daily", weekdays: [], date: null };
       const invalid = await bounded(alarm.postMessage({ action: "configure", timeZone: "device",
         alarms: [disabledAlarm, disabledAlarm] }));
+      const repeatProbe = await bounded(alarm.postMessage({ action: "configure", timeZone: "Asia/Dubai",
+        alarms: [{ ...disabledAlarm, repeat: "weekly", weekdays: [0, 6] },
+          { ...disabledAlarm, id: "smoke-once", repeat: "once", date: "2099-03-01" }] }));
       const cleanup = await bounded(alarm.postMessage({ action: "configure", timeZone: "Asia/Dubai",
         alarms: [disabledAlarm] }));
       const pending = await bounded(alarm.postMessage({ action: "pending" }));
       if (invalid.status !== "unavailable" || !["notDetermined", "authorized", "denied"].includes(cleanup.status)
-          || pending.alarms.length !== 0) {
+          || repeatProbe.status === "unavailable" || pending.alarms.length !== 0) {
         throw new Error("The alarm bridge accepted a duplicate or scheduled a disabled alarm");
       }
       for (const tone of alarmTones) {
@@ -788,7 +839,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         ok: true, phase: "complete", clockValue, version, build, origin, webKitOrigin, fetched,
         locale: document.documentElement.lang, localStorage: true, indexedDB: true,
         nativeDisplayFit: true, nativeHeaderControls: true, nativeAlarm: true, nativeAdhan: true,
-        nativeGuidedAccessStatus: true, nativePhotoScreensaver: true
+        nativeGuidedAccessStatus: true, nativePhotoScreensaver: true, nativeAppControlsProtection: true
       };
     } catch (error) {
       return { ok: false, phase, origin, webKitOrigin, error: String(error) };

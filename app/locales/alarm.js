@@ -436,18 +436,169 @@ const editorMessages = {
   ],
 };
 
+const repeatMessages = {
+  "ar-AE": [
+    "تفعيل المنبّه", "تتبع المنبّهات المنطقة الزمنية المختارة للساعة.", "حان وقت المنبّه.", "التكرار", "مرة واحدة", "يوميًا",
+    "أيام محددة", "يرنّ مرة واحدة في الموعد التالي لهذا الوقت.", "اختر يومًا أو أكثر", "مفعّل", "متوقف",
+  ],
+  "en-US": [
+    "Enable alarm", "Alarms follow the time zone selected for the clock.", "It’s time for your alarm.", "Repeat", "Once", "Daily",
+    "Selected weekdays", "Rings once at the next occurrence of this time.", "Choose one or more days", "On", "Off",
+  ],
+  "am-ET": [
+    "ማንቂያ አንቃ", "ማንቂያዎች ለሰዓቱ የተመረጠውን የሰዓት ሰቅ ይከተላሉ።", "የማንቂያዎ ሰዓት ደርሷል።", "መድገም", "አንድ ጊዜ", "በየቀኑ",
+    "የተመረጡ ቀናት", "ይህ ሰዓት በሚቀጥለው ጊዜ ሲደርስ አንድ ጊዜ ይጮኻል።", "አንድ ወይም ከዚያ በላይ ቀናት ይምረጡ", "በርቷል", "ጠፍቷል",
+  ],
+  "az-AZ": [
+    "Zəngi aktivləşdir", "Zənglər saat üçün seçilmiş vaxt qurşağına əsaslanır.", "Zənginizin vaxtıdır.", "Təkrar", "Bir dəfə", "Hər gün",
+    "Seçilmiş günlər", "Bu vaxt növbəti dəfə çatanda bir dəfə çalır.", "Bir və ya daha çox gün seçin", "Açıq", "Sönülü",
+  ],
+  "bn-BD": [
+    "অ্যালার্ম চালু করুন", "অ্যালার্মগুলি ঘড়ির জন্য নির্বাচিত সময় অঞ্চল অনুসরণ করে।", "আপনার অ্যালার্মের সময় হয়েছে।", "পুনরাবৃত্তি", "একবার", "প্রতিদিন",
+    "নির্বাচিত দিন", "এই সময়টি পরের বার এলে একবার বাজবে।", "এক বা একাধিক দিন বেছে নিন", "চালু", "বন্ধ",
+  ],
+  "cs-CZ": [
+    "Zapnout budík", "Budíky se řídí časovým pásmem zvoleným pro hodiny.", "Nastal čas budíku.", "Opakování", "Jednou", "Denně",
+    "Vybrané dny", "Zazvoní jednou, až tento čas nastane příště.", "Vyberte alespoň jeden den", "Zapnuto", "Vypnuto",
+  ],
+  "de-DE": [
+    "Wecker aktivieren", "Wecker richten sich nach der für die Uhr gewählten Zeitzone.", "Es ist Zeit für deinen Wecker.", "Wiederholen", "Einmal", "Täglich",
+    "Gewählte Wochentage", "Klingelt einmal, wenn diese Uhrzeit das nächste Mal erreicht wird.", "Einen oder mehrere Tage auswählen", "Ein", "Aus",
+  ],
+  "el-GR": [
+    "Ενεργοποίηση ξυπνητηριού", "Τα ξυπνητήρια ακολουθούν τη ζώνη ώρας του ρολογιού.", "Ήρθε η ώρα του ξυπνητηριού σας.", "Επανάληψη", "Μία φορά", "Καθημερινά",
+    "Επιλεγμένες ημέρες", "Χτυπά μία φορά την επόμενη φορά που θα είναι αυτή η ώρα.", "Επιλέξτε μία ή περισσότερες ημέρες", "Ενεργό", "Ανενεργό",
+  ],
+  "es-ES": [
+    "Activar alarma", "Las alarmas siguen la zona horaria elegida para el reloj.", "Es la hora de tu alarma.", "Repetición", "Una vez", "A diario",
+    "Días seleccionados", "Sonará una vez la próxima vez que llegue esta hora.", "Elige uno o más días", "Activa", "Inactiva",
+  ],
+  "fa-IR": [
+    "فعال‌کردن زنگ هشدار", "زنگ‌های هشدار از منطقهٔ زمانی انتخاب‌شده برای ساعت پیروی می‌کنند.", "وقت زنگ هشدار شما رسید.", "تکرار", "یک‌بار", "هر روز",
+    "روزهای انتخابی", "دفعهٔ بعد که این ساعت برسد، یک‌بار زنگ می‌زند.", "یک یا چند روز را انتخاب کنید", "روشن", "خاموش",
+  ],
+  "fil-PH": [
+    "I-on ang alarma", "Sinusunod ng mga alarma ang time zone na pinili para sa orasan.", "Oras na para sa iyong alarma.", "Ulitin", "Isang beses", "Araw-araw",
+    "Mga napiling araw", "Tutunog nang isang beses sa susunod na pagsapit ng oras na ito.", "Pumili ng isa o higit pang araw", "Naka-on", "Naka-off",
+  ],
+  "fr-FR": [
+    "Activer l’alarme", "Les alarmes suivent le fuseau horaire choisi pour l’horloge.", "C’est l’heure de votre alarme.", "Répétition", "Une fois", "Tous les jours",
+    "Jours choisis", "Sonne une seule fois la prochaine fois qu’il est cette heure.", "Sélectionnez un ou plusieurs jours", "Active", "Inactive",
+  ],
+  "he-IL": [
+    "הפעלת שעון מעורר", "השעונים המעוררים משתמשים באזור הזמן שנבחר לשעון.", "הגיע הזמן שקבעת לשעון המעורר.", "חזרה", "פעם אחת", "כל יום",
+    "בימים שנבחרו", "יצלצל פעם אחת בפעם הבאה שתגיע השעה הזאת.", "בחרו יום אחד או יותר", "פעיל", "כבוי",
+  ],
+  "hi-IN": [
+    "अलार्म चालू करें", "अलार्म घड़ी के लिए चुने गए समय क्षेत्र का उपयोग करते हैं।", "आपके अलार्म का समय हो गया है।", "दोहराव", "एक बार", "हर दिन",
+    "चुने हुए दिन", "यह समय अगली बार आने पर एक बार बजेगा।", "एक या अधिक दिन चुनें", "चालू", "बंद",
+  ],
+  "hu-HU": [
+    "Ébresztő bekapcsolása", "Az ébresztők az órához kiválasztott időzónát követik.", "Elérkezett az ébresztés ideje.", "Ismétlés", "Egyszer", "Naponta",
+    "Kijelölt napokon", "Legközelebb ebben az időpontban egyszer szólal meg.", "Válasszon legalább egy napot", "Be", "Ki",
+  ],
+  "id-ID": [
+    "Aktifkan alarm", "Alarm mengikuti zona waktu yang dipilih untuk jam.", "Sudah waktunya alarm Anda.", "Ulangi", "Sekali", "Setiap hari",
+    "Hari pilihan", "Berbunyi satu kali saat waktu ini tiba berikutnya.", "Pilih satu hari atau lebih", "Aktif", "Nonaktif",
+  ],
+  "it-IT": [
+    "Attiva la sveglia", "Le sveglie seguono il fuso orario scelto per l’orologio.", "È l’ora della sveglia.", "Ripetizione", "Una volta", "Ogni giorno",
+    "Giorni selezionati", "Suona una volta la prossima volta che arriva quest’ora.", "Seleziona uno o più giorni", "Attiva", "Disattiva",
+  ],
+  "ja-JP": [
+    "アラームを有効にする", "アラームは時計で選択したタイムゾーンに従います。", "アラームの時刻です。", "繰り返し", "1回", "毎日",
+    "選択した曜日", "次にこの時刻になったときに1回だけ鳴ります。", "曜日を1つ以上選択", "オン", "オフ",
+  ],
+  "ko-KR": [
+    "알람 켜기", "알람은 시계에서 선택한 시간대를 따릅니다.", "알람 시간입니다.", "반복", "한 번", "매일",
+    "선택한 요일", "다음에 이 시간이 되면 한 번 울립니다.", "요일을 하나 이상 선택하세요", "켜짐", "꺼짐",
+  ],
+  "ms-MY": [
+    "Hidupkan penggera", "Penggera mengikut zon waktu yang dipilih untuk jam.", "Sudah tiba waktu penggera anda.", "Ulangan", "Sekali", "Setiap hari",
+    "Hari pilihan", "Berbunyi sekali apabila waktu ini tiba lagi.", "Pilih satu hari atau lebih", "Hidup", "Mati",
+  ],
+  "my-MM": [
+    "နှိုးစက်ဖွင့်ရန်", "နှိုးစက်များသည် နာရီအတွက် ရွေးထားသော အချိန်ဇုန်ကို လိုက်နာသည်။", "နှိုးစက်ချိန် ရောက်ပါပြီ။", "ထပ်ကျော့ရန်", "တစ်ကြိမ်", "နေ့စဉ်",
+    "ရွေးထားသော ရက်များ", "ဤအချိန် နောက်တစ်ကြိမ်ရောက်လျှင် တစ်ကြိမ် မြည်မည်။", "တစ်ရက် သို့မဟုတ် တစ်ရက်ထက်ပို၍ ရွေးပါ", "ဖွင့်ထား", "ပိတ်ထား",
+  ],
+  "nl-NL": [
+    "Wekker inschakelen", "Wekkers volgen de voor de klok gekozen tijdzone.", "Het is tijd voor je wekker.", "Herhalen", "Eenmalig", "Dagelijks",
+    "Gekozen dagen", "Gaat eenmaal af wanneer het weer deze tijd is.", "Kies één of meer dagen", "Aan", "Uit",
+  ],
+  "pa-Guru-IN": [
+    "ਅਲਾਰਮ ਚਾਲੂ ਕਰੋ", "ਅਲਾਰਮ ਘੜੀ ਲਈ ਚੁਣੇ ਸਮਾਂ ਖੇਤਰ ਅਨੁਸਾਰ ਵੱਜਦੇ ਹਨ।", "ਤੁਹਾਡੇ ਅਲਾਰਮ ਦਾ ਸਮਾਂ ਹੋ ਗਿਆ ਹੈ।", "ਦੁਹਰਾਓ", "ਇੱਕ ਵਾਰ", "ਹਰ ਰੋਜ਼",
+    "ਚੁਣੇ ਹੋਏ ਦਿਨ", "ਅਗਲੀ ਵਾਰ ਇਹ ਸਮਾਂ ਆਉਣ ’ਤੇ ਇੱਕ ਵਾਰ ਵੱਜੇਗਾ।", "ਇੱਕ ਜਾਂ ਵੱਧ ਦਿਨ ਚੁਣੋ", "ਚਾਲੂ", "ਬੰਦ",
+  ],
+  "pl-PL": [
+    "Włącz budzik", "Budzik działa w strefie czasowej wybranej dla zegara.", "Czas na budzik.", "Powtarzanie", "Raz", "Codziennie",
+    "Wybrane dni", "Zadzwoni raz, gdy najbliższy raz nadejdzie ta godzina.", "Wybierz co najmniej jeden dzień", "Wł.", "Wył.",
+  ],
+  "pt-BR": [
+    "Ativar alarme", "Os alarmes seguem o fuso horário selecionado para o relógio.", "Está na hora do seu alarme.", "Repetição", "Uma vez", "Todos os dias",
+    "Dias selecionados", "Toca uma vez na próxima ocorrência deste horário.", "Escolha um ou mais dias", "Ativo", "Inativo",
+  ],
+  "ro-RO": [
+    "Activează alarma", "Alarmele urmează fusul orar selectat pentru ceas.", "Este timpul pentru alarma ta.", "Repetare", "O singură dată", "Zilnic",
+    "Zile selectate", "Sună o singură dată, la următoarea apariție a acestei ore.", "Alege una sau mai multe zile", "Activă", "Inactivă",
+  ],
+  "ru-RU": [
+    "Включить будильник", "Будильники используют часовой пояс, выбранный для часов.", "Время вашего будильника.", "Повтор", "Один раз", "Ежедневно",
+    "Выбранные дни", "Прозвенит один раз, когда в следующий раз наступит это время.", "Выберите один или несколько дней", "Вкл.", "Выкл.",
+  ],
+  "sv-SE": [
+    "Slå på alarm", "Alarm följer tidszonen som valts för klockan.", "Det är dags för ditt alarm.", "Upprepning", "En gång", "Varje dag",
+    "Valda veckodagar", "Ringer en gång nästa gång den här tiden infaller.", "Välj en eller flera dagar", "På", "Av",
+  ],
+  "sw-KE": [
+    "Washa kengele", "Kengele hufuata ukanda wa saa uliochaguliwa kwa saa.", "Wakati wa kengele yako umefika.", "Rudia", "Mara moja", "Kila siku",
+    "Siku zilizochaguliwa", "Italia mara moja wakati saa hii itakapofika tena.", "Chagua siku moja au zaidi", "Imewashwa", "Imezimwa",
+  ],
+  "ta-IN": [
+    "அலாரத்தை இயக்கு", "அலாரங்கள் கடிகாரத்திற்குத் தேர்ந்தெடுத்த நேர மண்டலத்தைப் பின்பற்றும்.", "உங்கள் அலாரத்திற்கான நேரம் வந்துவிட்டது.", "மீண்டும்", "ஒரு முறை", "தினமும்",
+    "தேர்ந்தெடுத்த நாட்கள்", "இந்த நேரம் அடுத்த முறை வரும்போது ஒரு முறை ஒலிக்கும்.", "ஒன்று அல்லது அதற்கு மேற்பட்ட நாட்களைத் தேர்ந்தெடுக்கவும்", "இயக்கம்", "நிறுத்தம்",
+  ],
+  "th-TH": [
+    "เปิดการปลุก", "การปลุกใช้เขตเวลาที่เลือกไว้สำหรับนาฬิกา", "ถึงเวลาปลุกแล้ว", "ทำซ้ำ", "ครั้งเดียว", "ทุกวัน",
+    "วันที่เลือก", "จะดังครั้งเดียวเมื่อถึงเวลานี้ครั้งถัดไป", "เลือกอย่างน้อยหนึ่งวัน", "เปิด", "ปิด",
+  ],
+  "tr-TR": [
+    "Alarmı etkinleştir", "Alarmlar saat için seçilen saat dilimini kullanır.", "Alarmınızın zamanı geldi.", "Tekrar", "Bir kez", "Her gün",
+    "Seçili günler", "Bu saat bir sonraki kez geldiğinde bir kez çalar.", "Bir veya daha fazla gün seçin", "Açık", "Kapalı",
+  ],
+  "uk-UA": [
+    "Увімкнути будильник", "Будильники використовують часовий пояс, вибраний для годинника.", "Настав час будильника.", "Повторення", "Один раз", "Щодня",
+    "Вибрані дні", "Пролунає один раз, коли ця година настане наступного разу.", "Виберіть один або кілька днів", "Увімк.", "Вимк.",
+  ],
+  "ur-PK": [
+    "الارم فعال کریں", "الارم گھڑی کے لیے منتخب کردہ ٹائم زون کے مطابق بجتے ہیں۔", "آپ کے الارم کا وقت ہو گیا ہے۔", "دہرائیں", "ایک بار", "روزانہ",
+    "منتخب دن", "اگلی بار یہ وقت آنے پر ایک بار بجے گا۔", "ایک یا زیادہ دن منتخب کریں", "چالو", "بند",
+  ],
+  "vi-VN": [
+    "Bật báo thức", "Báo thức theo múi giờ đã chọn cho đồng hồ.", "Đã đến giờ báo thức của bạn.", "Lặp lại", "Một lần", "Hằng ngày",
+    "Ngày đã chọn", "Sẽ reo một lần khi đến giờ này lần tới.", "Chọn một hoặc nhiều ngày", "Bật", "Tắt",
+  ],
+  "zh-CN": [
+    "启用闹钟", "闹钟遵循时钟所选的时区。", "闹钟时间到了。", "重复", "仅一次", "每天",
+    "选定的星期几", "下次到达此时间时仅响铃一次。", "选择一天或多天", "开", "关",
+  ],
+};
+
 export function alarmMessagesFor(locale) {
   const [
     title, enable, time, tone, preview, twinBell, digitalBeep, risingChime, scheduleNote,
-    notifications, notificationNote, denied, unavailable, ringing, stop, notificationBody,
+    notifications, notificationNote, denied, unavailable, ringing, stop,
   ] = Object.hasOwn(messages, locale) ? messages[locale] : messages["ar-AE"];
   const [
     listTitle, add, close, name, remove, empty, limit, authorized, classicBell, westminster, radioBuzzer,
   ] = Object.hasOwn(editorMessages, locale) ? editorMessages[locale] : editorMessages["ar-AE"];
+  const [
+    enableAlarm, zoneNote, notificationBody, repeat, once, daily, weekly, onceNote, pickDays, enabled, disabled,
+  ] = Object.hasOwn(repeatMessages, locale) ? repeatMessages[locale] : repeatMessages["ar-AE"];
   return {
     title, enable, time, tone, preview, scheduleNote, notifications, notificationNote,
     denied, unavailable, ringing, stop, notificationBody,
     listTitle, add, close, name, remove, empty, limit, authorized,
+    enableAlarm, zoneNote, repeat, once, daily, weekly, onceNote, pickDays, enabled, disabled,
     "twin-bell": twinBell, "digital-beep": digitalBeep, "rising-chime": risingChime,
     "classic-bell": classicBell, westminster, "radio-buzzer": radioBuzzer,
   };

@@ -1,3 +1,5 @@
+const RETRY_DELAYS = [1_000, 4_000];
+
 function recordingPayload(recording) {
   if (typeof recording === "string") return Promise.resolve({ recording });
   return new Promise((resolve, reject) => {
@@ -18,6 +20,7 @@ export function createNativeAdhanAudio(send, eventTarget, onChange) {
 
   eventTarget.addEventListener("eclockadhanended", ({ detail }) => {
     if (!playback || detail?.token !== playback.token) return;
+    clearTimeout(playback.retryTimer);
     playback = null;
     onChange();
   });
@@ -25,8 +28,45 @@ export function createNativeAdhanAudio(send, eventTarget, onChange) {
   function stop() {
     if (!playback) return;
     const { token } = playback;
+    clearTimeout(playback.retryTimer);
     playback = null;
     Promise.resolve().then(() => send({ action: "stop", token })).catch(() => {});
+  }
+
+  function fail(pending) {
+    if (playback !== pending) return;
+    playback = null;
+    failed = true;
+    onChange();
+  }
+
+  async function start(pending, payload, attempt = 0) {
+    if (playback !== pending) return;
+    const { token, deadline } = pending;
+    const now = Date.now();
+    if (deadline !== undefined && (now < deadline - 60_000 || now >= deadline)) {
+      fail(pending);
+      return;
+    }
+
+    try {
+      const response = await send({ action: "play", token, ...payload,
+        ...(deadline === undefined ? {} : { deadline }) });
+      if (playback !== pending) return;
+      if (response?.ok === true) {
+        onChange();
+        return;
+      }
+      const delay = RETRY_DELAYS[attempt];
+      if (response?.retry === true && delay !== undefined && deadline !== undefined
+          && Date.now() + delay < deadline) {
+        pending.retryTimer = setTimeout(() => start(pending, payload, attempt + 1), delay);
+        return;
+      }
+    } catch {
+      // A failed bridge request is distinct from a native response inviting a retry.
+    }
+    fail(pending);
   }
 
   return {
@@ -37,24 +77,18 @@ export function createNativeAdhanAudio(send, eventTarget, onChange) {
       const payload = await recordingPayload(recording);
       return (await send({ action: "validate", ...payload }))?.ok === true;
     },
-    async play(recording, preview) {
+    async play(recording, preview, deadline) {
       if (preview && playback && !playback.preview) return;
       stop();
-      const pending = { token: ++nextToken, preview };
+      const pending = { token: ++nextToken, preview, deadline };
       playback = pending;
       failed = false;
       try {
         const payload = await recordingPayload(recording);
-        if (playback !== pending) return;
-        if (!(await send({ action: "play", token: pending.token, ...payload }))?.ok) {
-          throw new Error("The iPad could not play this adhan recording");
-        }
+        await start(pending, payload);
       } catch {
-        if (playback !== pending) return;
-        playback = null;
-        failed = true;
+        fail(pending);
       }
-      onChange();
     },
     stop,
   };

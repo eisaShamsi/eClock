@@ -4,9 +4,58 @@
   font-size: min(1em, 1.125rem);
 }
 
+.alarm-roster:not([hidden]) {
+  display: grid;
+  flex: none;
+  gap: 0.125rem;
+  inline-size: min(100%, 22rem);
+  margin: 0.25rem auto 0;
+  padding: 0;
+  list-style: none;
+  font-size: min(0.875em, 0.95rem);
+  line-height: 1.2;
+}
+
+.alarm-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  text-align: start;
+}
+
+.alarm-roster-name,
+.alarm-record > legend bdi,
+.alarm-ringing bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alarm-roster-time,
+.alarm-roster-state {
+  white-space: nowrap;
+}
+
+.alarm-roster-time {
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.alarm-roster-state,
+.alarm-summary-disabled .alarm-roster-time {
+  color: var(--color-muted);
+}
+
 @media (min-width: 46rem) and (min-height: 46rem) {
   :root[data-platform="ipad"] .clock-face {
-    --clock-action-space: 3rem;
+    --clock-action-space: calc(3rem + var(--alarm-roster-size, 0) * 1rem);
   }
 }
 
@@ -79,11 +128,46 @@
   border-radius: 0.625rem;
 }
 
-.alarm-record legend {
+.alarm-record > legend {
+  inline-size: max-content;
   max-inline-size: 100%;
   padding-inline: 0.375rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+}
+
+.alarm-weekdays {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.25rem 0.5rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.alarm-weekdays legend {
+  margin-inline-start: 0.25rem;
+  padding-inline: 0.25rem;
+}
+
+.alarm-weekday-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
+  gap: 0.25rem;
+}
+
+.alarm-weekday {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding-inline: 0.25rem;
+  cursor: pointer;
+}
+
+.alarm-weekday input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--color-accent);
 }
 
 .alarm-note {
@@ -221,8 +305,8 @@
 }
 
 .alarm-ringing bdi {
+  flex: 1 1 8rem;
   min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 .alarm-ringing button {

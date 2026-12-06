@@ -27,7 +27,7 @@ export function createDeviceLocation(geolocation, onChange) {
       if (state.enabled !== enabled) reset(enabled);
     },
     clear() { reset(state.enabled); },
-    request() {
+    request({ allowPrompt = true } = {}) {
       if (!state.enabled || state.status === "locating") return;
       if (!geolocation) {
         report("locationUnavailable");
@@ -46,7 +46,7 @@ export function createDeviceLocation(geolocation, onChange) {
           settle(position ? "ready" : "locationUnavailable", position);
         }, (error) => {
           settle(error?.code === 1 ? "locationDenied" : "locationUnavailable");
-        }, REQUEST_OPTIONS);
+        }, allowPrompt ? REQUEST_OPTIONS : { ...REQUEST_OPTIONS, allowPrompt: false });
       } catch {
         settle("locationUnavailable");
       }

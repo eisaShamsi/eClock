@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "eClock";
+"NSFaceIDUsageDescription" = "eClock uses Face ID to verify your identity before giving access to protected controls.";
 "NSLocationWhenInUseUsageDescription" = "On request, eClock uses your device location to calculate prayer times and the local Suhail calendar start on this iPad.";

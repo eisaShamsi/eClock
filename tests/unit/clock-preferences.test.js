@@ -555,8 +555,9 @@ test("four named optional alarms persist independently of display and clock pref
   settings.update("guidedAccessReminder", true);
   const reopened = createPreferences(storage);
   assert.deepEqual(reopened.preferences.alarms.map(alarm => alarm.id), ["a", "b", "c", "d"]);
-  assert.deepEqual(reopened.preferences.alarms[0], { id: "a", time: "06:35", tone: "westminster", enabled: true, name: "صبح" });
-  assert.deepEqual(reopened.preferences.alarms[1], { id: "b", time: "07:00", tone: "twin-bell", enabled: false, name: "" });
+  const daily = { repeat: "daily", weekdays: [], date: null };
+  assert.deepEqual(reopened.preferences.alarms[0], { ...daily, id: "a", time: "06:35", tone: "westminster", enabled: true, name: "صبح" });
+  assert.deepEqual(reopened.preferences.alarms[1], { ...daily, id: "b", time: "07:00", tone: "twin-bell", enabled: false, name: "" });
   assert.equal(reopened.preferences.timeZoneChoice, "abu-dhabi");
   assert.equal(reopened.preferences.photoScreensaver, true);
   assert.equal(reopened.preferences.guidedAccessReminder, true);
@@ -572,7 +573,7 @@ test("the previous single alarm migrates once, and a removed alarm does not retu
   const alarm = { enabled: false, time: "06:37", tone: "rising-chime" };
   const storage = storedPreferences(JSON.stringify({ schemaVersion: 1, alarm }));
   const settings = createPreferences(storage);
-  assert.deepEqual(settings.preferences.alarms, [{ id: "alarm-1", name: "", ...alarm }]);
+  assert.deepEqual(settings.preferences.alarms, [{ id: "alarm-1", name: "", repeat: "daily", date: null, weekdays: [], ...alarm }]);
   settings.updateAlarms(() => []);
   assert.deepEqual(createPreferences(storage).preferences.alarms, []);
   const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
@@ -580,4 +581,21 @@ test("the previous single alarm migrates once, and a removed alarm does not retu
 
   const defaultAlarm = { enabled: false, time: "07:00", tone: "twin-bell" };
   assert.deepEqual(createPreferences(storedPreferences(JSON.stringify({ schemaVersion: 1, alarm: defaultAlarm }))).preferences.alarms, []);
+});
+
+test("weekly alarms preserve valid unique weekdays and once alarms require a real civil date", () => {
+  const storage = storedPreferences(JSON.stringify({ schemaVersion: 1, alarms: [
+    { id: "weekly", repeat: "weekly", enabled: true, weekdays: [6, 2, 2, 0, "1", 7] },
+    { id: "invalid-days", repeat: "weekly", enabled: true, weekdays: [-1, 7] },
+    { id: "leap", repeat: "once", enabled: true, date: "2028-02-29" },
+    { id: "invalid-date", repeat: "once", enabled: true, date: "2026-02-29" },
+  ] }));
+  const { alarms } = createPreferences(storage).preferences;
+  assert.deepEqual(alarms[0].weekdays, [0, 2, 6]);
+  assert.equal(alarms[0].enabled, true);
+  assert.equal(alarms[1].enabled, false);
+  assert.equal(alarms[2].date, "2028-02-29");
+  assert.equal(alarms[2].enabled, true);
+  assert.equal(alarms[3].date, null);
+  assert.equal(alarms[3].enabled, false);
 });

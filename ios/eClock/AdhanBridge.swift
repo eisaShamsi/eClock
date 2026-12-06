@@ -8,13 +8,15 @@ enum ForegroundAudioSession {
     enum Owner: Hashable { case adhan, alarm }
 
     private static var owners = Set<Owner>()
+    private static var needsActivation = true
 
     static func begin(_ owner: Owner) -> Bool {
-        if owners.isEmpty {
+        if needsActivation {
             let session = AVAudioSession.sharedInstance()
             do {
                 try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
                 try session.setActive(true)
+                needsActivation = false
             } catch {
                 return false
             }
@@ -25,7 +27,13 @@ enum ForegroundAudioSession {
 
     static func end(_ owner: Owner) {
         guard owners.remove(owner) != nil, owners.isEmpty else { return }
+        guard !needsActivation else { return }
+        needsActivation = true
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    }
+
+    static func invalidate() {
+        needsActivation = true
     }
 }
 
@@ -57,6 +65,25 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         let id = UUID()
         let owner: ObjectIdentifier
         let token: Int
+        let deadline: Int?
+
+        var isInTime: Bool {
+            guard let deadline else { return true }
+            let now = Date().timeIntervalSince1970 * 1_000
+            return now >= Double(deadline) - 60_000 && now < Double(deadline)
+        }
+    }
+
+    private enum StartResult {
+        case started, temporaryFailure, unavailable
+
+        var reply: [String: Bool] {
+            switch self {
+            case .started: ["ok": true]
+            case .temporaryFailure: ["ok": false, "retry": true]
+            case .unavailable: ["ok": false]
+            }
+        }
     }
 
     private struct Playback {
@@ -72,6 +99,8 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(audioInterrupted(_:)),
                                                name: AVAudioSession.interruptionNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(mediaServicesReset(_:)),
+                                               name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
     }
 
     func userContentController(_ userContentController: WKUserContentController,
@@ -86,12 +115,23 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
 
         switch action {
         case "play":
-            guard isForeground(webView), let token = Self.token(from: body["token"]),
+            let deadline = Self.positiveInteger(from: body["deadline"])
+            guard let token = Self.positiveInteger(from: body["token"]),
+                  body["deadline"] == nil || deadline != nil,
                   let source = AudioSource(body) else {
                 replyHandler(["ok": false], nil)
                 return
             }
-            play(source, token: token, in: webView, replyHandler: replyHandler)
+            let request = Request(owner: ObjectIdentifier(webView), token: token, deadline: deadline)
+            guard request.isInTime else {
+                replyHandler(StartResult.unavailable.reply, nil)
+                return
+            }
+            guard isForeground(webView) else {
+                replyHandler(StartResult.temporaryFailure.reply, nil)
+                return
+            }
+            play(source, request: request, in: webView, replyHandler: replyHandler)
         case "validate":
             guard let encoded = body["audio"] as? String, !encoded.isEmpty else {
                 replyHandler(["ok": false], nil)
@@ -103,7 +143,7 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
             }
             Task { @MainActor in replyHandler(["ok": await validation.value], nil) }
         case "stop":
-            let token = Self.token(from: body["token"])
+            let token = Self.positiveInteger(from: body["token"])
             guard body["token"] == nil || token != nil else {
                 replyHandler(["ok": false], nil)
                 return
@@ -115,14 +155,15 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         }
     }
 
-    private static func token(from value: Any?) -> Int? {
+    private static func positiveInteger(from value: Any?) -> Int? {
         guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
               let token = Int(exactly: number.doubleValue), (1...9_007_199_254_740_991).contains(token) else { return nil }
         return token
     }
 
     private func isForeground(_ webView: WKWebView) -> Bool {
-        webView.window?.windowScene?.activationState == .foregroundActive && BundledWebHandler.owns(webView.url)
+        guard let scene = webView.window?.windowScene, BundledWebHandler.owns(webView.url) else { return false }
+        return scene.activationState == .foregroundActive || scene.activationState == .foregroundInactive
     }
 
     private nonisolated static func validPlayer(_ player: AVAudioPlayer?) -> Bool {
@@ -130,14 +171,13 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         return player.duration.isFinite && player.duration > 0
     }
 
-    private func play(_ source: AudioSource, token: Int, in webView: WKWebView,
+    private func play(_ source: AudioSource, request: Request, in webView: WKWebView,
                       replyHandler: @escaping (Any?, String?) -> Void) {
-        let request = Request(owner: ObjectIdentifier(webView), token: token)
         pending = request
         switch source {
         case .bundled(let url):
             let player = try? AVAudioPlayer(contentsOf: url)
-            replyHandler(["ok": start(player, request: request, in: webView)], nil)
+            replyHandler(start(player, request: request, in: webView).reply, nil)
         case .imported(let encoded):
             // Decode potentially large imported files off the UI thread.
             let decoding = Task.detached(priority: .userInitiated) { Data(base64Encoded: encoded) }
@@ -148,26 +188,27 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
                     return
                 }
                 let player = data.flatMap { try? AVAudioPlayer(data: $0) }
-                replyHandler(["ok": start(player, request: request, in: webView)], nil)
+                replyHandler(start(player, request: request, in: webView).reply, nil)
             }
         }
     }
 
-    private func start(_ player: AVAudioPlayer?, request: Request, in webView: WKWebView?) -> Bool {
-        guard pending == request else { return false }
+    private func start(_ player: AVAudioPlayer?, request: Request, in webView: WKWebView?) -> StartResult {
+        guard pending == request else { return .unavailable }
         pending = nil
-        guard let webView, isForeground(webView), let player, Self.validPlayer(player) else { return false }
+        guard let webView, request.isInTime, let player, Self.validPlayer(player) else { return .unavailable }
+        guard isForeground(webView) else { return .temporaryFailure }
 
         finishPlayback()
-        guard ForegroundAudioSession.begin(.adhan) else { return false }
+        guard ForegroundAudioSession.begin(.adhan) else { return .temporaryFailure }
         player.delegate = self
         guard player.play() else {
             ForegroundAudioSession.end(.adhan)
-            return false
+            return .temporaryFailure
         }
         playback = Playback(player: player, token: request.token)
         playbackOwner = webView
-        return true
+        return .started
     }
 
     func stopPlayback(in webView: WKWebView, token: Int? = nil) {
@@ -211,8 +252,16 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
     @objc private nonisolated func audioInterrupted(_ notification: Notification) {
         guard let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               AVAudioSession.InterruptionType(rawValue: rawType) == .began else { return }
+        stopInterruptedPlayback()
+    }
+
+    @objc private nonisolated func mediaServicesReset(_ notification: Notification) {
+        stopInterruptedPlayback()
+    }
+
+    private nonisolated func stopInterruptedPlayback() {
         Task { @MainActor in
-            pending = nil
+            ForegroundAudioSession.invalidate()
             finishPlayback()
         }
     }

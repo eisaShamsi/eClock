@@ -15,6 +15,7 @@ export function createPlatform(host) {
   const sendLocationRequest = (action) => handler?.postMessage({ action });
   const alarmHandler = host.webkit?.messageHandlers?.eClockAlarm;
   const adhanHandler = host.webkit?.messageHandlers?.eClockAdhan;
+  const appLockHandler = host.webkit?.messageHandlers?.eClockAppLock;
 
   return {
     native: true,
@@ -22,11 +23,13 @@ export function createPlatform(host) {
     build: metadata.build,
     get brightness() { return metadata.brightness; },
     get guidedAccess() { return metadata.guidedAccess; },
+    get appLockEnabled() { return metadata.appLockEnabled; },
     alarm: alarmHandler && ((message) => alarmHandler.postMessage(message)),
     adhan: adhanHandler && ((message) => adhanHandler.postMessage(message)),
+    appLock: appLockHandler && ((message) => appLockHandler.postMessage(message)),
     geolocation: handler && {
-      getCurrentPosition(success, failure) {
-        Promise.resolve(sendLocationRequest("request")).then(
+      getCurrentPosition(success, failure, { allowPrompt = true } = {}) {
+        Promise.resolve(sendLocationRequest(allowPrompt ? "request" : "restore")).then(
           (result) => result?.coords ? success(result) : failure({ code: result?.code ?? 2 }),
           () => failure({ code: 2 }),
         );

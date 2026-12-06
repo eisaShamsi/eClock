@@ -164,6 +164,16 @@
                 <summary id="app-interruptions-guide">تقليل المقاطعات</summary>
                 <p id="app-focus-guide">في إعدادات iPad، افتح «التركيز» وحدّد الإشعارات المسموح بها. أضف جدولًا لتفعيل التركيز عند فتح eClock.</p>
               </details>
+              <section id="app-lock-settings" class="app-lock-settings" aria-labelledby="app-lock-title" hidden>
+                <h3 id="app-lock-title">حماية أدوات eClock</h3>
+                <p id="app-lock-note">تبقى الساعة ظاهرة. تُفتح أدوات التحكم برمز iPad أو البصمة. هذا القفل لا يمنع مغادرة التطبيق.</p>
+                <p id="app-lock-status" role="status" aria-atomic="true"></p>
+                <div class="app-lock-actions">
+                  <button id="app-lock-enable" type="button" hidden>تفعيل حماية الأدوات</button>
+                  <button id="app-lock-now" type="button" hidden>قفل الأدوات الآن</button>
+                  <button id="app-lock-disable" type="button" hidden>إيقاف الحماية</button>
+                </div>
+              </section>
               <section class="guided-access-settings" aria-labelledby="app-guided-access">
                 <h3 id="app-guided-access">الوصول الموجّه</h3>
                 <p id="app-guided-access-status" class="guided-access-status" role="status" aria-atomic="true">تعذّر التحقق من حالة الوصول الموجّه.</p>
@@ -285,6 +295,7 @@
       <time id="clock-date" class="clock-date"></time>
       <time id="clock-secondary-date" class="clock-date clock-secondary-date" hidden></time>
       <button id="alarm-open" class="alarm-open" type="button" aria-haspopup="dialog" aria-controls="alarm-dialog">المنبّهات</button>
+      <ul id="alarm-roster" class="alarm-roster" aria-label="المنبّهات" hidden></ul>
       <p id="zone-status" class="status" role="status"></p>
       <noscript><p class="status">تحتاج الساعة إلى JavaScript لعرض وقت الجهاز.</p></noscript>
     </section>
@@ -430,7 +441,7 @@
       <div id="alarm-dialog-alert"></div>
     </header>
     <div class="alarm-editor-body">
-      <p id="alarm-schedule-note" class="alarm-note">تتكرر المنبّهات يوميًا حسب المنطقة الزمنية المختارة للساعة.</p>
+      <p id="alarm-schedule-note" class="alarm-note">تتبع المنبّهات المنطقة الزمنية المختارة للساعة.</p>
       <p id="alarm-empty" class="alarm-note" hidden>لا توجد منبّهات.</p>
       <div id="alarm-list" class="alarm-list"></div>
       <div class="alarm-record-actions">
@@ -444,12 +455,19 @@
       </div>
     </div>
   </dialog>
+  <template id="alarm-summary-template">
+    <li class="alarm-summary">
+      <bdi class="alarm-roster-name" dir="auto"></bdi>
+      <time class="alarm-roster-time" dir="auto"></time>
+      <span class="alarm-roster-state"></span>
+    </li>
+  </template>
   <template id="alarm-template">
     <fieldset class="alarm-record">
-      <legend data-alarm-caption>المنبّه</legend>
+      <legend><bdi data-alarm-caption dir="auto">المنبّه</bdi></legend>
       <label class="choice">
         <input name="alarmEnabled" type="checkbox" data-alarm-field="enabled">
-        <span data-alarm-label="enable">تفعيل المنبّه اليومي</span>
+        <span data-alarm-label="enableAlarm">تفعيل المنبّه</span>
       </label>
       <div class="alarm-fields">
         <label class="field">
@@ -459,6 +477,14 @@
         <label class="field">
           <span data-alarm-label="time">وقت المنبّه</span>
           <input name="alarmTime" type="time" dir="ltr" required data-alarm-field="time">
+        </label>
+        <label class="field">
+          <span data-alarm-label="repeat">التكرار</span>
+          <select name="alarmRepeat" data-alarm-field="repeat">
+            <option value="once" data-alarm-label="once">مرة واحدة</option>
+            <option value="daily" data-alarm-label="daily">يوميًا</option>
+            <option value="weekly" data-alarm-label="weekly">أيام محددة</option>
+          </select>
         </label>
         <label class="field">
           <span data-alarm-label="tone">نغمة المنبّه</span>
@@ -472,6 +498,11 @@
           </select>
         </label>
       </div>
+      <p class="alarm-note" data-alarm-once-note data-alarm-label="onceNote" hidden>يرنّ مرة واحدة عند حلول الوقت المحدد.</p>
+      <fieldset class="alarm-weekdays" data-alarm-weekdays hidden>
+        <legend data-alarm-label="pickDays">اختر يومًا أو أكثر</legend>
+        <div class="alarm-weekday-options" data-alarm-weekday-options></div>
+      </fieldset>
       <div class="alarm-record-actions">
         <button type="button" data-alarm-preview data-alarm-label="preview">معاينة النغمة</button>
         <button type="button" data-alarm-delete data-alarm-label="remove">حذف المنبّه</button>
@@ -483,6 +514,10 @@
     <time id="screensaver-time" class="screensaver-time"></time>
     <button id="screensaver-dismiss" class="screensaver-dismiss" type="button">العودة إلى الساعة</button>
   </section>
+  <div id="app-lock-display" class="app-lock-display" hidden>
+    <button id="app-lock-unlock" type="button" aria-describedby="app-lock-display-status">فتح أدوات eClock</button>
+    <p id="app-lock-display-status" role="status" aria-atomic="true">أدوات التحكم مقفلة.</p>
+  </div>
   <p id="alarm-announcement" class="visually-hidden" role="alert" aria-atomic="true"></p>
   <div class="active-audio-controls">
     <div id="alarm-ringing" class="alarm-ringing" role="group" aria-labelledby="alarm-ringing-label alarm-ringing-name" hidden>

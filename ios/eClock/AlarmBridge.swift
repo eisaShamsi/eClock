@@ -34,21 +34,28 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
         var fileURL: URL? { Bundle.main.url(forResource: rawValue, withExtension: "wav") }
     }
 
+    private enum Recurrence: String {
+        case once, daily, weekly
+    }
+
     private struct Configuration {
         let id: String
         let enabled: Bool
         let dateComponents: DateComponents
+        let recurrence: Recurrence
+        let weekdays: [Int]
         let tone: Tone
         let title: String
         let body: String
-
-        var identifier: String { alarmNotificationPrefix + id }
 
         init?(_ message: [String: Any], timeZone: TimeZone?) {
             guard let id = message["id"] as? String, Self.validID(id),
                   let enabled = AlarmBridge.boolean(message["enabled"]), message["name"] is String,
                   let time = message["time"] as? String, let toneName = message["tone"] as? String,
                   let tone = Tone(rawValue: toneName),
+                  let recurrenceName = (message["repeat"] ?? "daily") as? String,
+                  let recurrence = Recurrence(rawValue: recurrenceName),
+                  let weekdays = Self.weekdays(message["weekdays"] ?? [NSNumber]()),
                   let title = message["title"] as? String, let body = message["body"] as? String else { return nil }
 
             let bytes = Array(time.utf8)
@@ -57,10 +64,30 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                   let hour = Int(time.prefix(2)), let minute = Int(time.suffix(2)),
                   hour < 24, minute < 60 else { return nil }
 
+            var components = DateComponents(timeZone: timeZone, hour: hour, minute: minute)
+            if recurrence == .once {
+                if let input = message["date"], !(input is NSNull) {
+                    guard let date = input as? String, let civil = Self.gregorianDate(date) else { return nil }
+                    components.year = civil.year
+                    components.month = civil.month
+                    components.day = civil.day
+                    components.second = 0
+                } else if enabled {
+                    return nil
+                }
+            }
+            if recurrence == .weekly && enabled && weekdays.isEmpty { return nil }
+            if recurrence != .daily {
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = timeZone ?? .autoupdatingCurrent
+                components.calendar = calendar
+            }
             // Without a fixed zone, match the clock's wall time in the device's current zone.
             self.id = id
             self.enabled = enabled
-            self.dateComponents = DateComponents(timeZone: timeZone, hour: hour, minute: minute)
+            self.dateComponents = components
+            self.recurrence = recurrence
+            self.weekdays = weekdays
             self.tone = tone
             self.title = String(title.prefix(120))
             self.body = String(body.prefix(240))
@@ -71,24 +98,63 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                 && id.utf8.allSatisfy { $0 == 45 || (48...57).contains($0) || (97...122).contains($0) }
         }
 
-        func matches(_ request: UNNotificationRequest) -> Bool {
-            guard let trigger = request.trigger as? UNCalendarNotificationTrigger, trigger.repeats else { return false }
-            return trigger.dateComponents.hour == dateComponents.hour
-                && trigger.dateComponents.minute == dateComponents.minute
-                && trigger.dateComponents.timeZone?.identifier == dateComponents.timeZone?.identifier
-                && request.content.title == title
-                && request.content.body == body
-                && request.content.userInfo["eClockAlarmTone"] as? String == tone.rawValue
+        private static func weekdays(_ value: Any) -> [Int]? {
+            guard let values = value as? [NSNumber], values.count <= 7 else { return nil }
+            var weekdays = Set<Int>()
+            for number in values {
+                let day = number.intValue
+                guard CFGetTypeID(number) != CFBooleanGetTypeID(), (0...6).contains(day),
+                      number.doubleValue == Double(day), weekdays.insert(day).inserted else { return nil }
+            }
+            return weekdays.sorted()
         }
 
-        func notificationRequest() -> UNNotificationRequest {
+        private static func gregorianDate(_ value: String) -> DateComponents? {
+            let bytes = Array(value.utf8)
+            guard bytes.count == 10, bytes[4] == 45, bytes[7] == 45,
+                  bytes.enumerated().allSatisfy({ $0.offset == 4 || $0.offset == 7 || (48...57).contains($0.element) }),
+                  let year = Int(value.prefix(4)), year > 0,
+                  let month = Int(value.dropFirst(5).prefix(2)), let day = Int(value.suffix(2)) else { return nil }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .gmt
+            let date = DateComponents(year: year, month: month, day: day)
+            return date.isValidDate(in: calendar) ? date : nil
+        }
+
+        private func onceIsUpcoming(at now: Date) -> Bool {
+            guard let calendar = dateComponents.calendar,
+                  dateComponents.isValidDate(in: calendar), let date = calendar.date(from: dateComponents),
+                  let first = calendar.nextDate(after: calendar.startOfDay(for: date).addingTimeInterval(-1),
+                                                matching: dateComponents, matchingPolicy: .strict,
+                                                repeatedTimePolicy: .first) else { return false }
+            return first > now
+        }
+
+        func notificationRequests(at now: Date) -> [UNNotificationRequest] {
             let content = UNMutableNotificationContent()
             content.title = title
             content.body = body
             content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: tone.fileName))
             content.userInfo = ["eClockAlarmTone": tone.rawValue]
-            let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
-            return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+            let identifier = alarmNotificationPrefix + id
+
+            func request(_ components: DateComponents, suffix: String = "", repeats: Bool = true) -> UNNotificationRequest {
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: repeats)
+                return UNNotificationRequest(identifier: identifier + suffix, content: content, trigger: trigger)
+            }
+
+            switch recurrence {
+            case .daily:
+                return [request(dateComponents)]
+            case .weekly:
+                return weekdays.map { day in
+                    var components = dateComponents
+                    components.weekday = day + 1
+                    return request(components, suffix: ".weekday-\(day)")
+                }
+            case .once:
+                return onceIsUpcoming(at: now) ? [request(dateComponents, suffix: ".once", repeats: false)] : []
+            }
         }
     }
 
@@ -187,20 +253,33 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
     }
 
     #if DEBUG
-    private func pendingAlarms() async -> [[String: String]] {
+    private func pendingAlarms() async -> [[String: Any]] {
         let pending = await notifications.pendingNotificationRequests()
-        return pending.sorted { $0.identifier < $1.identifier }.compactMap { request in
+        let alarms: [(id: String, weekday: Int?, row: [String: Any])] = pending.compactMap { request in
             guard request.identifier.hasPrefix(alarmNotificationPrefix),
+                  let id = request.identifier.dropFirst(alarmNotificationPrefix.count).split(separator: ".").first,
                   let trigger = request.trigger as? UNCalendarNotificationTrigger,
                   let hour = trigger.dateComponents.hour, let minute = trigger.dateComponents.minute,
                   let tone = request.content.userInfo["eClockAlarmTone"] as? String else { return nil }
-            return [
-                "id": String(request.identifier.dropFirst(alarmNotificationPrefix.count)),
+            let components = trigger.dateComponents
+            let weekday = components.weekday.map { $0 - 1 }
+            let recurrence: Recurrence = trigger.repeats ? (weekday == nil ? .daily : .weekly) : .once
+            var date: String?
+            if recurrence == .once, let year = components.year, let month = components.month, let day = components.day {
+                date = String(format: "%04d-%02d-%02d", year, month, day)
+            }
+            let row: [String: Any] = [
+                "id": String(id),
                 "time": String(format: "%02d:%02d", hour, minute),
-                "timeZone": trigger.dateComponents.timeZone?.identifier ?? "device",
+                "timeZone": components.timeZone?.identifier ?? "device",
                 "tone": tone,
+                "repeat": recurrence.rawValue,
+                "weekday": weekday.map { $0 as Any } ?? NSNull(),
+                "date": date.map { $0 as Any } ?? NSNull(),
             ]
+            return (String(id), weekday, row)
         }
+        return alarms.sorted { ($0.id, $0.weekday ?? -1) < ($1.id, $1.weekday ?? -1) }.map { $0.row }
     }
     #endif
 
@@ -268,6 +347,24 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
         return false
     }
 
+    private func matches(_ current: UNNotificationRequest, _ desired: UNNotificationRequest) -> Bool {
+        guard let old = current.trigger as? UNCalendarNotificationTrigger,
+              let new = desired.trigger as? UNCalendarNotificationTrigger, old.repeats == new.repeats else { return false }
+        let before = old.dateComponents
+        let after = new.dateComponents
+        let sameCalendar = before.calendar?.identifier == after.calendar?.identifier
+            && before.calendar?.timeZone.identifier == after.calendar?.timeZone.identifier
+            && before.timeZone?.identifier == after.timeZone?.identifier
+        let sameDay = before.year == after.year && before.month == after.month
+            && before.day == after.day && before.weekday == after.weekday
+        let sameTime = before.hour == after.hour && before.minute == after.minute
+            && before.second == after.second
+        let oldTone = current.content.userInfo["eClockAlarmTone"] as? String
+        let newTone = desired.content.userInfo["eClockAlarmTone"] as? String
+        return sameCalendar && sameDay && sameTime && oldTone == newTone
+            && current.content.title == desired.content.title && current.content.body == desired.content.body
+    }
+
     private func queueSchedule(_ configurations: [Configuration], status: Status, revision: Int) -> Task<Status, Never> {
         let previous = schedulingTask
         let task = Task<Status, Never> { @MainActor in
@@ -276,21 +373,22 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
             guard revision == latestRevision else { return status }
             let pending = await notifications.pendingNotificationRequests().filter { isAlarmNotification($0.identifier) }
             guard revision == latestRevision else { return status }
-            let desired = status == .authorized ? configurations : []
+            let now = Date()
+            let desired = status == .authorized ? configurations.flatMap { $0.notificationRequests(at: now) } : []
             let desiredIdentifiers = Set(desired.map(\.identifier))
             let obsolete = pending.map(\.identifier).filter { !desiredIdentifiers.contains($0) }
             var result = status
             if !obsolete.isEmpty, !(await removeRequests(obsolete)) { result = .unavailable }
 
-            for configuration in desired {
+            for request in desired {
                 guard revision == latestRevision else { return result }
-                if let previous = pending.first(where: { $0.identifier == configuration.identifier }),
-                   configuration.matches(previous) { continue }
+                if let previous = pending.first(where: { $0.identifier == request.identifier }),
+                   matches(previous, request) { continue }
                 do {
-                    try await notifications.add(configuration.notificationRequest())
+                    try await notifications.add(request)
                 } catch {
                     guard revision == latestRevision else { return result }
-                    _ = await removeRequests([configuration.identifier])
+                    _ = await removeRequests([request.identifier])
                     result = .unavailable
                 }
             }

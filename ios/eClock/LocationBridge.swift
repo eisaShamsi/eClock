@@ -28,14 +28,18 @@ final class LocationBridge: NSObject, WKScriptMessageHandlerWithReply, @preconcu
         switch action {
         case "status":
             replyHandler(["state": permissionState], nil)
-        case "request":
-            guard pendingReply == nil, UIApplication.shared.applicationState == .active else {
+        case "request", "restore":
+            let allowPrompt = action == "request"
+            let sceneState = message.webView?.window?.windowScene?.activationState
+            let mayLocate = allowPrompt
+                ? UIApplication.shared.applicationState == .active
+                : (sceneState == .foregroundActive || sceneState == .foregroundInactive) && permissionState == "granted"
+            guard pendingReply == nil, mayLocate else {
                 replyHandler(["code": 2], nil)
                 return
             }
-            // This action is called by the bundled location button or after a prior grant.
             pendingReply = replyHandler
-            advanceAuthorization(manager)
+            advanceAuthorization(manager, allowPrompt: allowPrompt)
         default:
             replyHandler(["code": 2], nil)
         }
@@ -55,10 +59,11 @@ final class LocationBridge: NSObject, WKScriptMessageHandlerWithReply, @preconcu
         advanceAuthorization(manager)
     }
 
-    private func advanceAuthorization(_ manager: CLLocationManager) {
+    private func advanceAuthorization(_ manager: CLLocationManager, allowPrompt: Bool = false) {
         switch manager.authorizationStatus {
         case .notDetermined:
-            manager.requestWhenInUseAuthorization()
+            if allowPrompt { manager.requestWhenInUseAuthorization() }
+            else { finish(["code": 1]) }
         case .authorizedAlways, .authorizedWhenInUse:
             guard !locating else { return }
             locating = true

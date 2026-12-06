@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "eClock";
+"NSFaceIDUsageDescription" = "يستخدم eClock بصمة الوجه للتحقّق من هويتك قبل فتح أدوات التحكم المحمية.";
 "NSLocationWhenInUseUsageDescription" = "يستخدم eClock موقع جهازك عند الطلب لحساب أوقات الصلاة وبداية السنة السهيلية محليًا.";

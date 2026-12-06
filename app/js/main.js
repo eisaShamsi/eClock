@@ -19,6 +19,7 @@ import {
   createPreferences,
 } from "./settings/preferences.js";
 import { createAlarmController } from "./ui/alarm-controller.js";
+import { createAppLockView } from "./ui/app-lock-view.js";
 import { createApplicationView } from "./ui/application-view.js";
 import { createCalendarSettings } from "./ui/calendar-settings.js";
 import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from "./ui/calendar-view.js";
@@ -45,6 +46,7 @@ const settings = createPreferences(localStorage);
 const platform = createPlatform(window);
 const alarm = createAlarmController(document, window, platform, localStorage, updateAlarmRecords);
 const photoScreensaver = createPhotoScreensaver(document, window);
+const appLock = createAppLockView(document, platform);
 if (platform.native) {
   document.documentElement.dataset.platform = "ipad";
   document.getElementById("ipad-display-settings").hidden = false;
@@ -132,6 +134,7 @@ function synchronizeControls(requestAlarmPermission = false) {
     messages = locale;
     applyLanguage(messages);
     applicationView.applyLanguage(messages.locale);
+    appLock.applyLanguage(messages.locale);
     selectTimeZone = createTimeZoneSelect(timeZoneSelect, getSelectableTimeZones(), messages);
     renderCalendar = createCalendarView(document, messages);
     renderClock = createClockView(document, messages);
@@ -139,11 +142,12 @@ function synchronizeControls(requestAlarmPermission = false) {
       ? new Intl.DisplayNames(messages.locale, { type: "region" }) : null;
   }
 
+  const resolvedPreferences = effectivePreferences();
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
     theme, fontScale, fontFamily, autoDim, hijriAdjustment, showWeekNumbers,
     showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-  } = effectivePreferences();
+  } = resolvedPreferences;
   prayerTimesOption.checked = showPrayerTimes;
   prayerLocation.setEnabled(showPrayerTimes);
   if (!showPrayerTimes || !playAdhan) adhanAudio.stop();
@@ -183,7 +187,7 @@ function synchronizeControls(requestAlarmPermission = false) {
   applicationView.setGuidedAccessReminder(settings.preferences.guidedAccessReminder);
   photoScreensaver.applySettings(settings.preferences);
   durorPage.applySettings(settings.preferences);
-  alarm.applySettings(settings.preferences, requestAlarmPermission);
+  alarm.applySettings(resolvedPreferences, requestAlarmPermission);
 
   const status = settings.unsaved ? messages.saveUnavailable : "";
   if (settingsStatus.textContent !== status) settingsStatus.textContent = status;
@@ -201,7 +205,8 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
   const enteredThisMinute = platform.adhan && adhanEntryMinute === Math.floor(instantMs / 60_000);
   const canPlay = adhanEnabled && !enteredThisMinute && !document.hidden && adhanAudio.canPlay(liveSchedule.active?.name);
   if (isAdhanDue(liveSchedule.active, instantMs, canPlay)) {
-    adhanAudio.play(liveSchedule.active.name);
+    const { name, instantMs: prayerInstant } = liveSchedule.active;
+    adhanAudio.play(name, { deadline: prayerInstant + 60_000 });
   }
   if (position !== previousPrayerPosition) {
     previousPrayerPosition = position;
@@ -361,6 +366,7 @@ function updateVisibility() {
     alarm.resume();
     controller.resume();
     photoScreensaver.resume();
+    restorePrayerLocation();
   }
 }
 
@@ -376,19 +382,23 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("focus", () => {
   if (!document.hidden) controller.refresh();
 });
+window.addEventListener("eclockforegroundactive", restorePrayerLocation);
 
 synchronizeControls();
 updateVisibility();
 
 async function restorePrayerLocation() {
-  if (!prayerLocation.state.enabled || prayerCity) return;
+  const needsLocation = () => !document.hidden && prayerLocation.state.enabled && !prayerCity
+    && !["locating", "ready"].includes(prayerLocation.state.status);
+  if (!needsLocation()) return;
   try {
     const permission = await platform.locationPermission();
-    if (permission === "granted" && !prayerCity && prayerLocation.state.status === "idle") prayerLocation.request();
+    if (permission === "granted" && needsLocation()) {
+      prayerLocation.request({ allowPrompt: false });
+    }
   } catch {
     // Browsers without a permission query can still use the location button.
   }
 }
 
-restorePrayerLocation();
 if (!platform.native) registerOfflineSupport();

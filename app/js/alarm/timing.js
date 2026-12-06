@@ -1,4 +1,5 @@
-import { gregorianCivilOrdinal } from "../calendar/gregorian.js";
+import { gregorianCivilOrdinal, gregorianToOrdinal, ordinalToGregorian } from "../calendar/gregorian.js";
+import { weekdayFromOrdinal } from "../calendar/shared.js";
 
 export const DEFAULT_ALARM_TIME = "07:00";
 
@@ -6,6 +7,9 @@ const RECEIPT_KEY = "eclock.alarm.lastOccurrence";
 const MAX_SESSION_OCCURRENCES = 64;
 const MINUTES_PER_DAY = 1440;
 const MILLISECONDS_PER_MINUTE = 60_000;
+const UNIX_EPOCH_MINUTE = gregorianCivilOrdinal({ year: 1970, month: 1, day: 1 }) * MINUTES_PER_DAY;
+let formatterZone;
+let formatter;
 
 export function normalizeAlarmTime(value) {
   if (typeof value !== "string") return null;
@@ -16,6 +20,12 @@ export function normalizeAlarmTime(value) {
 
 function civilDay(year, month, day) {
   return [String(year).padStart(4, "0"), String(month).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
+}
+
+export function normalizeAlarmDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  return gregorianToOrdinal({ year, month, day }) === null ? null : value;
 }
 
 function deviceMinute(date) {
@@ -34,6 +44,70 @@ function civilMinuteNumber(fields) {
   return day === null ? NaN : day * MINUTES_PER_DAY + fields.hour * 60 + fields.minute;
 }
 
+export function zonedAlarmMinute(instantMs, zone) {
+  const date = new Date(instantMs);
+  if (!Number.isFinite(date.getTime())) return null;
+  if (zone === "device") return deviceMinute(date);
+
+  if (zone !== formatterZone || formatter === undefined) {
+    formatterZone = zone;
+    try {
+      formatter = new Intl.DateTimeFormat("en-GB", {
+        calendar: "gregory", numberingSystem: "latn", timeZone: zone,
+        year: "numeric", month: "numeric", day: "numeric",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      });
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      formatter = null;
+    }
+  }
+  if (!formatter) return null;
+
+  const fields = Object.fromEntries(formatter.formatToParts(date).map(({ type, value }) => [type, value]));
+  return {
+    year: Number(fields.year), month: Number(fields.month), day: Number(fields.day),
+    hour: Number(fields.hour) % 24, minute: Number(fields.minute),
+  };
+}
+
+export function nextOneTimeAlarmDate(instantMs, zone, time) {
+  const now = zonedAlarmMinute(instantMs, zone);
+  const target = normalizeAlarmTime(time);
+  if (!now || !target) return null;
+  const ordinal = gregorianToOrdinal(now);
+  if (ordinal === null) return null;
+  const [hour, minute] = target.split(":").map(Number);
+
+  // Compare real instants so a DST gap is skipped and a fold uses its first occurrence.
+  for (let dayOffset = 0; dayOffset <= 2; dayOffset++) {
+    const day = ordinalToGregorian(ordinal + dayOffset);
+    if (!day) break;
+    const civil = civilMinuteNumber({ ...day, hour, minute });
+    const nominal = civil - UNIX_EPOCH_MINUTE;
+    const probes = [nominal - MINUTES_PER_DAY, nominal, nominal + MINUTES_PER_DAY];
+    const instants = probes.flatMap(probe => {
+      const reading = zonedAlarmMinute(probe * MILLISECONDS_PER_MINUTE, zone);
+      if (!reading) return [];
+      const offset = civilMinuteNumber(reading) - (probe + UNIX_EPOCH_MINUTE);
+      const candidate = (nominal - offset) * MILLISECONDS_PER_MINUTE;
+      const resolved = zonedAlarmMinute(candidate, zone);
+      return resolved && civilMinuteNumber(resolved) === civil ? [candidate] : [];
+    });
+    if (instants.length && Math.min(...instants) > instantMs) return civilDay(day.year, day.month, day.day);
+  }
+  return null;
+}
+
+export function hasMissedOneTimeAlarm(alarm, minute) {
+  if (!minute || alarm.repeat !== "once" || !alarm.date) return false;
+  return `${civilDay(minute.year, minute.month, minute.day)}T${clockTime(minute)}` > `${alarm.date}T${alarm.time}`;
+}
+
+export function alarmScheduleKey({ time, repeat = "daily", weekdays, date }) {
+  return JSON.stringify([time, repeat, repeat === "weekly" ? weekdays : null, repeat === "once" ? date : null]);
+}
+
 function readReceipt(storage, receiptKey) {
   try {
     return storage?.getItem(receiptKey);
@@ -45,8 +119,6 @@ function readReceipt(storage, receiptKey) {
 export function createAlarmTiming({ storage, alarmId = "alarm-1" } = {}) {
   const receiptKey = alarmId === "alarm-1" ? RECEIPT_KEY : `${RECEIPT_KEY}.${alarmId}`;
   const handled = new Set();
-  let timeZone;
-  let formatter;
   let armed = false;
   let configuration;
 
@@ -55,70 +127,47 @@ export function createAlarmTiming({ storage, alarmId = "alarm-1" } = {}) {
     configuration = undefined;
   }
 
-  function zonedMinute(instantMs, zone) {
-    const date = new Date(instantMs);
-    if (!Number.isFinite(date.getTime())) return null;
-    if (zone === "device") return deviceMinute(date);
-
-    if (zone !== timeZone) {
-      timeZone = zone;
-      try {
-        formatter = new Intl.DateTimeFormat("en-GB", {
-          calendar: "gregory", numberingSystem: "latn", timeZone: zone,
-          year: "numeric", month: "numeric", day: "numeric",
-          hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-        });
-      } catch (error) {
-        if (!(error instanceof RangeError)) throw error;
-        formatter = null;
-      }
-    }
-    if (!formatter) return null;
-
-    const fields = Object.fromEntries(formatter.formatToParts(date).map(({ type, value }) => [type, value]));
-    return {
-      year: Number(fields.year), month: Number(fields.month), day: Number(fields.day),
-      hour: Number(fields.hour) % 24, minute: Number(fields.minute),
-    };
-  }
-
   function isRepeatedMinute(instantMs, zone, minute) {
     const civil = civilMinuteNumber(minute);
-    const yesterday = zonedMinute(instantMs - MINUTES_PER_DAY * MILLISECONDS_PER_MINUTE, zone);
+    const yesterday = zonedAlarmMinute(instantMs - MINUTES_PER_DAY * MILLISECONDS_PER_MINUTE, zone);
     if (!yesterday) return false;
     const backwardShift = civilMinuteNumber(yesterday) + MINUTES_PER_DAY - civil;
     if (!(backwardShift > 0)) return false;
 
     // Check the earlier occurrence at the old offset, including non-hour DST transitions.
-    const earlier = zonedMinute(instantMs - backwardShift * MILLISECONDS_PER_MINUTE, zone);
+    const earlier = zonedAlarmMinute(instantMs - backwardShift * MILLISECONDS_PER_MINUTE, zone);
     return earlier !== null && civilMinuteNumber(earlier) === civil;
   }
 
-  function isDue(snapshot, { enabled, time } = {}, canPlay = true) {
+  function isDue(snapshot, alarm = {}, canPlay = true) {
+    const { enabled, time, repeat, weekdays, date } = alarm;
     const alarmTime = normalizeAlarmTime(time);
     const { instantMs, effectiveTimeZone: zone } = snapshot ?? {};
     if (enabled !== true || !alarmTime || !Number.isFinite(instantMs) || typeof zone !== "string") {
       suspend();
       return false;
     }
-    const minute = zonedMinute(instantMs, zone);
+    const minute = zonedAlarmMinute(instantMs, zone);
     if (!minute) {
       suspend();
       return false;
     }
 
-    const currentConfiguration = `${zone} ${alarmTime}`;
+    const currentConfiguration = `${zone} ${alarmScheduleKey(alarm)}`;
     if (currentConfiguration !== configuration) {
       armed = false;
       configuration = currentConfiguration;
     }
-    if (clockTime(minute) !== alarmTime) {
+    const day = civilDay(minute.year, minute.month, minute.day);
+    const selected = repeat === "once" ? day === date
+      : repeat !== "weekly" || weekdays?.includes(weekdayFromOrdinal(gregorianCivilOrdinal(minute)));
+    if (clockTime(minute) !== alarmTime || !selected) {
       armed = canPlay === true;
       return false;
     }
 
     // A repeated wall-clock minute shares the same receipt, including during a DST fold.
-    const occurrence = `${civilDay(minute.year, minute.month, minute.day)}T${alarmTime}`;
+    const occurrence = `${day}T${alarmTime}`;
     if (handled.has(occurrence) || readReceipt(storage, receiptKey) === occurrence) return false;
     handled.add(occurrence);
     if (handled.size > MAX_SESSION_OCCURRENCES) handled.delete(handled.values().next().value);

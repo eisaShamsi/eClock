@@ -44,7 +44,6 @@ test("numeral selection survives a new session independently of zone and time fo
     fontScale: 100,
     fontFamily: "system",
     autoDim: false,
-    keepAwake: true,
   });
   assert.equal(restored.unsaved, false);
 });
@@ -155,7 +154,7 @@ test("T-UI-003 and T-UI-005 preserve themes and font sizes on reload", () => {
     assert.equal(restored.unsaved, false);
     const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
     assert.equal(record.schemaVersion, 1);
-    assert.deepEqual(record.display, { theme, fontScale, fontFamily: "system", autoDim: false, keepAwake: true });
+    assert.deepEqual(record.display, { theme, fontScale, fontFamily: "system", autoDim: false });
   }
 });
 
@@ -197,7 +196,6 @@ test("display defaults extend legacy preferences while display edits preserve ex
     fontScale: 115,
     fontFamily: "system",
     autoDim: false,
-    keepAwake: true,
   });
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
     ...legacy,
@@ -205,7 +203,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
       showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
     },
-    display: { theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false, keepAwake: true },
+    display: { theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false },
   });
 });
 
@@ -229,7 +227,7 @@ test("legacy layouts are ignored and dropped on the next save while other settin
 
     settings.update("showSeconds", true);
     assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, {
-      theme: "light", fontScale: 115, fontFamily: "dubai", autoDim: true, keepAwake: true, futureField: 7,
+      theme: "light", fontScale: 115, fontFamily: "dubai", autoDim: true, futureField: 7,
     });
     const restored = createPreferences(storage).preferences;
     assert.equal(restored.locale, "fr-FR");
@@ -517,14 +515,16 @@ test("automatic dimming is opt-in and persists independently of the theme", () =
   assert.equal(createPreferences(storage).preferences.autoDim, false);
 });
 
-test("keeping the iPad awake defaults on and a saved opt-out survives relaunch", () => {
-  const storage = storedPreferences(JSON.stringify({ schemaVersion: 1, display: { theme: "amber" } }));
+test("an obsolete keep-awake opt-out leaves the rest of the display preferences intact", () => {
+  const storage = storedPreferences(JSON.stringify({
+    schemaVersion: 1, display: { theme: "amber", keepAwake: false, fontScale: 115 },
+  }));
   const settings = createPreferences(storage);
-  assert.equal(settings.preferences.keepAwake, true);
-  settings.update("keepAwake", false);
+  assert.equal(Object.hasOwn(settings.preferences, "keepAwake"), false);
+  settings.update("fontFamily", "dubai");
   const reopened = createPreferences(storage);
-  assert.equal(reopened.preferences.keepAwake, false);
   assert.equal(reopened.preferences.theme, "amber");
-  reopened.reset();
-  assert.equal(createPreferences(storage).preferences.keepAwake, true);
+  assert.equal(reopened.preferences.fontScale, 115);
+  assert.equal(reopened.preferences.fontFamily, "dubai");
+  assert.equal(Object.hasOwn(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, "keepAwake"), false);
 });

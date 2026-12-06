@@ -8,7 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
-- Keep screen awake defaults to on in the native iPad app. The setting is saved and applies while eClock is active in the foreground.
+- Temporary calendar-day previews show the selected date and its local prayer schedule. Today returns to the live view. The live clock and adhan follow their existing schedules.
 - An iPad-only Xcode project targeting iPadOS 17 and later, with the clock, calendars, audio and local data packaged for a first launch offline.
 - An About screen with the packaged version, UAE flag and founding attribution, plus an in-app privacy policy and restore defaults.
 - Saved adhan recording choice, with offline recordings from the Grand Mosque in Makkah and the Prophet’s Mosque in Madinah, and device-local audio files for Al-Azhar and Al-Aqsa. Missing Fajr tracks use the bundled dawn call when a regular recording is available.
@@ -25,7 +25,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 - Abu Dhabi and Dubai appear separately in the time-zone picker and use the same `Asia/Dubai` rules.
 - Combined Gregorian and Hijri views in either primary order, with a saved Hijri correction of up to one day in either direction.
 - Light, dark, and amber themes and four text sizes, with locally saved display preferences.
-- Six typeface options including device-provided Dubai and Calibri, with bundled Noto typefaces and fallback.
+- Six typeface options including device-provided Dubai and Calibri, with distinct licensed offline fallbacks.
 - Gregorian and calculated Hijri month views, with selected-zone Today, month and year navigation, and a saved first-weekday preference. The Hijri view uses the al-Tawfiqāt al-Ilhāmiyyah method from Hijri Calendar.
 - Arabic-first clock display with device time, 12/24-hour format, optional seconds, selectable time zones, and locally saved clock preferences including numeral style.
 - Foundation review with the repository assessment, technical risks, and open decisions.
@@ -34,6 +34,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Candidate `0.5.0 (5)` now holds the iPad idle timer automatically for foreground eClock windows. The hold starts with the native view, survives temporary loss of focus, and releases when the last foreground window leaves.
+- Dirat Al-Duror supports dragging the pointer tip outside the rim and formats the selected day in the configured primary and available secondary calendars.
 - Candidate `0.5.0 (4)` enlarges the clock within the balanced layout while preserving the complete month grid, enabled extras, and 4 CSS px clock-to-calendar gap.
 - Automatic dimming now compares the iPad's brightness with the highest valid reading since launch or opt-in. A reading under 35% triggers the temporary dark theme and smooth dimming after a sufficient relative drop. The saved theme and full brightness return when the screen recovers or the user turns the option off.
 - One balanced iPad dashboard replaces the layout picker in candidate `0.5.0 (3)`. The clock and calendar are 4 CSS px apart to give the calendar more space. Full Arabic weekday names share an adaptive font size.

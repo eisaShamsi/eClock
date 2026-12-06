@@ -1,4 +1,5 @@
 import {
+  civilOrdinalToGregorian,
   createGregorianGrid,
   gregorianCivilOrdinal,
   gregorianToOrdinal,
@@ -58,6 +59,7 @@ export function createCalendarState() {
   let todayOrdinal = null;
   let today = null;
   let browsedOrdinal = null;
+  let selection = null;
   let cachedView = null;
 
   function setToday({ year, month, day }) {
@@ -125,6 +127,20 @@ export function createCalendarState() {
 
   function returnToToday() {
     browsedOrdinal = null;
+    selection = null;
+  }
+
+  function selectDay(ordinal) {
+    const visibleMonth = visibleDate();
+    const { primary } = CALENDAR_MODES[calendarMode];
+    const day = CALENDARS[primary].dateOnCivilDay(ordinal, hijriAdjustment);
+    if (!visibleMonth || !day || day.year !== visibleMonth.year || day.month !== visibleMonth.month) return false;
+
+    const gregorianDate = civilOrdinalToGregorian(ordinal);
+    if (!gregorianDate) return false;
+    browsedOrdinal = ordinal;
+    selection = { ordinal, gregorianDate };
+    return true;
   }
 
   function getView(firstWeekday) {
@@ -159,6 +175,7 @@ export function createCalendarState() {
       secondarySystem: secondaryWeeks ? secondary : null,
       year,
       month,
+      firstOrdinal,
       weekdays,
       weeks,
       weekNumbers,
@@ -172,5 +189,9 @@ export function createCalendarState() {
     return cachedView;
   }
 
-  return { setToday, setCalendar, navigate, returnToToday, getView };
+  return {
+    setToday, setCalendar, navigate, returnToToday, getView, selectDay,
+    get selectedOrdinal() { return selection?.ordinal ?? null; },
+    get selectedDate() { return selection?.gregorianDate ?? null; },
+  };
 }

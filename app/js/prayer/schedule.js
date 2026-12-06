@@ -42,21 +42,30 @@ function prayerInstants(date, ordinal, position, method) {
   }));
 }
 
+function localCivilDate(formatter, instantMs) {
+  const parts = formatter.formatToParts(instantMs);
+  return Object.fromEntries(parts.filter(({ type }) => type !== "literal")
+    .map(({ type, value }) => [type, Number(value)]));
+}
+
 export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = {}) {
   const projectClock = createClockProjector({ resolveDeviceZone: resolveTimeZone });
   let zone;
   let civilFormatter;
   let cached;
+  let cachedPreview;
 
-  return function projectSchedule(instantMs, position, { locale, numberingSystem, hourCycle, dayPeriods }) {
+  return function projectSchedule(instantMs, position, { locale, numberingSystem, hourCycle, dayPeriods }, previewDate = null) {
     if (!position) {
       cached = null;
+      cachedPreview = null;
       return EMPTY_SCHEDULE;
     }
     const timeZone = position.timeZone ?? resolveTimeZone();
     if (timeZone !== zone || civilFormatter === undefined) {
       zone = timeZone;
       cached = null;
+      cachedPreview = null;
       try {
         civilFormatter = new Intl.DateTimeFormat("en", {
           calendar: "gregory", numberingSystem: "latn", timeZone,
@@ -68,16 +77,15 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
       }
     }
     if (!civilFormatter) return EMPTY_SCHEDULE;
-    const parts = civilFormatter.formatToParts(instantMs);
-    const date = Object.fromEntries(parts.filter(({ type }) => type !== "literal")
-      .map(({ type, value }) => [type, Number(value)]));
+    const date = previewDate ?? localCivilDate(civilFormatter, instantMs);
     const ordinal = gregorianCivilOrdinal(date);
     if (ordinal === null) return EMPTY_SCHEDULE;
 
     const minuteStart = Math.floor(instantMs / MILLISECONDS_PER_MINUTE) * MILLISECONDS_PER_MINUTE;
     const formatKey = JSON.stringify([locale, numberingSystem, hourCycle, dayPeriods?.am, dayPeriods?.pm]);
-    if (cached?.ordinal === ordinal && cached.position === position && cached.formatKey === formatKey) {
-      return cached.activeSchedules.get(minuteStart) ?? cached.inactiveSchedule;
+    const previous = previewDate ? cachedPreview : cached;
+    if (previous?.ordinal === ordinal && previous.position === position && previous.formatKey === formatKey) {
+      return previous.activeSchedules?.get(minuteStart) ?? previous.inactiveSchedule;
     }
 
     const method = REGIONAL_METHODS.get(timeZone) ?? "mwl";
@@ -94,6 +102,12 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
     const times = Object.fromEntries(PRAYER_EVENTS.map((name) => [
       name, dailyInstants[name] === null ? null : formatTime(dailyInstants[name]),
     ]));
+    const inactiveSchedule = Object.values(times).some(Boolean) ? { times, active: null } : EMPTY_SCHEDULE;
+    if (previewDate) {
+      cachedPreview = { ordinal, position, formatKey, inactiveSchedule };
+      return inactiveSchedule;
+    }
+
     const activeSchedules = new Map();
     for (const name of ADHAN_PRAYERS) {
       const eventInstant = dailyInstants[name];
@@ -117,7 +131,6 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
       }
     }
 
-    const inactiveSchedule = Object.values(times).some(Boolean) ? { times, active: null } : EMPTY_SCHEDULE;
     cached = { ordinal, position, formatKey, activeSchedules, inactiveSchedule };
     return activeSchedules.get(minuteStart) ?? inactiveSchedule;
   };

@@ -91,6 +91,15 @@
   overflow-wrap: anywhere;
 }
 
+.duror-secondary-date:not([hidden]) {
+  display: block;
+  color: var(--color-secondary-calendar);
+  font-size: calc(clamp(0.875rem, 1.75vw, 1.125rem) * var(--font-scale));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .duror-navigation {
   margin-block: 0.75rem;
 }
@@ -152,6 +161,7 @@
   aspect-ratio: 1;
   border-radius: 50%;
   cursor: pointer;
+  touch-action: none;
 }
 
 .duror-wheel-face {
@@ -271,6 +281,20 @@
 
 .duror-needle-pivot {
   fill: var(--duror-face);
+}
+
+.duror-needle-grab {
+  fill: transparent;
+  pointer-events: all;
+  cursor: grab;
+}
+
+.duror-wheel[data-dragging] {
+  cursor: grabbing;
+}
+
+.duror-wheel[data-dragging] .duror-needle-grab {
+  cursor: inherit;
 }
 
 .duror-seasonal-page:not([hidden]) {

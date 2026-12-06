@@ -7,8 +7,6 @@ export function createApplicationView(document, platform) {
   labels.push(
     ["autoDim", document.getElementById("app-auto-dim")],
     ["autoDimNote", document.getElementById("app-auto-dim-note")],
-    ["keepAwake", document.getElementById("app-keep-awake")],
-    ["keepAwakeNote", document.getElementById("app-keep-awake-note")],
     ["interruptionsGuide", document.getElementById("app-interruptions-guide")],
     ["focusGuide", document.getElementById("app-focus-guide")],
     ["guidedAccessGuide", document.getElementById("app-guided-access-guide")],

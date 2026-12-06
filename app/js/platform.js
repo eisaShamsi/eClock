@@ -13,19 +13,12 @@ export function createPlatform(host) {
 
   const handler = host.webkit?.messageHandlers?.eClockLocation;
   const sendLocationRequest = (action) => handler?.postMessage({ action });
-  const stayAwake = host.webkit?.messageHandlers?.eClockStayAwake;
-  let appliedKeepAwake;
 
   return {
     native: true,
     version: metadata.version,
     build: metadata.build,
     get brightness() { return metadata.brightness; },
-    setKeepAwake(enabled) {
-      if (!stayAwake || enabled === appliedKeepAwake) return;
-      stayAwake.postMessage(enabled);
-      appliedKeepAwake = enabled;
-    },
     geolocation: handler && {
       getCurrentPosition(success, failure) {
         Promise.resolve(sendLocationRequest("request")).then(

@@ -32,7 +32,6 @@ const DEFAULTS = Object.freeze({
   fontScale: 100,
   fontFamily: "system",
   autoDim: false,
-  keepAwake: true,
 });
 
 function normalize(values) {
@@ -65,7 +64,6 @@ function normalize(values) {
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
     fontFamily: FONT_FAMILIES.includes(values.fontFamily) ? values.fontFamily : DEFAULTS.fontFamily,
     autoDim: values.autoDim === true,
-    keepAwake: values.keepAwake !== false,
   };
 }
 
@@ -115,7 +113,6 @@ export function createPreferences(storage) {
       fontScale: saved?.display?.fontScale,
       fontFamily: saved?.display?.fontFamily,
       autoDim: saved?.display?.autoDim,
-      keepAwake: saved?.display?.keepAwake,
       ...pending,
     });
     return record;
@@ -130,10 +127,11 @@ export function createPreferences(storage) {
       const {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
         showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-        theme, fontScale, fontFamily, autoDim, keepAwake, ...clock
+        theme, fontScale, fontFamily, autoDim, ...clock
       } = preferences;
-      const display = { ...record.display, theme, fontScale, fontFamily, autoDim, keepAwake };
+      const display = { ...record.display, theme, fontScale, fontFamily, autoDim };
       delete display.layout;
+      delete display.keepAwake;
       storage.setItem(PREFERENCES_KEY, JSON.stringify({
         ...record,
         schemaVersion: SCHEMA_VERSION,

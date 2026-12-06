@@ -138,8 +138,8 @@
               <span data-label="fontFamily">نوع الخط</span>
               <select name="fontFamily">
                 <option value="system" data-label="fontSystem" selected>خط النظام</option>
-                <option value="dubai" lang="en" dir="ltr">Dubai</option>
-                <option value="calibri" lang="en" dir="ltr">Calibri</option>
+                <option value="dubai" lang="en" dir="ltr">Dubai / Tajawal</option>
+                <option value="calibri" lang="en" dir="ltr">Calibri / Readex Pro</option>
                 <option value="arial" lang="en" dir="ltr">Arial</option>
                 <option value="noto-sans-arabic" lang="en" dir="ltr">Noto Sans Arabic</option>
                 <option value="noto-naskh-arabic" lang="en" dir="ltr">Noto Naskh Arabic</option>
@@ -153,13 +153,6 @@
                   <span id="app-auto-dim">التعتيم التلقائي</span>
                 </label>
                 <p id="app-auto-dim-note">يتحوّل التطبيق إلى السمة الداكنة عند انخفاض سطوع شاشة iPad عن مستواه المرجعي. عند تفعيل «الإضاءة التلقائية» في iPad، يتبع التطبيق تغيّر إضاءة الغرفة.</p>
-              </div>
-              <div class="ipad-display-option">
-                <label class="choice">
-                  <input id="keep-awake" name="keepAwake" type="checkbox" aria-describedby="app-keep-awake-note" checked>
-                  <span id="app-keep-awake">إبقاء الشاشة قيد التشغيل</span>
-                </label>
-                <p id="app-keep-awake-note">تبقى الشاشة قيد التشغيل ما دام eClock في الواجهة. هذا الخيار مفعّل افتراضيًا.</p>
               </div>
               <details id="interruptions-guide" class="interruptions-guide">
                 <summary id="app-interruptions-guide">تقليل المقاطعات</summary>
@@ -342,7 +335,10 @@
     <p id="duror-unavailable" class="status" role="status" hidden>ديرة الدرور غير متاحة لهذا التاريخ.</p>
     <div id="duror-reading" hidden>
       <div class="duror-date-controls">
-        <time id="duror-date" class="duror-current-date" aria-live="polite" aria-atomic="true"></time>
+        <div class="duror-date-pair" aria-live="polite" aria-atomic="true">
+          <time id="duror-date" class="duror-current-date" dir="auto"></time>
+          <time id="duror-secondary-date" class="duror-secondary-date" dir="auto" hidden></time>
+        </div>
         <div id="duror-navigation" class="calendar-nav duror-navigation" role="group" aria-label="التاريخ">
           <button id="duror-previous" type="button">اليوم السابق</button>
           <button id="duror-today" type="button">اليوم</button>
@@ -387,7 +383,10 @@
     <div id="duror-seasonal-content" class="duror-seasonal-content" role="region" aria-labelledby="duror-seasonal-heading" tabindex="0">
       <p id="duror-seasonal-unavailable" class="status" role="status" hidden>ديرة الدرور غير متاحة لهذا التاريخ.</p>
       <div id="duror-seasonal-reading" hidden>
-        <time id="duror-seasonal-date" class="duror-current-date"></time>
+        <div class="duror-date-pair">
+          <time id="duror-seasonal-date" class="duror-current-date" dir="auto"></time>
+          <time id="duror-seasonal-secondary-date" class="duror-secondary-date" dir="auto" hidden></time>
+        </div>
         <p id="duror-seasonal-location" class="duror-seasonal-location"></p>
         <div id="duror-details"></div>
         <p class="duror-source"><a id="duror-source"

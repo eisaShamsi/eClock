@@ -1,0 +1,43 @@
+const labels = {
+  "ar-AE": ["حافظة الشاشة بالصور", "العودة إلى الساعة"],
+  "en-US": ["Photo screensaver", "Return to clock"],
+  "es-ES": ["Salvapantallas de fotos", "Volver al reloj"],
+  "fr-FR": ["Économiseur d’écran photo", "Revenir à l’horloge"],
+  "ru-RU": ["Фотозаставка", "Вернуться к часам"],
+  "zh-CN": ["照片屏幕保护程序", "返回时钟"],
+  "am-ET": ["የፎቶ ማያ ቆጣቢ", "ወደ ሰዓት ተመለስ"],
+  "az-AZ": ["Foto ekran qoruyucusu", "Saata qayıt"],
+  "bn-BD": ["ছবির স্ক্রিনসেভার", "ঘড়িতে ফিরুন"],
+  "cs-CZ": ["Spořič obrazovky s fotografiemi", "Zpět k hodinám"],
+  "de-DE": ["Foto-Bildschirmschoner", "Zurück zur Uhr"],
+  "el-GR": ["Προφύλαξη οθόνης με φωτογραφίες", "Επιστροφή στο ρολόι"],
+  "fa-IR": ["محافظ صفحهٔ عکس", "بازگشت به ساعت"],
+  "fil-PH": ["Screensaver na may mga larawan", "Bumalik sa orasan"],
+  "he-IL": ["שומר מסך עם תמונות", "חזרה לשעון"],
+  "hi-IN": ["फ़ोटो स्क्रीनसेवर", "घड़ी पर लौटें"],
+  "hu-HU": ["Fényképes képernyővédő", "Vissza az órához"],
+  "id-ID": ["Penghemat layar foto", "Kembali ke jam"],
+  "it-IT": ["Salvaschermo con foto", "Torna all’orologio"],
+  "ja-JP": ["写真のスクリーンセーバー", "時計に戻る"],
+  "ko-KR": ["사진 화면 보호기", "시계로 돌아가기"],
+  "ms-MY": ["Penyelamat skrin foto", "Kembali ke jam"],
+  "my-MM": ["ဓာတ်ပုံ မျက်နှာပြင်ထိန်း", "နာရီသို့ ပြန်သွားရန်"],
+  "nl-NL": ["Fotoschermbeveiliging", "Terug naar klok"],
+  "pa-Guru-IN": ["ਫ਼ੋਟੋ ਸਕ੍ਰੀਨਸੇਵਰ", "ਘੜੀ ਵੱਲ ਵਾਪਸ ਜਾਓ"],
+  "pl-PL": ["Wygaszacz ekranu ze zdjęciami", "Wróć do zegara"],
+  "pt-BR": ["Protetor de tela com fotos", "Voltar ao relógio"],
+  "ro-RO": ["Economizor de ecran cu fotografii", "Înapoi la ceas"],
+  "sv-SE": ["Skärmsläckare med foton", "Tillbaka till klockan"],
+  "sw-KE": ["Kiokoa skrini cha picha", "Rudi kwenye saa"],
+  "ta-IN": ["படத் திரைக்காப்பான்", "கடிகாரத்திற்குத் திரும்பு"],
+  "th-TH": ["ภาพพักหน้าจอ", "กลับไปยังนาฬิกา"],
+  "tr-TR": ["Fotoğraflı ekran koruyucu", "Saate dön"],
+  "uk-UA": ["Фотозаставка", "Повернутися до годинника"],
+  "ur-PK": ["تصویری اسکرین سیور", "گھڑی پر واپس جائیں"],
+  "vi-VN": ["Trình bảo vệ màn hình ảnh", "Quay lại đồng hồ"],
+};
+
+export function screensaverMessagesFor(locale) {
+  const [label, dismiss] = labels[locale] ?? labels["ar-AE"];
+  return { label, dismiss };
+}

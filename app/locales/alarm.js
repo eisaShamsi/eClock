@@ -289,14 +289,166 @@ const messages = {
   ],
 };
 
+const editorMessages = {
+  "ar-AE": [
+    "المنبّهات", "إضافة منبّه", "تم", "الاسم", "حذف المنبّه",
+    "لا توجد منبّهات.", "الحد الأقصى أربعة منبّهات.", "إشعارات المنبّه مسموح بها.", "جرس ميكانيكي", "رنين وستمنستر", "طنين ساعة الراديو",
+  ],
+  "en-US": [
+    "Alarms", "Add alarm", "Done", "Name", "Delete alarm",
+    "No alarms.", "Maximum four alarms.", "Alarm notifications allowed.", "Mechanical bell", "Westminster chime", "Clock radio buzzer",
+  ],
+  "am-ET": [
+    "ማንቂያዎች", "ማንቂያ ጨምር", "ተከናውኗል", "ስም", "ማንቂያ ሰርዝ",
+    "ምንም ማንቂያ የለም።", "እስከ አራት ማንቂያዎች።", "የማንቂያ ማሳወቂያዎች ተፈቅደዋል።", "ሜካኒካዊ ደወል", "የዌስትሚኒስተር ደወል", "የሬዲዮ ሰዓት ድምፅ",
+  ],
+  "az-AZ": [
+    "Zənglər", "Zəng əlavə et", "Hazır", "Ad", "Zəngi sil",
+    "Zəng yoxdur.", "Ən çox dörd zəng.", "Zəng bildirişlərinə icazə verilib.", "Mexaniki zəng", "Vestminster zəngi", "Radio-saat siqnalı",
+  ],
+  "bn-BD": [
+    "অ্যালার্ম", "অ্যালার্ম যোগ করুন", "সম্পন্ন", "নাম", "অ্যালার্ম মুছুন",
+    "কোনো অ্যালার্ম নেই।", "সর্বোচ্চ চারটি অ্যালার্ম।", "অ্যালার্মের বিজ্ঞপ্তির অনুমতি দেওয়া হয়েছে।", "যান্ত্রিক ঘণ্টা", "ওয়েস্টমিনস্টার ঘণ্টাধ্বনি", "ঘড়ি-রেডিওর বাজার",
+  ],
+  "cs-CZ": [
+    "Budíky", "Přidat budík", "Hotovo", "Název", "Smazat budík",
+    "Žádné budíky.", "Nejvýše čtyři budíky.", "Oznámení budíku jsou povolena.", "Mechanický zvonek", "Westminsterské zvonění", "Bzučák radiobudíku",
+  ],
+  "de-DE": [
+    "Wecker", "Wecker hinzufügen", "Fertig", "Name", "Wecker löschen",
+    "Keine Wecker.", "Höchstens vier Wecker.", "Weckermitteilungen erlaubt.", "Mechanische Klingel", "Westminster-Glockenspiel", "Radiowecker-Summer",
+  ],
+  "el-GR": [
+    "Ξυπνητήρια", "Προσθήκη ξυπνητηριού", "Τέλος", "Όνομα", "Διαγραφή ξυπνητηριού",
+    "Δεν υπάρχουν ξυπνητήρια.", "Έως τέσσερα ξυπνητήρια.", "Οι ειδοποιήσεις ξυπνητηριού επιτρέπονται.", "Μηχανικό κουδούνι", "Καμπάνες του Γουέστμινστερ", "Βομβητής ραδιοξυπνητηριού",
+  ],
+  "es-ES": [
+    "Alarmas", "Añadir alarma", "Listo", "Nombre", "Eliminar alarma",
+    "No hay alarmas.", "Máximo de cuatro alarmas.", "Notificaciones de alarma permitidas.", "Campana mecánica", "Carillón de Westminster", "Zumbador de radiodespertador",
+  ],
+  "fa-IR": [
+    "زنگ‌های هشدار", "افزودن زنگ هشدار", "انجام شد", "نام", "حذف زنگ هشدار",
+    "زنگ هشداری وجود ندارد.", "حداکثر چهار زنگ هشدار.", "اعلان‌های زنگ هشدار مجاز است.", "زنگ مکانیکی", "نوای وست‌مینستر", "بوق رادیوساعت",
+  ],
+  "fil-PH": [
+    "Mga alarma", "Magdagdag ng alarma", "Tapos na", "Pangalan", "Burahin ang alarma",
+    "Walang alarma.", "Hanggang apat na alarma.", "Pinapayagan ang mga abiso ng alarma.", "Mekanikal na kampana", "Tunog ng Westminster", "Buzzer ng radyong orasan",
+  ],
+  "fr-FR": [
+    "Alarmes", "Ajouter une alarme", "Terminé", "Nom", "Supprimer l’alarme",
+    "Aucune alarme.", "Quatre alarmes au maximum.", "Notifications d’alarme autorisées.", "Cloche mécanique", "Carillon de Westminster", "Vibreur de radio-réveil",
+  ],
+  "he-IL": [
+    "שעונים מעוררים", "הוספת שעון מעורר", "סיום", "שם", "מחיקת שעון מעורר",
+    "אין שעונים מעוררים.", "עד ארבעה שעונים מעוררים.", "התראות השעון המעורר מותרות.", "פעמון מכני", "צלצול וסטמינסטר", "זמזם רדיו־שעון",
+  ],
+  "hi-IN": [
+    "अलार्म", "अलार्म जोड़ें", "पूर्ण", "नाम", "अलार्म हटाएँ",
+    "कोई अलार्म नहीं है।", "अधिकतम चार अलार्म।", "अलार्म की सूचनाओं की अनुमति है।", "यांत्रिक घंटी", "वेस्टमिंस्टर की घंटियाँ", "रेडियो घड़ी की बज़र ध्वनि",
+  ],
+  "hu-HU": [
+    "Ébresztők", "Ébresztő hozzáadása", "Kész", "Név", "Ébresztő törlése",
+    "Nincsenek ébresztők.", "Legfeljebb négy ébresztő.", "Az ébresztőértesítések engedélyezve vannak.", "Mechanikus csengő", "Westminsteri harangjáték", "Rádiós ébresztő berregője",
+  ],
+  "id-ID": [
+    "Alarm", "Tambah alarm", "Selesai", "Nama", "Hapus alarm",
+    "Tidak ada alarm.", "Maksimal empat alarm.", "Notifikasi alarm diizinkan.", "Lonceng mekanis", "Dentang Westminster", "Dengung radio jam",
+  ],
+  "it-IT": [
+    "Sveglie", "Aggiungi sveglia", "Fine", "Nome", "Elimina sveglia",
+    "Nessuna sveglia.", "Massimo quattro sveglie.", "Notifiche delle sveglie consentite.", "Campanello meccanico", "Carillon di Westminster", "Cicalino della radiosveglia",
+  ],
+  "ja-JP": [
+    "アラーム", "アラームを追加", "完了", "名前", "アラームを削除",
+    "アラームはありません。", "アラームは最大4件です。", "アラーム通知は許可されています。", "機械式ベル", "ウェストミンスターの鐘", "時計ラジオのブザー",
+  ],
+  "ko-KR": [
+    "알람", "알람 추가", "완료", "이름", "알람 삭제",
+    "알람이 없습니다.", "알람은 최대 4개입니다.", "알람 알림이 허용되었습니다.", "기계식 벨", "웨스트민스터 차임", "시계 라디오 부저",
+  ],
+  "ms-MY": [
+    "Penggera", "Tambah penggera", "Selesai", "Nama", "Padam penggera",
+    "Tiada penggera.", "Maksimum empat penggera.", "Pemberitahuan penggera dibenarkan.", "Loceng mekanikal", "Dentang Westminster", "Buzer radio jam",
+  ],
+  "my-MM": [
+    "နှိုးစက်များ", "နှိုးစက် ထည့်ရန်", "ပြီးပြီ", "အမည်", "နှိုးစက် ဖျက်ရန်",
+    "နှိုးစက် မရှိပါ။", "နှိုးစက် လေးခုအထိ ထည့်နိုင်ပါသည်။", "နှိုးစက် အကြောင်းကြားချက်များကို ခွင့်ပြုထားပါသည်။", "စက်သုံးခေါင်းလောင်း", "ဝက်စ်မင်စတာ ခေါင်းလောင်းသံ", "ရေဒီယိုနာရီ မြည်သံ",
+  ],
+  "nl-NL": [
+    "Wekkers", "Wekker toevoegen", "Gereed", "Naam", "Wekker verwijderen",
+    "Geen wekkers.", "Maximaal vier wekkers.", "Wekkermeldingen toegestaan.", "Mechanische bel", "Westminsterklokkenspel", "Zoemer van de wekkerradio",
+  ],
+  "pa-Guru-IN": [
+    "ਅਲਾਰਮ", "ਅਲਾਰਮ ਜੋੜੋ", "ਹੋ ਗਿਆ", "ਨਾਮ", "ਅਲਾਰਮ ਮਿਟਾਓ",
+    "ਕੋਈ ਅਲਾਰਮ ਨਹੀਂ ਹੈ।", "ਵੱਧ ਤੋਂ ਵੱਧ ਚਾਰ ਅਲਾਰਮ।", "ਅਲਾਰਮ ਦੀਆਂ ਸੂਚਨਾਵਾਂ ਦੀ ਇਜਾਜ਼ਤ ਹੈ।", "ਮਕੈਨੀਕੀ ਘੰਟੀ", "ਵੈਸਟਮਿੰਸਟਰ ਘੰਟੀ ਦੀ ਧੁਨ", "ਰੇਡੀਓ ਘੜੀ ਦੀ ਭਿਣਕ",
+  ],
+  "pl-PL": [
+    "Budzik", "Dodaj alarm", "Gotowe", "Nazwa", "Usuń alarm",
+    "Brak alarmów.", "Maksymalnie cztery alarmy.", "Powiadomienia budzika są dozwolone.", "Dzwonek mechaniczny", "Kurant westminsterski", "Brzęczyk radiobudzika",
+  ],
+  "pt-BR": [
+    "Alarmes", "Adicionar alarme", "Concluído", "Nome", "Excluir alarme",
+    "Nenhum alarme.", "Máximo de quatro alarmes.", "Notificações de alarme permitidas.", "Campainha mecânica", "Carrilhão de Westminster", "Alarme de rádio-relógio",
+  ],
+  "ro-RO": [
+    "Alarme", "Adaugă o alarmă", "Gata", "Nume", "Șterge alarma",
+    "Nu există alarme.", "Maximum patru alarme.", "Notificările alarmelor sunt permise.", "Sonerie mecanică", "Clopoțeii Westminster", "Bâzâit de ceas cu radio",
+  ],
+  "ru-RU": [
+    "Будильники", "Добавить будильник", "Готово", "Название", "Удалить будильник",
+    "Будильников нет.", "Не более четырёх будильников.", "Уведомления будильника разрешены.", "Механический звонок", "Вестминстерский перезвон", "Зуммер радиобудильника",
+  ],
+  "sv-SE": [
+    "Alarm", "Lägg till alarm", "Klar", "Namn", "Ta bort alarm",
+    "Inga alarm.", "Högst fyra alarm.", "Alarmnotiser är tillåtna.", "Mekanisk ringklocka", "Westminsterklockspel", "Klockradions summer",
+  ],
+  "sw-KE": [
+    "Kengele", "Ongeza kengele", "Tayari", "Jina", "Futa kengele",
+    "Hakuna kengele.", "Hadi kengele nne.", "Arifa za kengele zimeruhusiwa.", "Kengele ya kimitambo", "Mlio wa Westminster", "Mlio wa redio ya saa",
+  ],
+  "ta-IN": [
+    "அலாரங்கள்", "அலாரம் சேர்", "முடிந்தது", "பெயர்", "அலாரத்தை நீக்கு",
+    "அலாரங்கள் இல்லை.", "அதிகபட்சம் நான்கு அலாரங்கள்.", "அலாரம் அறிவிப்புகளுக்கு அனுமதி உள்ளது.", "இயந்திர மணி", "வெஸ்ட்மின்ஸ்டர் மணியோசை", "வானொலி கடிகாரத்தின் ஒலி",
+  ],
+  "th-TH": [
+    "นาฬิกาปลุก", "เพิ่มการปลุก", "เสร็จสิ้น", "ชื่อ", "ลบการปลุก",
+    "ไม่มีการปลุก", "ตั้งการปลุกได้สูงสุดสี่รายการ", "อนุญาตการแจ้งเตือนนาฬิกาปลุกแล้ว", "กระดิ่งกลไก", "เสียงระฆังเวสต์มินสเตอร์", "เสียงกริ่งวิทยุนาฬิกาปลุก",
+  ],
+  "tr-TR": [
+    "Alarmlar", "Alarm ekle", "Bitti", "Ad", "Alarmı sil",
+    "Alarm yok.", "En fazla dört alarm.", "Alarm bildirimlerine izin verildi.", "Mekanik zil", "Westminster çan sesi", "Saatli radyo zırıltısı",
+  ],
+  "uk-UA": [
+    "Будильники", "Додати будильник", "Готово", "Назва", "Видалити будильник",
+    "Будильників немає.", "До чотирьох будильників.", "Сповіщення будильника дозволено.", "Механічний дзвінок", "Вестмінстерський передзвін", "Зумер радіобудильника",
+  ],
+  "ur-PK": [
+    "الارم", "الارم شامل کریں", "ہو گیا", "نام", "الارم حذف کریں",
+    "کوئی الارم نہیں۔", "زیادہ سے زیادہ چار الارم۔", "الارم کی اطلاعات کی اجازت ہے۔", "مکینیکل گھنٹی", "ویسٹ منسٹر کی گھنٹی", "ریڈیو گھڑی کا بزر",
+  ],
+  "vi-VN": [
+    "Báo thức", "Thêm báo thức", "Xong", "Tên", "Xóa báo thức",
+    "Không có báo thức.", "Tối đa bốn báo thức.", "Đã cho phép thông báo báo thức.", "Chuông cơ", "Chuông Westminster", "Tiếng còi đồng hồ radio",
+  ],
+  "zh-CN": [
+    "闹钟", "添加闹钟", "完成", "名称", "删除闹钟",
+    "没有闹钟。", "最多设置四个闹钟。", "已允许闹钟通知。", "机械铃", "威斯敏斯特钟声", "收音机闹钟蜂鸣",
+  ],
+};
+
 export function alarmMessagesFor(locale) {
   const [
     title, enable, time, tone, preview, twinBell, digitalBeep, risingChime, scheduleNote,
     notifications, notificationNote, denied, unavailable, ringing, stop, notificationBody,
   ] = Object.hasOwn(messages, locale) ? messages[locale] : messages["ar-AE"];
+  const [
+    listTitle, add, close, name, remove, empty, limit, authorized, classicBell, westminster, radioBuzzer,
+  ] = Object.hasOwn(editorMessages, locale) ? editorMessages[locale] : editorMessages["ar-AE"];
   return {
     title, enable, time, tone, preview, scheduleNote, notifications, notificationNote,
     denied, unavailable, ringing, stop, notificationBody,
+    listTitle, add, close, name, remove, empty, limit, authorized,
     "twin-bell": twinBell, "digital-beep": digitalBeep, "rising-chime": risingChime,
+    "classic-bell": classicBell, westminster, "radio-buzzer": radioBuzzer,
   };
 }

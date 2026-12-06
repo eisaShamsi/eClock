@@ -44,9 +44,9 @@ test("numeral selection survives a new session independently of zone and time fo
     fontScale: 100,
     fontFamily: "system",
     autoDim: false,
-    alarmEnabled: false,
-    alarmTime: "07:00",
-    alarmTone: "twin-bell",
+    alarms: [],
+    photoScreensaver: false,
+    guidedAccessReminder: false,
   });
   assert.equal(restored.unsaved, false);
 });
@@ -157,7 +157,9 @@ test("T-UI-003 and T-UI-005 preserve themes and font sizes on reload", () => {
     assert.equal(restored.unsaved, false);
     const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
     assert.equal(record.schemaVersion, 1);
-    assert.deepEqual(record.display, { theme, fontScale, fontFamily: "system", autoDim: false });
+    assert.deepEqual(record.display, {
+      theme, fontScale, fontFamily: "system", autoDim: false, photoScreensaver: false, guidedAccessReminder: false,
+    });
   }
 });
 
@@ -199,9 +201,9 @@ test("display defaults extend legacy preferences while display edits preserve ex
     fontScale: 115,
     fontFamily: "system",
     autoDim: false,
-    alarmEnabled: false,
-    alarmTime: "07:00",
-    alarmTone: "twin-bell",
+    alarms: [],
+    photoScreensaver: false,
+    guidedAccessReminder: false,
   });
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
     ...legacy,
@@ -209,8 +211,11 @@ test("display defaults extend legacy preferences while display edits preserve ex
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
       showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
     },
-    display: { theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false },
-    alarm: { enabled: false, time: "07:00", tone: "twin-bell" },
+    display: {
+      theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false,
+      photoScreensaver: false, guidedAccessReminder: false,
+    },
+    alarms: [],
   });
 });
 
@@ -235,6 +240,7 @@ test("legacy layouts are ignored and dropped on the next save while other settin
     settings.update("showSeconds", true);
     assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, {
       theme: "light", fontScale: 115, fontFamily: "dubai", autoDim: true, futureField: 7,
+      photoScreensaver: false, guidedAccessReminder: false,
     });
     const restored = createPreferences(storage).preferences;
     assert.equal(restored.locale, "fr-FR");
@@ -536,24 +542,42 @@ test("an obsolete keep-awake opt-out leaves the rest of the display preferences 
   assert.equal(Object.hasOwn(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, "keepAwake"), false);
 });
 
-test("the daily alarm is opt-in and its time and tone persist independently", () => {
+test("four named optional alarms persist independently of display and clock preferences", () => {
   const storage = storedPreferences(JSON.stringify({ schemaVersion: 1, clock: { timeZoneChoice: "abu-dhabi" } }));
   const settings = createPreferences(storage);
-  assert.equal(settings.preferences.alarmEnabled, false);
-  assert.equal(settings.preferences.alarmTime, "07:00");
-  settings.update("alarmTime", "6:35");
-  settings.update("alarmTone", "rising-chime");
-  settings.update("alarmEnabled", true);
+  assert.deepEqual(settings.preferences.alarms, []);
+  settings.updateAlarms(alarms => [...alarms, { id: "a", time: "6:35", tone: "westminster", enabled: true, name: " صبح " }]);
+  settings.updateAlarms(alarms => [
+    ...alarms, { id: "a", time: "11:11" }, { id: "invalid/other" },
+    { id: "b" }, { id: "c" }, { id: "d" }, { id: "e" },
+  ]);
+  settings.update("photoScreensaver", true);
+  settings.update("guidedAccessReminder", true);
   const reopened = createPreferences(storage);
-  assert.equal(reopened.preferences.alarmEnabled, true);
-  assert.equal(reopened.preferences.alarmTime, "06:35");
-  assert.equal(reopened.preferences.alarmTone, "rising-chime");
+  assert.deepEqual(reopened.preferences.alarms.map(alarm => alarm.id), ["a", "b", "c", "d"]);
+  assert.deepEqual(reopened.preferences.alarms[0], { id: "a", time: "06:35", tone: "westminster", enabled: true, name: "صبح" });
+  assert.deepEqual(reopened.preferences.alarms[1], { id: "b", time: "07:00", tone: "twin-bell", enabled: false, name: "" });
   assert.equal(reopened.preferences.timeZoneChoice, "abu-dhabi");
+  assert.equal(reopened.preferences.photoScreensaver, true);
+  assert.equal(reopened.preferences.guidedAccessReminder, true);
   const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
-  assert.deepEqual(record.alarm, { enabled: true, time: "06:35", tone: "rising-chime" });
-  assert.equal(Object.hasOwn(record.clock, "alarmTime"), false);
+  assert.equal(Object.hasOwn(record.clock, "alarms"), false);
   reopened.reset();
-  assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)).alarm, {
-    enabled: false, time: "07:00", tone: "twin-bell",
-  });
+  assert.deepEqual(reopened.preferences.alarms, []);
+  assert.equal(reopened.preferences.photoScreensaver, false);
+  assert.equal(reopened.preferences.guidedAccessReminder, false);
+});
+
+test("the previous single alarm migrates once, and a removed alarm does not return", () => {
+  const alarm = { enabled: false, time: "06:37", tone: "rising-chime" };
+  const storage = storedPreferences(JSON.stringify({ schemaVersion: 1, alarm }));
+  const settings = createPreferences(storage);
+  assert.deepEqual(settings.preferences.alarms, [{ id: "alarm-1", name: "", ...alarm }]);
+  settings.updateAlarms(() => []);
+  assert.deepEqual(createPreferences(storage).preferences.alarms, []);
+  const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
+  assert.equal(Object.hasOwn(record, "alarm"), false);
+
+  const defaultAlarm = { enabled: false, time: "07:00", tone: "twin-bell" };
+  assert.deepEqual(createPreferences(storedPreferences(JSON.stringify({ schemaVersion: 1, alarm: defaultAlarm }))).preferences.alarms, []);
 });

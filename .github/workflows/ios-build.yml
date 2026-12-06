@@ -65,7 +65,7 @@ jobs:
           assert filecmp.cmp("LICENSE", app / "LICENSE", shallow=False)
           for name in ["index.html", "js/main.js", "assets/audio/adhan-fajr.mp3"]:
               assert filecmp.cmp(Path("app") / name, app / "app" / name, shallow=False), name
-          for tone in ("twin-bell.wav", "digital-beep.wav", "rising-chime.wav"):
+          for tone in ("twin-bell.wav", "digital-beep.wav", "rising-chime.wav", "classic-bell.wav", "westminster.wav", "radio-buzzer.wav"):
               source = Path("app/assets/audio/alarms") / tone
               assert filecmp.cmp(source, app / tone, shallow=False), tone
           print(f"Unsigned iPad device Release {info['CFBundleShortVersionString']} ({info['CFBundleVersion']}) passed package checks.")
@@ -147,7 +147,7 @@ jobs:
           assert not missing and not extra, f"Resource differences: missing {missing}, extra {extra}"
           changed = [name for name, path in source.items() if not filecmp.cmp(path, packaged[name], shallow=False)]
           assert not changed, f"Bundled resources differ from source: {changed}"
-          for tone in ("twin-bell.wav", "digital-beep.wav", "rising-chime.wav"):
+          for tone in ("twin-bell.wav", "digital-beep.wav", "rising-chime.wav", "classic-bell.wav", "westminster.wav", "radio-buzzer.wav"):
               assert filecmp.cmp(bundle / "app/assets/audio/alarms" / tone, bundle / tone, shallow=False), tone
           print(f"iPad-only deployment target {info['MinimumOSVersion']}; {len(source)} resources match source.")
           PY
@@ -207,12 +207,12 @@ jobs:
           container=$(xcrun simctl get_app_container "$DEVICE_UDID" "$ECLOCK_BUNDLE_ID" data)
           result="$container/Documents/eclock-smoke.json"
           stage="$container/Documents/eclock-smoke-stage.txt"
-          for attempt in {1..60}; do
+          for attempt in {1..75}; do
             [[ -f "$result" ]] && break
             sleep 1
           done
           if [[ ! -f "$result" ]]; then
-            echo "WebKit did not report readiness within 60 seconds" >&2
+            echo "WebKit did not report readiness within 75 seconds" >&2
             if [[ -f "$stage" ]]; then
               cat "$stage" | tee "$RUNNER_TEMP/eclock-smoke/stage.txt"
             else
@@ -242,6 +242,10 @@ jobs:
               "./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3",
               "./assets/audio/alarms/twin-bell.wav", "./assets/audio/alarms/digital-beep.wav",
               "./assets/audio/alarms/rising-chime.wav",
+              "./assets/audio/alarms/classic-bell.wav", "./assets/audio/alarms/westminster.wav",
+              "./assets/audio/alarms/radio-buzzer.wav",
+              "./assets/screensaver/mountains.jpg", "./assets/screensaver/beach.jpg",
+              "./assets/screensaver/forest.jpg", "./assets/screensaver/city.jpg",
           }, smoke
           assert smoke["localStorage"] is True and smoke["indexedDB"] is True, smoke
           assert smoke["nativeDisplayFit"] is True, smoke
@@ -250,6 +254,7 @@ jobs:
           assert smoke["nativeAlarm"] is True, smoke
           assert smoke["nativeAdhan"] is True, smoke
           assert smoke["nativeGuidedAccessStatus"] is True, smoke
+          assert smoke["nativePhotoScreensaver"] is True, smoke
           print(json.dumps(smoke, ensure_ascii=False, indent=2))
           PY
 

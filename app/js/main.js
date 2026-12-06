@@ -27,6 +27,7 @@ import { createDisplayView } from "./ui/display-view.js";
 import { createDurorPage } from "./ui/duror-page.js";
 import { enableHeaderControls } from "./ui/header-controls.js";
 import { createLanguageView } from "./ui/language-view.js";
+import { createPhotoScreensaver } from "./ui/photo-screensaver.js";
 import { createPrayerView } from "./ui/prayer-view.js";
 import { createRoomDimming } from "./ui/room-dimming.js";
 import { createTimeZoneSelect } from "./ui/time-zone-view.js";
@@ -42,7 +43,8 @@ function browserStorage(name) {
 const localStorage = browserStorage("localStorage");
 const settings = createPreferences(localStorage);
 const platform = createPlatform(window);
-const alarm = createAlarmController(document, window, platform, localStorage);
+const alarm = createAlarmController(document, window, platform, localStorage, updateAlarmRecords);
+const photoScreensaver = createPhotoScreensaver(document, window);
 if (platform.native) {
   document.documentElement.dataset.platform = "ipad";
   document.getElementById("ipad-display-settings").hidden = false;
@@ -70,7 +72,7 @@ const adjustmentMinus = document.getElementById("hijri-adjustment-minus");
 const adjustmentPlus = document.getElementById("hijri-adjustment-plus");
 const adjustmentReset = document.getElementById("hijri-adjustment-reset");
 const applyLanguage = createLanguageView(document, form.elements.namedItem("locale"), firstWeekdaySelect);
-const applyApplicationLanguage = createApplicationView(document, platform);
+const applicationView = createApplicationView(document, platform);
 const durorPage = createDurorPage(document, platform.geolocation, () => controller.refresh());
 let messages;
 let selectTimeZone;
@@ -129,7 +131,7 @@ function synchronizeControls(requestAlarmPermission = false) {
   if (messages !== locale) {
     messages = locale;
     applyLanguage(messages);
-    applyApplicationLanguage(messages.locale);
+    applicationView.applyLanguage(messages.locale);
     selectTimeZone = createTimeZoneSelect(timeZoneSelect, getSelectableTimeZones(), messages);
     renderCalendar = createCalendarView(document, messages);
     renderClock = createClockView(document, messages);
@@ -178,6 +180,8 @@ function synchronizeControls(requestAlarmPermission = false) {
     if (option.textContent !== label) option.textContent = label;
   }
   applyDisplayPreferences(settings.preferences, applyRoomDimming(autoDim));
+  applicationView.setGuidedAccessReminder(settings.preferences.guidedAccessReminder);
+  photoScreensaver.applySettings(settings.preferences);
   durorPage.applySettings(settings.preferences);
   alarm.applySettings(settings.preferences, requestAlarmPermission);
 
@@ -267,11 +271,18 @@ const controller = createClockController({
     renderPrayerTimes(snapshot.instantMs, preferences, selectedDate);
     durorPage.render(gregorianDate, preferences, messages);
     alarm.tick(snapshot);
+    photoScreensaver.render(snapshot, hourCycle);
   },
 });
 
-function updatePreference(name, value, requestAlarmPermission = false) {
+function updatePreference(name, value) {
   settings.update(name, value);
+  synchronizeControls();
+  controller.refresh();
+}
+
+function updateAlarmRecords(edit, requestAlarmPermission = false) {
+  settings.updateAlarms(edit);
   synchronizeControls(requestAlarmPermission);
   controller.refresh();
 }
@@ -284,15 +295,10 @@ form.addEventListener("change", (event) => {
     updatePreference("calendarSystem", calendarSettings.getSelection());
     return;
   }
-  if (target.name === "alarmTime" && !target.value) {
-    synchronizeControls();
-    return;
-  }
   const numericPreference = target.name === "firstWeekday" || target.name === "fontScale";
   const value = target.type === "checkbox" ? target.checked
     : numericPreference ? Number(target.value) : target.value;
-  const requestAlarmPermission = target.name === "alarmEnabled" && value === true && event.isTrusted;
-  updatePreference(target.name, value, requestAlarmPermission);
+  updatePreference(target.name, value);
   if (target.name === "playAdhan" && value && settings.preferences.showPrayerTimes && event.isTrusted) {
     adhanAudio.activate();
   }
@@ -348,11 +354,13 @@ function updateVisibility() {
     controller.pause();
     adhanAudio.stop();
     alarm.suspend();
+    photoScreensaver.suspend();
   } else {
     // A foreground clock plays upcoming prayers. Reopening it mid-call does not replay a missed one.
     adhanEntryMinute ??= Math.floor(Date.now() / 60_000);
     alarm.resume();
     controller.resume();
+    photoScreensaver.resume();
   }
 }
 
@@ -363,6 +371,7 @@ window.addEventListener("pagehide", () => {
   controller.pause();
   adhanAudio.stop();
   alarm.suspend();
+  photoScreensaver.suspend();
 });
 window.addEventListener("focus", () => {
   if (!document.hidden) controller.refresh();

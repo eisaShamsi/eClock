@@ -339,7 +339,7 @@ body {
   display: block;
   margin-block: 0.075em 0.12em;
   font-size: calc(3rem * var(--font-scale));
-  font-size: min(var(--clock-width-limit, 28cqi), var(--clock-size-limit, 100vmax), calc(var(--clock-size) * var(--font-scale)));
+  font-size: min(var(--clock-width-limit, 28cqi), max(1.75rem, calc(var(--clock-size-limit, 100vmax) - var(--clock-action-space, 0px))), calc(var(--clock-size) * var(--font-scale)));
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
@@ -347,7 +347,7 @@ body {
 }
 
 body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
-  font-size: min(var(--clock-seconds-width-limit, 19cqi), var(--clock-size-limit, 100vmax), calc(var(--clock-with-seconds-size) * var(--font-scale)));
+  font-size: min(var(--clock-seconds-width-limit, 19cqi), max(1.75rem, calc(var(--clock-size-limit, 100vmax) - var(--clock-action-space, 0px))), calc(var(--clock-with-seconds-size) * var(--font-scale)));
 }
 
 .clock-time[data-hour-cycle="h23"] #clock-value,

@@ -29,7 +29,8 @@ export function createAppLockView(document, platform) {
 
   let messages = appLockMessagesFor();
   let enabled = platform.appLockEnabled === true;
-  let locked = platform.appLockEnabled !== false;
+  // A reload can reuse an older document-start script. Gate controls until UIKit replies.
+  let locked = true;
   let revision = -1;
   let revisionAtHide = -2;
   let pending = false;
@@ -55,7 +56,7 @@ export function createAppLockView(document, platform) {
     document.documentElement.toggleAttribute("data-app-controls-locked", locked);
 
     settingsSection.hidden = !platform.appLock;
-    display.hidden = !locked;
+    display.hidden = !locked || (revision < 0 && !enabled && !error);
     buttons.enable.hidden = enabled;
     buttons.disable.hidden = !enabled;
     buttons.lock.hidden = !enabled;

@@ -248,6 +248,8 @@ jobs:
           assert smoke["nativeHeaderControls"] is True, smoke
           assert smoke["nativeStayAwake"] is True, smoke
           assert smoke["nativeAlarm"] is True, smoke
+          assert smoke["nativeAdhan"] is True, smoke
+          assert smoke["nativeGuidedAccessStatus"] is True, smoke
           print(json.dumps(smoke, ensure_ascii=False, indent=2))
           PY
 

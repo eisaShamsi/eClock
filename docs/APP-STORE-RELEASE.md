@@ -8,6 +8,8 @@ The planned release targets iPad only and requires iPadOS 17 or later. The accep
 
 For build 6, verify foreground alarm timing, short offline previews, Stop, and independent adhan behavior. On a physical iPad, record the alarm's background notification and sound with permission granted and under the chosen notification settings and Focus. Verify the three custom WAV files at the application bundle root. The alarm uses standard local notifications under iPadOS controls. Retest the existing foreground idle-timer hold. [Alarm checks](TEST-PLAN.md#t-clk-005) · [Tone sources](../app/assets/audio/alarms/SOURCES.md) · [Keep-awake checks](TEST-PLAN.md#t-sys-007)
 
+For the post-build-5 feedback, record separate physical-iPad results for Guided Access protection and native adhan playback. Verify the read-only Guided Access status and system-managed exit by passcode and available biometrics. Verify that the saved adhan setting still plays from the correct source after an offline relaunch, including a test in Silent Mode at a known media volume. Record the iPad model, OS, installed build, audio route, and observed result for each case. [Guided Access exit verification](TEST-PLAN.md#guided-access-exit-verification) · [Adhan playback verification](TEST-PLAN.md#t-cal-016)
+
 ## Application package
 
 - Configure the native target for iPad only with a deployment target of 17.0. Verify device-family and deployment settings in the built archive. Use the accepted Xcode and Apple SDK versions for the upload date while keeping the deployment target at 17.0. [Apple upload requirements](https://developer.apple.com/news/upcoming-requirements/)

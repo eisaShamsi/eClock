@@ -19,6 +19,7 @@
 		A17100000000000000000029 /* twin-bell.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1710000000000000000001C /* twin-bell.wav */; };
 		A1710000000000000000002A /* digital-beep.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1710000000000000000001D /* digital-beep.wav */; };
 		A1710000000000000000002B /* rising-chime.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1710000000000000000001E /* rising-chime.wav */; };
+		A1710000000000000000002C /* AdhanBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1710000000000000000001F /* AdhanBridge.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +38,7 @@
 		A1710000000000000000001C /* twin-bell.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "twin-bell.wav"; path = "../app/assets/audio/alarms/twin-bell.wav"; sourceTree = "<group>"; };
 		A1710000000000000000001D /* digital-beep.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "digital-beep.wav"; path = "../app/assets/audio/alarms/digital-beep.wav"; sourceTree = "<group>"; };
 		A1710000000000000000001E /* rising-chime.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "rising-chime.wav"; path = "../app/assets/audio/alarms/rising-chime.wav"; sourceTree = "<group>"; };
+		A1710000000000000000001F /* AdhanBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdhanBridge.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +72,7 @@
 				A17100000000000000000011 /* BundledWebHandler.swift */,
 				A17100000000000000000012 /* LocationBridge.swift */,
 				A1710000000000000000001B /* AlarmBridge.swift */,
+				A1710000000000000000001F /* AdhanBridge.swift */,
 				A17100000000000000000013 /* Assets.xcassets */,
 				A17100000000000000000014 /* Info.plist */,
 				A17100000000000000000016 /* InfoPlist.strings */,
@@ -161,6 +164,7 @@
 				A17100000000000000000021 /* BundledWebHandler.swift in Sources */,
 				A17100000000000000000022 /* LocationBridge.swift in Sources */,
 				A17100000000000000000028 /* AlarmBridge.swift in Sources */,
+				A1710000000000000000002C /* AdhanBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

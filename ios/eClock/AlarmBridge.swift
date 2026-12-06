@@ -7,7 +7,7 @@ import WebKit
 private let alarmNotificationIdentifier = "ae.eisashamsi.eclock.daily-alarm"
 
 @MainActor
-final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotificationCenterDelegate {
+final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotificationCenterDelegate, AVAudioPlayerDelegate {
     static let name = "eClockAlarm"
     static let shared = AlarmBridge()
 
@@ -64,6 +64,12 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
     private var audioPlayer: AVAudioPlayer?
     private weak var audioWebView: WKWebView?
     private var isRinging = false
+
+    private override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(audioInterrupted(_:)),
+                                               name: AVAudioSession.interruptionNotification, object: nil)
+    }
 
     func installNotificationDelegate() {
         notifications.delegate = self
@@ -230,7 +236,12 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
         stopPlayback()
         // The cap follows the playback clock even if the app's timers are delayed.
         player.numberOfLoops = looping ? max(0, Int(60 / player.duration) - 1) : 0
-        guard player.play() else { return false }
+        guard ForegroundAudioSession.begin(.alarm) else { return false }
+        player.delegate = self
+        guard player.play() else {
+            ForegroundAudioSession.end(.alarm)
+            return false
+        }
         audioPlayer = player
         audioWebView = webView
         isRinging = looping
@@ -244,9 +255,31 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
     }
 
     private func stopPlayback() {
+        audioPlayer?.delegate = nil
         audioPlayer?.stop()
         audioPlayer = nil
         audioWebView = nil
         isRinging = false
+        ForegroundAudioSession.end(.alarm)
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        playerEnded(ObjectIdentifier(player))
+    }
+
+    nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        playerEnded(ObjectIdentifier(player))
+    }
+
+    private nonisolated func playerEnded(_ identity: ObjectIdentifier) {
+        Task { @MainActor in
+            if let audioPlayer, ObjectIdentifier(audioPlayer) == identity { stopPlayback() }
+        }
+    }
+
+    @objc private nonisolated func audioInterrupted(_ notification: Notification) {
+        guard let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: rawType) == .began else { return }
+        Task { @MainActor in stopPlayback() }
     }
 }

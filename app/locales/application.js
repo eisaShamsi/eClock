@@ -6,6 +6,8 @@ const messages = {
     "تقليل المقاطعات",
     "في إعدادات iPad، افتح «التركيز» وحدّد الإشعارات المسموح بها. أضف جدولًا لتفعيل التركيز عند فتح eClock.",
     "في إعدادات iPad، افتح «تسهيلات الاستخدام» ثم «الوصول الموجّه». فعّله واضبط رمز دخول لإنهاء الجلسة. يمكنك أيضًا استخدام بصمة الوجه أو بصمة الإصبع إذا كانت متاحة.",
+    "الوصول الموجّه", "جلسة الوصول الموجّه نشطة.", "لا توجد جلسة وصول موجّه نشطة.",
+    "افتح eClock واضغط ثلاث مرات على الزر العلوي أو زر الشاشة الرئيسية. اختر «الوصول الموجّه» إذا ظهر ضمن الاختصارات، ثم اضغط «بدء». للخروج، استخدم اختصار النظام وأكّد هويتك.",
   ],
   "en-US": [
     "About eClock", "Version", "Privacy policy",
@@ -14,6 +16,8 @@ const messages = {
     "Reduce interruptions",
     "In iPad Settings, open Focus and choose which notifications to allow. Add an app schedule for eClock.",
     "In iPad Settings, go to Accessibility → Guided Access. Turn it on and set a passcode to protect session exit. You can also use Face ID or Touch ID if available.",
+    "Guided Access", "Guided Access session active.", "No Guided Access session is active.",
+    "Open eClock and triple-click the Top or Home button. Choose Guided Access if asked, then tap Start. To exit, use the system shortcut and authenticate.",
   ],
   "es-ES": [
     "Acerca de eClock", "Versión", "Política de privacidad",
@@ -22,6 +26,8 @@ const messages = {
     "Reducir interrupciones",
     "En Ajustes del iPad, abre «Concentración» y elige qué notificaciones permitir. Añade una programación para la app eClock.",
     "En Ajustes del iPad, abre Accesibilidad → Acceso guiado. Actívalo y configura un código para proteger la salida de la sesión. También puedes usar Face ID o Touch ID si están disponibles.",
+    "Acceso guiado", "Sesión de Acceso guiado activa.", "No hay ninguna sesión de Acceso guiado activa.",
+    "Abre eClock y pulsa tres veces el botón superior o el botón de inicio. Si se te pide, elige Acceso guiado y toca Iniciar. Para salir, usa el atajo del sistema y autentícate.",
   ],
   "fr-FR": [
     "À propos d’eClock", "Version", "Politique de confidentialité",
@@ -30,6 +36,8 @@ const messages = {
     "Réduire les interruptions",
     "Dans Réglages sur l’iPad, ouvrez « Concentration » et choisissez les notifications autorisées. Ajoutez une programmation basée sur l’app eClock.",
     "Dans Réglages sur l’iPad, ouvrez Accessibilité → Accès guidé. Activez-le et définissez un code pour sécuriser la fin de session. Vous pouvez aussi utiliser Face ID ou Touch ID si disponible.",
+    "Accès guidé", "Une session d’accès guidé est active.", "Aucune session d’accès guidé n’est active.",
+    "Ouvrez eClock et appuyez trois fois sur le bouton supérieur ou principal. Si nécessaire, choisissez Accès guidé, puis touchez Démarrer. Pour quitter, utilisez le raccourci système et authentifiez-vous.",
   ],
   "ru-RU": [
     "О приложении eClock", "Версия", "Политика конфиденциальности",
@@ -38,6 +46,8 @@ const messages = {
     "Меньше отвлечений",
     "В настройках iPad откройте «Фокусирование» и выберите разрешённые уведомления. Настройте включение режима при открытии eClock.",
     "В настройках iPad откройте «Универсальный доступ» → «Гид-доступ». Включите функцию и задайте код-пароль для завершения сеанса. Если доступно, можно использовать Face ID или Touch ID.",
+    "Гид-доступ", "Сеанс Гид-доступа активен.", "Нет активного сеанса Гид-доступа.",
+    "Откройте eClock и трижды нажмите верхнюю кнопку или кнопку «Домой». При необходимости выберите «Гид-доступ», затем нажмите «Начать». Для выхода воспользуйтесь системной командой и подтвердите личность.",
   ],
   "zh-CN": [
     "关于 eClock", "版本", "隐私政策",
@@ -46,6 +56,8 @@ const messages = {
     "减少打扰",
     "在 iPad 的“设置”中打开“专注模式”，选择允许的通知，然后为 eClock 添加 App 定时。",
     "在 iPad 的“设置”中打开“辅助功能”→“引导式访问”。开启后设置密码以保护退出操作。如设备支持，也可以使用面容 ID 或触控 ID。",
+    "引导式访问", "引导式访问会话正在进行中。", "当前没有正在进行的引导式访问会话。",
+    "打开 eClock，连按三次顶部按钮或主屏幕按钮。如有提示，请选择“引导式访问”，然后轻点“开始”。要退出，请使用系统快捷键并验证身份。",
   ],
   "am-ET": [
     "ስለ eClock", "ስሪት", "የግላዊነት መመሪያ",
@@ -54,6 +66,8 @@ const messages = {
     "መቋረጦችን ቀንስ",
     "በiPad ቅንብሮች ውስጥ Focusን ይክፈቱ እና የሚፈቀዱ ማሳወቂያዎችን ይምረጡ። ለeClock የመተግበሪያ መርሐ ግብር ያክሉ።",
     "በiPad ቅንብሮች ውስጥ Accessibility → Guided Access ይክፈቱ። አብርተው ክፍለ ጊዜውን ለማጠናቀቅ የይለፍ ኮድ ያዘጋጁ። ካለ Face ID ወይም Touch ID መጠቀም ይችላሉ።",
+    "Guided Access", "የGuided Access ክፍለ ጊዜ ንቁ ነው።", "ንቁ የGuided Access ክፍለ ጊዜ የለም።",
+    "eClockን ይክፈቱና የላይኛውን ወይም የHome አዝራር ሦስት ጊዜ ይጫኑ። ከተጠየቁ Guided Accessን ይምረጡና Startን ይንኩ። ለመውጣት የስርዓቱን አቋራጭ ይጠቀሙና ማንነትዎን ያረጋግጡ።",
   ],
   "az-AZ": [
     "eClock haqqında", "Versiya", "Məxfilik siyasəti",
@@ -62,6 +76,8 @@ const messages = {
     "Diqqəti yayındıran bildirişləri azalt",
     "iPad ayarlarında Fokus (Focus) bölməsini açın və icazə verilən bildirişləri seçin. eClock üçün tətbiq cədvəli əlavə edin.",
     "iPad ayarlarında Əlçatanlıq (Accessibility) → Bələdçili giriş (Guided Access) bölməsini açın. Funksiyanı aktivləşdirin və seansı bitirmək üçün giriş kodu təyin edin. Mövcuddursa, Face ID və ya Touch ID də istifadə edə bilərsiniz.",
+    "Bələdçili giriş", "Bələdçili giriş seansı aktivdir.", "Aktiv bələdçili giriş seansı yoxdur.",
+    "eClock-u açın və yuxarı və ya Ana ekran düyməsini üç dəfə basın. Soruşularsa, Bələdçili girişi seçin, sonra Başlat düyməsinə toxunun. Çıxmaq üçün sistem qısayolundan istifadə edin və kimliyinizi təsdiqləyin.",
   ],
   "bn-BD": [
     "eClock সম্পর্কে", "সংস্করণ", "গোপনীয়তা নীতি",
@@ -70,6 +86,8 @@ const messages = {
     "বাধা কমান",
     "iPad-এর সেটিংসে ফোকাস (Focus) খুলুন এবং কোন বিজ্ঞপ্তি অনুমোদন করবেন তা বেছে নিন। eClock-এর জন্য অ্যাপের সময়সূচি যোগ করুন।",
     "iPad-এর সেটিংসে অ্যাক্সেসিবিলিটি (Accessibility) → গাইডেড অ্যাক্সেস (Guided Access) খুলুন। এটি চালু করে সেশন শেষ করার জন্য পাসকোড সেট করুন। উপলভ্য থাকলে Face ID বা Touch ID-ও ব্যবহার করতে পারেন।",
+    "Guided Access", "Guided Access সেশন সক্রিয় আছে।", "কোনো Guided Access সেশন সক্রিয় নেই।",
+    "eClock খুলে ওপরের বোতাম বা Home বোতামটি দ্রুত তিনবার চাপুন। বেছে নিতে বলা হলে Guided Access নির্বাচন করুন, তারপর Start-এ ট্যাপ করুন। বের হতে সিস্টেমের শর্টকাট ব্যবহার করে পরিচয় যাচাই করুন।",
   ],
   "cs-CZ": [
     "O aplikaci eClock", "Verze", "Zásady ochrany soukromí",
@@ -78,6 +96,8 @@ const messages = {
     "Omezit vyrušování",
     "V Nastavení iPadu otevřete „Soustředění“ a zvolte povolená oznámení. Přidejte rozvrh pro aplikaci eClock.",
     "V Nastavení iPadu otevřete Zpřístupnění → Asistovaný přístup. Zapněte ho a nastavte kód pro ukončení relace. Na podporovaných zařízeních můžete použít Face ID nebo Touch ID.",
+    "Asistovaný přístup", "Relace asistovaného přístupu je aktivní.", "Žádná relace asistovaného přístupu není aktivní.",
+    "Otevřete eClock a třikrát stiskněte horní tlačítko nebo tlačítko plochy. Pokud vás k tomu iPad vyzve, zvolte Asistovaný přístup a klepněte na Spustit. K ukončení použijte systémovou zkratku a ověřte svou totožnost.",
   ],
   "de-DE": [
     "Über eClock", "Version", "Datenschutzerklärung",
@@ -86,6 +106,8 @@ const messages = {
     "Unterbrechungen reduzieren",
     "Öffne in den iPad-Einstellungen „Fokus“ und wähle die erlaubten Mitteilungen aus. Füge einen App-Zeitplan für eClock hinzu.",
     "Öffne in den iPad-Einstellungen Bedienungshilfen → Geführter Zugriff. Aktiviere die Funktion und lege einen Code zum Beenden der Sitzung fest. Falls verfügbar, kannst du auch Face ID oder Touch ID verwenden.",
+    "Geführter Zugriff", "Der geführte Zugriff ist aktiv.", "Es ist keine Sitzung mit geführtem Zugriff aktiv.",
+    "Öffne eClock und drücke dreimal die obere Taste oder die Home-Taste. Wähle bei Aufforderung „Geführter Zugriff“ und tippe auf „Starten“. Zum Beenden verwende den Systemkurzbefehl und authentifiziere dich.",
   ],
   "el-GR": [
     "Σχετικά με το eClock", "Έκδοση", "Πολιτική απορρήτου",
@@ -94,6 +116,8 @@ const messages = {
     "Μείωση διακοπών",
     "Στις Ρυθμίσεις του iPad, ανοίξτε τη Συγκέντρωση και επιλέξτε ποιες γνωστοποιήσεις επιτρέπονται. Προσθέστε ένα πρόγραμμα βάσει εφαρμογής για το eClock.",
     "Στις Ρυθμίσεις του iPad, ανοίξτε Προσβασιμότητα → Καθοδηγούμενη πρόσβαση. Ενεργοποιήστε τη λειτουργία και ορίστε κωδικό για τον τερματισμό της συνεδρίας. Αν είναι διαθέσιμο, μπορείτε να χρησιμοποιήσετε Face ID ή Touch ID.",
+    "Καθοδηγούμενη πρόσβαση", "Η συνεδρία καθοδηγούμενης πρόσβασης είναι ενεργή.", "Δεν υπάρχει ενεργή συνεδρία καθοδηγούμενης πρόσβασης.",
+    "Ανοίξτε το eClock και πατήστε τρεις φορές το πάνω κουμπί ή το κουμπί Αφετηρίας. Επιλέξτε «Καθοδηγούμενη πρόσβαση» αν σας ζητηθεί, και αγγίξτε «Έναρξη». Για έξοδο, χρησιμοποιήστε τη συντόμευση του συστήματος και επαληθεύστε την ταυτότητά σας.",
   ],
   "fa-IR": [
     "دربارهٔ eClock", "نسخه", "سیاست حفظ حریم خصوصی",
@@ -102,6 +126,8 @@ const messages = {
     "کاهش مزاحمت‌ها",
     "در تنظیمات iPad، تمرکز (Focus) را باز کنید و اعلان‌های مجاز را انتخاب کنید. برای eClock زمان‌بندی بر اساس برنامه اضافه کنید.",
     "در تنظیمات iPad، دسترس‌پذیری (Accessibility) → دسترسی هدایت‌شده (Guided Access) را باز کنید. آن را روشن کنید و برای پایان دادن به جلسه رمز ورود تعیین کنید. در صورت دسترسی، می‌توانید از Face ID یا Touch ID هم استفاده کنید.",
+    "دسترسی هدایت‌شده", "جلسهٔ دسترسی هدایت‌شده فعال است.", "جلسهٔ فعال دسترسی هدایت‌شده وجود ندارد.",
+    "eClock را باز کنید و دکمهٔ بالایی یا دکمهٔ خانه را سه بار فشار دهید. اگر خواسته شد، دسترسی هدایت‌شده را انتخاب کنید و سپس روی «شروع» بزنید. برای خروج، از میان‌بر سیستم استفاده کنید و هویتتان را تأیید کنید.",
   ],
   "fil-PH": [
     "Tungkol sa eClock", "Bersyon", "Patakaran sa privacy",
@@ -110,6 +136,8 @@ const messages = {
     "Bawasan ang mga abala",
     "Sa Settings ng iPad, buksan ang Focus at piliin ang mga notification na papayagan. Magdagdag ng iskedyul para sa app na eClock.",
     "Sa Settings ng iPad, buksan ang Accessibility → Guided Access. I-on ito at magtakda ng passcode para protektahan ang pagwawakas ng session. Puwede ring gumamit ng Face ID o Touch ID kung available.",
+    "Guided Access", "Aktibo ang sesyon ng Guided Access.", "Walang aktibong sesyon ng Guided Access.",
+    "Buksan ang eClock at pindutin nang tatlong beses ang Top o Home button. Piliin ang Guided Access kung hihilingin, saka i-tap ang Start. Para lumabas, gamitin ang shortcut ng system at kumpirmahin ang iyong pagkakakilanlan.",
   ],
   "he-IL": [
     "אודות eClock", "גרסה", "מדיניות פרטיות",
@@ -118,6 +146,8 @@ const messages = {
     "צמצום הפרעות",
     "בהגדרות ה־iPad, פתחו את ״ריכוז״ ובחרו אילו עדכונים לאפשר. הוסיפו ל־eClock תזמון לפי יישום.",
     "בהגדרות ה־iPad, פתחו את ״נגישות״ ואז את ״גישה מודרכת״. הפעילו את האפשרות והגדירו קוד גישה לסיום ההפעלה. אם אפשר, ניתן גם להשתמש ב־Face ID או ב־Touch ID.",
+    "גישה מודרכת", "הפעלת הגישה המודרכת פעילה.", "אין הפעלה פעילה של גישה מודרכת.",
+    "פתחו את eClock ולחצו שלוש פעמים על הכפתור העליון או על כפתור הבית. בחרו ״גישה מודרכת״ אם תתבקשו, והקישו על ״התחלה״. ליציאה, השתמשו בקיצור הדרך של המערכת והזדהו.",
   ],
   "hi-IN": [
     "eClock के बारे में", "संस्करण", "गोपनीयता नीति",
@@ -126,6 +156,8 @@ const messages = {
     "व्यवधान कम करें",
     "iPad की सेटिंग्स में फ़ोकस खोलें और चुनें कि किन सूचनाओं को अनुमति देनी है। eClock के लिए ऐप शेड्यूल जोड़ें।",
     "iPad की सेटिंग्स में ऐक्सेसिबिलिटी → गाइडेड ऐक्सेस खोलें। इसे चालू करें और सेशन समाप्त करने के लिए पासकोड सेट करें। उपलब्ध होने पर Face ID या Touch ID भी इस्तेमाल कर सकते हैं।",
+    "गाइडेड ऐक्सेस", "गाइडेड ऐक्सेस सत्र सक्रिय है।", "कोई गाइडेड ऐक्सेस सत्र सक्रिय नहीं है।",
+    "eClock खोलें और ऊपरी या होम बटन को तेज़ी से तीन बार दबाएँ। पूछे जाने पर गाइडेड ऐक्सेस चुनें, फिर शुरू करें पर टैप करें। बाहर निकलने के लिए सिस्टम शॉर्टकट का इस्तेमाल करें और अपनी पहचान सत्यापित करें।",
   ],
   "hu-HU": [
     "Az eClock névjegye", "Verzió", "Adatvédelmi irányelvek",
@@ -134,6 +166,8 @@ const messages = {
     "Megszakítások csökkentése",
     "Az iPad Beállításaiban nyissa meg a Fókusz menüt, és válassza ki az engedélyezett értesítéseket. Adjon hozzá ütemezést az eClock alkalmazáshoz.",
     "Az iPad Beállításaiban nyissa meg a Kisegítő lehetőségek → Irányított hozzáférés menüt. Kapcsolja be, és állítson be jelkódot a munkamenet befejezéséhez. Ha elérhető, a Face ID vagy a Touch ID is használható.",
+    "Irányított hozzáférés", "Az Irányított hozzáférés aktív.", "Nincs aktív Irányított hozzáférés-munkamenet.",
+    "Nyissa meg az eClockot, és nyomja meg háromszor a felső vagy a Főgombot. Ha a rendszer kéri, válassza az Irányított hozzáférést, majd koppintson az Indítás gombra. A kilépéshez használja a rendszer billentyűparancsát, majd azonosítsa magát.",
   ],
   "id-ID": [
     "Tentang eClock", "Versi", "Kebijakan privasi",
@@ -142,6 +176,8 @@ const messages = {
     "Kurangi gangguan",
     "Di Pengaturan iPad, buka Fokus dan pilih pemberitahuan yang diizinkan. Tambahkan jadwal app untuk eClock.",
     "Di Pengaturan iPad, buka Aksesibilitas → Akses Terpandu. Aktifkan dan atur kode sandi untuk mencegah sesi diakhiri tanpa izin. Gunakan Face ID atau Touch ID jika tersedia.",
+    "Akses Terpandu", "Sesi Akses Terpandu aktif.", "Tidak ada sesi Akses Terpandu yang aktif.",
+    "Buka eClock dan tekan tombol atas atau tombol Utama tiga kali. Pilih Akses Terpandu jika diminta, lalu ketuk Mulai. Untuk keluar, gunakan pintasan sistem dan lakukan autentikasi.",
   ],
   "it-IT": [
     "Informazioni su eClock", "Versione", "Informativa sulla privacy",
@@ -150,6 +186,8 @@ const messages = {
     "Riduci le interruzioni",
     "Nelle Impostazioni dell’iPad apri «Full immersion» e scegli quali notifiche consentire. Aggiungi una programmazione per l’app eClock.",
     "Nelle Impostazioni dell’iPad, apri Accessibilità → Accesso Guidato. Attivalo e imposta un codice per proteggere la fine della sessione. Se disponibili, puoi usare anche Face ID o Touch ID.",
+    "Accesso Guidato", "È attiva una sessione di Accesso Guidato.", "Nessuna sessione di Accesso Guidato è attiva.",
+    "Apri eClock e premi tre volte il tasto superiore o il tasto Home. Se richiesto, scegli Accesso Guidato, poi tocca Avvia. Per uscire, usa l’abbreviazione di sistema e autenticati.",
   ],
   "ja-JP": [
     "eClockについて", "バージョン", "プライバシーポリシー",
@@ -158,6 +196,8 @@ const messages = {
     "通知などの中断を減らす",
     "iPadの「設定」で「集中モード」を開き、許可する通知を選びます。eClockを開くと有効になるスケジュールを追加します。",
     "iPadの「設定」で「アクセシビリティ」→「アクセスガイド」を開きます。オンにして、セッションを終了するためのパスコードを設定します。対応機種ではFace IDまたはTouch IDも使えます。",
+    "アクセスガイド", "アクセスガイドのセッションが実行中です。", "実行中のアクセスガイドのセッションはありません。",
+    "eClockを開き、トップボタンまたはホームボタンを3回クリックします。選択画面が表示されたら「アクセスガイド」を選択し、「開始」をタップします。終了するには、システムのショートカットを使って認証します。",
   ],
   "ko-KR": [
     "eClock 정보", "버전", "개인정보 처리방침",
@@ -166,6 +206,8 @@ const messages = {
     "방해 줄이기",
     "iPad 설정에서 ‘집중 모드’를 열고 허용할 알림을 선택합니다. eClock 앱을 실행할 때 적용되도록 일정을 추가합니다.",
     "iPad 설정에서 ‘손쉬운 사용’ → ‘사용법 유도’를 엽니다. 기능을 켜고 세션을 종료할 때 사용할 암호를 설정합니다. 지원 기기에서는 Face ID 또는 Touch ID도 사용할 수 있습니다.",
+    "사용법 유도", "사용법 유도 세션이 활성화되어 있습니다.", "활성화된 사용법 유도 세션이 없습니다.",
+    "eClock을 열고 상단 버튼 또는 홈 버튼을 세 번 클릭하세요. 선택하라는 메시지가 나오면 ‘사용법 유도’를 선택한 후 ‘시작’을 탭하세요. 종료하려면 시스템 단축키를 사용하고 인증하세요.",
   ],
   "ms-MY": [
     "Perihal eClock", "Versi", "Dasar privasi",
@@ -174,6 +216,8 @@ const messages = {
     "Kurangkan gangguan",
     "Buka Fokus dalam Tetapan iPad dan pilih pemberitahuan yang dibenarkan. Tambah jadual app untuk eClock.",
     "Dalam Tetapan iPad, buka Kebolehcapaian → Akses Berpandu. Hidupkannya dan tetapkan kod laluan bagi melindungi penamatan sesi. Anda juga boleh menggunakan Face ID atau Touch ID jika tersedia.",
+    "Akses Berpandu", "Sesi Akses Berpandu aktif.", "Tiada sesi Akses Berpandu yang aktif.",
+    "Buka eClock dan tekan butang atas atau butang Utama tiga kali. Jika diminta, pilih Akses Berpandu, kemudian ketik Mula. Untuk keluar, gunakan pintasan sistem dan sahkan identiti anda.",
   ],
   "my-MM": [
     "eClock အကြောင်း", "ဗားရှင်း", "ကိုယ်ရေးလုံခြုံမှု မူဝါဒ",
@@ -182,6 +226,8 @@ const messages = {
     "အနှောင့်အယှက်များကို လျှော့ချပါ",
     "iPad ဆက်တင်များတွင် Focus ကို ဖွင့်ပြီး ခွင့်ပြုမည့် အသိပေးချက်များကို ရွေးပါ။ eClock အတွက် အက်ပ်အချိန်ဇယားတစ်ခု ထည့်ပါ။",
     "iPad ဆက်တင်များတွင် Accessibility → Guided Access ကို ဖွင့်ပါ။ ၎င်းကို ဖွင့်ပြီး အသုံးပြုမှုကို အဆုံးသတ်ရန် လျှို့ဝှက်ကုဒ် သတ်မှတ်ပါ။ ပံ့ပိုးသည့် စက်တွင် Face ID သို့မဟုတ် Touch ID ကိုလည်း သုံးနိုင်သည်။",
+    "Guided Access", "Guided Access အသုံးပြုနေသော အပိုင်းတစ်ခု ရှိပါသည်။", "Guided Access အသုံးပြုနေသော အပိုင်း မရှိပါ။",
+    "eClock ကိုဖွင့်ပြီး အပေါ်ဘက်ခလုတ် သို့မဟုတ် Home ခလုတ်ကို သုံးကြိမ်ဆက်တိုက် နှိပ်ပါ။ ရွေးချယ်ရန် တောင်းဆိုပါက Guided Access ကို ရွေးပြီး Start ကို တို့ပါ။ ထွက်ရန် စနစ်၏ ဖြတ်လမ်းကို သုံးပြီး အထောက်အထား အတည်ပြုပါ။",
   ],
   "nl-NL": [
     "Over eClock", "Versie", "Privacybeleid",
@@ -190,6 +236,8 @@ const messages = {
     "Onderbrekingen verminderen",
     "Open ‘Focus’ in de instellingen van de iPad en kies welke meldingen je toestaat. Voeg een schema voor de app eClock toe.",
     "Open in de iPad-instellingen Toegankelijkheid → Begeleide toegang. Schakel de functie in en stel een toegangscode in om een sessie te beëindigen. Je kunt ook Face ID of Touch ID gebruiken als dit beschikbaar is.",
+    "Begeleide toegang", "Begeleide toegang is actief.", "Er is geen actieve sessie met begeleide toegang.",
+    "Open eClock en druk driemaal op de bovenste knop of de thuisknop. Kies zo nodig ‘Begeleide toegang’ en tik op ‘Start’. Gebruik de systeemsnelkoppeling en bevestig je identiteit om af te sluiten.",
   ],
   "pa-Guru-IN": [
     "eClock ਬਾਰੇ", "ਵਰਜਨ", "ਪਰਦੇਦਾਰੀ ਨੀਤੀ",
@@ -198,6 +246,8 @@ const messages = {
     "ਵਿਘਨ ਘਟਾਓ",
     "iPad ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਫੋਕਸ (Focus) ਖੋਲ੍ਹੋ ਅਤੇ ਚੁਣੋ ਕਿ ਕਿਹੜੀਆਂ ਸੂਚਨਾਵਾਂ ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ। eClock ਲਈ ਐਪ ਸ਼ਡਿਊਲ ਸ਼ਾਮਲ ਕਰੋ।",
     "iPad ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਪਹੁੰਚਯੋਗਤਾ (Accessibility) → ਗਾਈਡਡ ਐਕਸੈਸ (Guided Access) ਖੋਲ੍ਹੋ। ਇਸ ਨੂੰ ਚਾਲੂ ਕਰੋ ਅਤੇ ਸੈਸ਼ਨ ਮੁਕਾਉਣ ਲਈ ਪਾਸਕੋਡ ਸੈੱਟ ਕਰੋ। ਜੇ ਉਪਲਬਧ ਹੋਵੇ, Face ID ਜਾਂ Touch ID ਵੀ ਵਰਤ ਸਕਦੇ ਹੋ।",
+    "Guided Access", "Guided Access ਸੈਸ਼ਨ ਚਾਲੂ ਹੈ।", "ਕੋਈ Guided Access ਸੈਸ਼ਨ ਚਾਲੂ ਨਹੀਂ ਹੈ।",
+    "eClock ਖੋਲ੍ਹੋ ਅਤੇ ਉੱਪਰਲਾ ਜਾਂ Home ਬਟਨ ਤੇਜ਼ੀ ਨਾਲ ਤਿੰਨ ਵਾਰ ਦਬਾਓ। ਜੇ ਪੁੱਛਿਆ ਜਾਵੇ ਤਾਂ Guided Access ਚੁਣੋ, ਫਿਰ Start ’ਤੇ ਟੈਪ ਕਰੋ। ਬਾਹਰ ਨਿਕਲਣ ਲਈ ਸਿਸਟਮ ਦਾ ਸ਼ਾਰਟਕੱਟ ਵਰਤੋ ਅਤੇ ਆਪਣੀ ਪਛਾਣ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ।",
   ],
   "pl-PL": [
     "O eClock", "Wersja", "Polityka prywatności",
@@ -206,6 +256,8 @@ const messages = {
     "Ogranicz przerwy",
     "W Ustawieniach iPada otwórz „Tryb skupienia” i wybierz dozwolone powiadomienia. Dodaj harmonogram dla aplikacji eClock.",
     "W Ustawieniach iPada otwórz Dostępność → Dostęp nadzorowany. Włącz go i ustaw kod wymagany do zakończenia sesji. Możesz również użyć Face ID lub Touch ID, jeśli są dostępne.",
+    "Dostęp nadzorowany", "Sesja dostępu nadzorowanego jest aktywna.", "Brak aktywnej sesji dostępu nadzorowanego.",
+    "Otwórz eClock i naciśnij trzy razy górny przycisk lub przycisk Początek. Jeśli pojawi się monit, wybierz Dostęp nadzorowany, a następnie stuknij Rozpocznij. Aby zakończyć sesję, skorzystaj ze skrótu systemowego i potwierdź swoją tożsamość.",
   ],
   "pt-BR": [
     "Sobre o eClock", "Versão", "Política de privacidade",
@@ -214,6 +266,8 @@ const messages = {
     "Reduzir interrupções",
     "Nos Ajustes do iPad, abra Foco e escolha quais notificações permitir. Adicione um agendamento para o app eClock.",
     "Nos Ajustes do iPad, abra Acessibilidade → Acesso Guiado. Ative o recurso e defina um código para proteger o encerramento da sessão. Também é possível usar Face ID ou Touch ID, se disponível.",
+    "Acesso Guiado", "A sessão do Acesso Guiado está ativa.", "Nenhuma sessão do Acesso Guiado está ativa.",
+    "Abra o eClock e pressione três vezes o botão superior ou o botão de Início. Se solicitado, selecione Acesso Guiado e toque em Iniciar. Para sair, use o atalho do sistema e autentique-se.",
   ],
   "ro-RO": [
     "Despre eClock", "Versiune", "Politica de confidențialitate",
@@ -222,6 +276,8 @@ const messages = {
     "Redu întreruperile",
     "În Configurări pe iPad, deschide Concentrare și alege notificările pe care le permiți. Adaugă o programare pentru aplicația eClock.",
     "În Configurări pe iPad, deschide Accesibilitate → Acces ghidat. Activează funcția și setează un cod pentru încheierea sesiunii. Poți folosi și Face ID sau Touch ID, dacă sunt disponibile.",
+    "Acces ghidat", "Sesiunea de acces ghidat este activă.", "Nicio sesiune de acces ghidat nu este activă.",
+    "Deschide eClock și apasă de trei ori pe butonul de sus sau pe butonul principal. Dacă ți se cere, alege Acces ghidat, apoi apasă Porniți. Pentru a ieși, folosește scurtătura de sistem și autentifică-te.",
   ],
   "sv-SE": [
     "Om eClock", "Version", "Integritetspolicy",
@@ -230,6 +286,8 @@ const messages = {
     "Minska avbrott",
     "Öppna Fokus i Inställningar på iPad och välj vilka notiser som tillåts. Lägg till ett appschema för eClock.",
     "Öppna Hjälpmedel → Guidad åtkomst i Inställningar på iPad. Slå på funktionen och ställ in en lösenkod för att skydda avslut av en session. Du kan också använda Face ID eller Touch ID om det finns.",
+    "Guidad åtkomst", "En session med Guidad åtkomst är aktiv.", "Ingen session med Guidad åtkomst är aktiv.",
+    "Öppna eClock och tryck tre gånger på den övre knappen eller hemknappen. Välj Guidad åtkomst om du uppmanas till det och tryck på Starta. Använd systemets genväg och verifiera din identitet för att avsluta.",
   ],
   "sw-KE": [
     "Kuhusu eClock", "Toleo", "Sera ya faragha",
@@ -238,6 +296,8 @@ const messages = {
     "Punguza usumbufu",
     "Katika Mipangilio ya iPad, fungua Focus na uchague arifa zinazoruhusiwa. Ongeza ratiba ya programu ya eClock.",
     "Katika Mipangilio ya iPad, fungua Accessibility → Guided Access. Washa kipengele hiki na uweke nambari ya siri ili kulinda utokaji kwenye kipindi. Unaweza pia kutumia Face ID au Touch ID ikipatikana.",
+    "Ufikiaji Unaoongozwa", "Kipindi cha Ufikiaji Unaoongozwa kinatumika.", "Hakuna kipindi cha Ufikiaji Unaoongozwa kinachotumika.",
+    "Fungua eClock kisha ubonyeze kitufe cha juu au cha Mwanzo mara tatu. Ukielekezwa, chagua Ufikiaji Unaoongozwa, kisha uguse Anza. Ili kuondoka, tumia njia ya mkato ya mfumo na uthibitishe utambulisho wako.",
   ],
   "ta-IN": [
     "eClock பற்றி", "பதிப்பு", "தனியுரிமைக் கொள்கை",
@@ -246,6 +306,8 @@ const messages = {
     "இடையூறுகளைக் குறை",
     "iPad அமைப்புகளில் கவனம் (Focus) என்பதைத் திறந்து அனுமதிக்க வேண்டிய அறிவிப்புகளைத் தேர்ந்தெடுக்கவும். eClock-க்கான செயலி அட்டவணையைச் சேர்க்கவும்.",
     "iPad அமைப்புகளில் அணுகல்தன்மை (Accessibility) → வழிகாட்டப்பட்ட அணுகல் (Guided Access) என்பதைத் திறக்கவும். அதை இயக்கி, அமர்வை முடிக்கக் கடவுக்குறியீட்டை அமைக்கவும். ஆதரவு இருந்தால் Face ID அல்லது Touch ID-ஐயும் பயன்படுத்தலாம்.",
+    "Guided Access", "Guided Access அமர்வு செயலில் உள்ளது.", "Guided Access அமர்வு தற்போது செயலில் இல்லை.",
+    "eClock-ஐத் திறந்து மேல் பொத்தானை அல்லது Home பொத்தானைத் தொடர்ந்து மூன்று முறை அழுத்தவும். கேட்டால் Guided Access என்பதைத் தேர்ந்தெடுத்து Start என்பதைத் தட்டவும். வெளியேறச் சாதனத்தின் குறுக்குவழியைப் பயன்படுத்தி உங்கள் அடையாளத்தை உறுதிப்படுத்தவும்.",
   ],
   "th-TH": [
     "เกี่ยวกับ eClock", "เวอร์ชัน", "นโยบายความเป็นส่วนตัว",
@@ -254,6 +316,8 @@ const messages = {
     "ลดสิ่งรบกวน",
     "ในการตั้งค่าบน iPad ให้เปิดโฟกัสแล้วเลือกการแจ้งเตือนที่อนุญาต เพิ่มกำหนดเวลาตามแอปสำหรับ eClock",
     "ในการตั้งค่าบน iPad ให้เปิดการช่วยการเข้าถึง → การใช้งานเครื่องตามที่กำหนด เปิดคุณสมบัตินี้แล้วตั้งรหัสสำหรับจบเซสชัน หากอุปกรณ์รองรับ คุณสามารถใช้ Face ID หรือ Touch ID ได้ด้วย",
+    "การใช้งานเครื่องตามที่กำหนด", "เซสชั่นการใช้งานเครื่องตามที่กำหนดกำลังทำงาน", "ไม่มีเซสชั่นการใช้งานเครื่องตามที่กำหนดที่กำลังทำงาน",
+    "เปิด eClock แล้วกดปุ่มด้านบนหรือปุ่มโฮมสามครั้งติดต่อกัน หากระบบถาม ให้เลือกการใช้งานเครื่องตามที่กำหนด แล้วแตะเริ่ม หากต้องการออก ให้ใช้ปุ่มลัดของระบบแล้วยืนยันตัวตน",
   ],
   "tr-TR": [
     "eClock hakkında", "Sürüm", "Gizlilik politikası",
@@ -262,6 +326,8 @@ const messages = {
     "Kesintileri azalt",
     "iPad’de Ayarlar → Odak bölümünü açıp izin verilen bildirimleri seçin. eClock için bir uygulama zamanlaması ekleyin.",
     "iPad’de Ayarlar → Erişilebilirlik → Güdümlü Erişim bölümünü açın. Özelliği etkinleştirip oturumu sonlandırmak için bir parola ayarlayın. Varsa Face ID veya Touch ID de kullanılabilir.",
+    "Güdümlü Erişim", "Güdümlü Erişim oturumu etkin.", "Etkin bir Güdümlü Erişim oturumu yok.",
+    "eClock’u açın ve üst düğmeye veya Ana Ekran düğmesine üç kez basın. İstenirse Güdümlü Erişim’i seçin ve Başlat’a dokunun. Çıkmak için sistem kestirmesini kullanın ve kimliğinizi doğrulayın.",
   ],
   "uk-UA": [
     "Про eClock", "Версія", "Політика конфіденційності",
@@ -270,6 +336,8 @@ const messages = {
     "Зменшити кількість відволікань",
     "У параметрах iPad відкрийте «Зосередження» та виберіть дозволені сповіщення. Додайте розклад для програми eClock.",
     "У параметрах iPad відкрийте «Доступність» → «Керований доступ». Увімкніть його та встановіть код допуску для завершення сеансу. Також можна скористатися Face ID або Touch ID, якщо вони доступні.",
+    "Керований доступ", "Сеанс керованого доступу активний.", "Немає активного сеансу керованого доступу.",
+    "Відкрийте eClock і тричі натисніть верхню кнопку або кнопку «Початок». Якщо з’явиться запит, виберіть «Керований доступ», а потім натисніть «Почати». Щоб вийти, скористайтеся системною командою та підтвердьте свою особу.",
   ],
   "ur-PK": [
     "eClock کے بارے میں", "ورژن", "رازداری کی پالیسی",
@@ -278,6 +346,8 @@ const messages = {
     "خلل کم کریں",
     "iPad کی ترتیبات میں فوکس (Focus) کھولیں اور ان اطلاعات کو منتخب کریں جن کی اجازت دینا چاہتے ہیں۔ eClock کا ایپ شیڈول شامل کریں۔",
     "iPad کی ترتیبات میں رسائی پذیری (Accessibility) → رہنمائی شدہ رسائی (Guided Access) کھولیں۔ اسے آن کریں اور سیشن ختم کرنے کے لیے پاس کوڈ مقرر کریں۔ دستیاب ہو تو Face ID یا Touch ID بھی استعمال کر سکتے ہیں۔",
+    "رہنمائی شدہ رسائی", "رہنمائی شدہ رسائی کا سیشن فعال ہے۔", "رہنمائی شدہ رسائی کا کوئی فعال سیشن نہیں ہے۔",
+    "eClock کھولیں اور اوپر والا یا ہوم بٹن تین بار دبائیں۔ اگر کہا جائے تو رہنمائی شدہ رسائی منتخب کریں، پھر شروع پر ٹیپ کریں۔ باہر نکلنے کے لیے سسٹم شارٹ کٹ استعمال کریں اور اپنی شناخت کی تصدیق کریں۔",
   ],
   "vi-VN": [
     "Giới thiệu eClock", "Phiên bản", "Chính sách quyền riêng tư",
@@ -286,6 +356,8 @@ const messages = {
     "Giảm gián đoạn",
     "Trong Cài đặt iPad, mở Tập trung và chọn các thông báo được phép. Thêm lịch kích hoạt theo ứng dụng cho eClock.",
     "Trong Cài đặt iPad, mở Trợ năng → Truy cập được hướng dẫn. Bật tính năng và đặt mật mã để bảo vệ việc kết thúc phiên. Bạn cũng có thể dùng Face ID hoặc Touch ID nếu thiết bị hỗ trợ.",
+    "Truy cập được hướng dẫn", "Phiên Truy cập được hướng dẫn đang hoạt động.", "Không có phiên Truy cập được hướng dẫn đang hoạt động.",
+    "Mở eClock rồi bấm nút trên cùng hoặc nút Home ba lần. Chọn Truy cập được hướng dẫn nếu được hỏi, rồi chạm Bắt đầu. Để thoát, hãy dùng phím tắt của hệ thống và xác thực.",
   ],
 };
 
@@ -293,9 +365,11 @@ export function applicationMessagesFor(locale) {
   const [
     about, version, privacy, flag, reset, autoDim, autoDimNote,
     interruptionsGuide, focusGuide, guidedAccessGuide,
+    guidedAccess, guidedAccessActive, guidedAccessInactive, guidedAccessStart,
   ] = Object.hasOwn(messages, locale) ? messages[locale] : messages["ar-AE"];
   return {
     about, version, privacy, flag, reset, autoDim, autoDimNote,
     interruptionsGuide, focusGuide, guidedAccessGuide,
+    guidedAccess, guidedAccessActive, guidedAccessInactive, guidedAccessStart,
   };
 }

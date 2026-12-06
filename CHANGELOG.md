@@ -15,6 +15,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 - Saved adhan recording choice, with offline recordings from the Grand Mosque in Makkah and the Prophet’s Mosque in Madinah, and device-local audio files for Al-Azhar and Al-Aqsa. Missing Fajr tracks use the bundled dawn call when a regular recording is available.
 - A stop button during adhan playback. It ends the current call and leaves later calls enabled.
 - Prayer-tile highlighting and optional offline adhan with a distinct Fajr recording.
+- Adhan previews for regular prayers and Fajr in iPad Settings, and a separate Guided Access section with the system session status and instructions for securing exit.
 - Optional offline Dirat Al-Duror seasonal wheel with a calendar launcher and return control.
 - Optional device location inside Dirat Al-Duror for a session-only Suhail start, with a control to restore the 15 August Liwa reference.
 - Offline city search for prayer times, with a saved city selection and its name above the schedule.
@@ -36,6 +37,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 ### Changed
 
 - Calendar day numerals grow to fit the available cell space in portrait and landscape. Paired cells keep both dates visible, with the secondary numeral smaller.
+- Foreground adhan uses native iPad audio after launch with the saved setting. Browser sessions continue to use Web Audio activation.
 - Candidate `0.5.0 (5)` now holds the iPad idle timer automatically for foreground eClock windows. The hold starts with the native view, survives temporary loss of focus, and releases when the last foreground window leaves.
 - Dirat Al-Duror supports dragging the pointer tip outside the rim and formats the selected day in the configured primary and available secondary calendars.
 - Candidate `0.5.0 (4)` enlarges the clock within the balanced layout while preserving the complete month grid, enabled extras, and 4 CSS px clock-to-calendar gap.

@@ -14,13 +14,16 @@ export function createPlatform(host) {
   const handler = host.webkit?.messageHandlers?.eClockLocation;
   const sendLocationRequest = (action) => handler?.postMessage({ action });
   const alarmHandler = host.webkit?.messageHandlers?.eClockAlarm;
+  const adhanHandler = host.webkit?.messageHandlers?.eClockAdhan;
 
   return {
     native: true,
     version: metadata.version,
     build: metadata.build,
     get brightness() { return metadata.brightness; },
+    get guidedAccess() { return metadata.guidedAccess; },
     alarm: alarmHandler && ((message) => alarmHandler.postMessage(message)),
+    adhan: adhanHandler && ((message) => adhanHandler.postMessage(message)),
     geolocation: handler && {
       getCurrentPosition(success, failure) {
         Promise.resolve(sendLocationRequest("request")).then(

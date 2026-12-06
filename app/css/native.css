@@ -26,6 +26,11 @@
   margin-block-start: 0.5rem;
 }
 
+.ipad-display-settings .guided-access-status {
+  color: var(--color-text);
+  font-weight: 650;
+}
+
 html[data-platform="ipad"] .app-header[data-controls-hidden] {
   opacity: 0;
   pointer-events: none;

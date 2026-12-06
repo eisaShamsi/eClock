@@ -42,6 +42,7 @@ private struct NativeClockView: UIViewRepresentable {
         ))
         scripts.addScriptMessageHandler(coordinator.location, contentWorld: .page, name: LocationBridge.name)
         scripts.addScriptMessageHandler(AlarmBridge.shared, contentWorld: .page, name: AlarmBridge.name)
+        scripts.addScriptMessageHandler(AdhanBridge.shared, contentWorld: .page, name: AdhanBridge.name)
 
         let webView = ClockWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
@@ -53,6 +54,7 @@ private struct NativeClockView: UIViewRepresentable {
             coordinator?.publishBrightness(in: webView)
         }
         coordinator.observeBrightness(in: webView)
+        coordinator.observeGuidedAccess(in: webView)
         coordinator.load(webView)
         return webView
     }
@@ -64,15 +66,20 @@ private struct NativeClockView: UIViewRepresentable {
     static func dismantleUIView(_ webView: WKWebView, coordinator: ClockCoordinator) {
         coordinator.foregroundDisplay.detach()
         coordinator.stopObservingBrightness()
+        coordinator.stopObservingGuidedAccess()
         (webView as? ClockWebView)?.onWindowChange = nil
         webView.stopLoading()
         coordinator.location.cancel()
         AlarmBridge.shared.stopPlayback(in: webView)
+        AdhanBridge.shared.stopPlayback(in: webView)
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: LocationBridge.name, contentWorld: .page
         )
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: AlarmBridge.name, contentWorld: .page
+        )
+        webView.configuration.userContentController.removeScriptMessageHandler(
+            forName: AdhanBridge.name, contentWorld: .page
         )
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
@@ -177,6 +184,35 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     private var brightnessObserver: NSObjectProtocol?
     private var brightnessDocumentReady = false
     private var lastPublishedBrightness: Double?
+    private var guidedAccessObserver: NSObjectProtocol?
+
+    func observeGuidedAccess(in webView: WKWebView) {
+        guidedAccessObserver = NotificationCenter.default.addObserver(
+            forName: UIAccessibility.guidedAccessStatusDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self, weak webView] _ in
+            Task { @MainActor in
+                guard let webView else { return }
+                self?.publishGuidedAccess(in: webView)
+            }
+        }
+    }
+
+    func stopObservingGuidedAccess() {
+        if let guidedAccessObserver {
+            NotificationCenter.default.removeObserver(guidedAccessObserver)
+            self.guidedAccessObserver = nil
+        }
+    }
+
+    func publishGuidedAccess(in webView: WKWebView) {
+        guard BundledWebHandler.owns(webView.url) else { return }
+        let active = UIAccessibility.isGuidedAccessEnabled
+        webView.evaluateJavaScript("""
+        window.dispatchEvent(new CustomEvent("eclockguidedaccesschange", { detail: { active: \(active) } }));
+        """, completionHandler: nil)
+    }
 
     func observeBrightness(in webView: WKWebView) {
         brightnessObserver = NotificationCenter.default.addObserver(
@@ -205,12 +241,14 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         foregroundDisplay.attach(to: webView.window?.windowScene)
         if phase == .background {
             AlarmBridge.shared.stopPlayback(in: webView)
+            AdhanBridge.shared.stopPlayback(in: webView)
         }
         guard sceneIsActive else { return }
         if needsReload {
             load(webView)
         } else if !wasActive {
             publishBrightness(in: webView, force: true)
+            publishGuidedAccess(in: webView)
         }
     }
 
@@ -254,12 +292,21 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         return """
         (() => {
           let brightness = null;
+          let guidedAccess = \(UIAccessibility.isGuidedAccessEnabled);
           window.addEventListener("eclockbrightnesschange", event => {
             const value = event.detail?.brightness;
             brightness = typeof value === "number" && value >= 0 && value <= 1 ? value : null;
           });
+          window.addEventListener("eclockguidedaccesschange", event => {
+            const active = event.detail?.active;
+            if (typeof active === "boolean") guidedAccess = active;
+          });
           Object.defineProperty(window, "eClockNative", {
-            value: Object.freeze({ ...\(json), get brightness() { return brightness; } }),
+            value: Object.freeze({
+              ...\(json),
+              get brightness() { return brightness; },
+              get guidedAccess() { return guidedAccess; }
+            }),
             configurable: false,
             writable: false
           });
@@ -315,6 +362,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         brightnessDocumentReady = false
         AlarmBridge.shared.stopPlayback(in: webView)
+        AdhanBridge.shared.stopPlayback(in: webView)
         #if DEBUG
         if SmokeTrace.requested {
             SmokeTrace.mark("content-process-terminated")
@@ -331,11 +379,13 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         brightnessDocumentReady = false
+        AdhanBridge.shared.stopPlayback(in: webView)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         brightnessDocumentReady = BundledWebHandler.owns(webView.url)
         publishBrightness(in: webView, force: true)
+        publishGuidedAccess(in: webView)
         #if DEBUG
         runSmoke(in: webView, isBundled: brightnessDocumentReady)
         #endif
@@ -452,6 +502,11 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       const versionLabel = document.getElementById("app-version-number")?.textContent.trim();
       if (!version || !build || versionLabel !== `${version} (${build})`) {
         throw new Error("The native app version did not render");
+      }
+      const guidedAccessStatus = document.getElementById("app-guided-access-status");
+      if (typeof window.eClockNative.guidedAccess !== "boolean" || guidedAccessStatus?.hidden
+          || !guidedAccessStatus?.textContent.trim()) {
+        throw new Error("Settings did not report the iPad Guided Access session status");
       }
 
       phase = "display-fit";
@@ -588,6 +643,33 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (!preview.ok || !stop.ok) throw new Error("Could not preview the native alarm tone " + tone);
       }
 
+      phase = "adhan";
+      const adhan = window.webkit.messageHandlers.eClockAdhan;
+      if (typeof adhan?.postMessage !== "function") throw new Error("The native adhan bridge did not load");
+      const calls = ["adhan.mp3", "adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3"];
+      for (const [index, recording] of calls.entries()) {
+        const token = index + 1;
+        const result = await bounded(adhan.postMessage({ action: "play", recording, token }));
+        const stop = await bounded(adhan.postMessage({ action: "stop", token }));
+        if (!result.ok || !stop.ok) throw new Error("Could not play and stop " + recording);
+      }
+      try {
+        localStorage.setItem(settingsKey, JSON.stringify({
+          ...settings, schemaVersion: 1,
+          calendar: { ...settings.calendar, showPrayerTimes: true, playAdhan: true, adhanRecordingId: "default" },
+        }));
+        reloadSettings();
+        if (!document.getElementById("adhan-enable-audio").hidden
+            || document.getElementById("adhan-preview-regular").hidden
+            || document.getElementById("adhan-preview-fajr").hidden) {
+          throw new Error("Saved adhan settings still require a browser audio gesture");
+        }
+      } finally {
+        if (savedSettings === null) localStorage.removeItem(settingsKey);
+        else localStorage.setItem(settingsKey, savedSettings);
+        reloadSettings();
+      }
+
       phase = "assets";
       const paths = ["./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3",
         ...alarmTones.map(tone => `./assets/audio/alarms/${tone}.wav`)];
@@ -628,7 +710,8 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       return {
         ok: true, phase: "complete", clockValue, version, build, origin, webKitOrigin, fetched,
         locale: document.documentElement.lang, localStorage: true, indexedDB: true,
-        nativeDisplayFit: true, nativeHeaderControls: true, nativeAlarm: true
+        nativeDisplayFit: true, nativeHeaderControls: true, nativeAlarm: true, nativeAdhan: true,
+        nativeGuidedAccessStatus: true
       };
     } catch (error) {
       return { ok: false, phase, origin, webKitOrigin, error: String(error) };

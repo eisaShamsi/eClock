@@ -158,7 +158,12 @@
               <details id="interruptions-guide" class="interruptions-guide">
                 <summary id="app-interruptions-guide">تقليل المقاطعات</summary>
                 <p id="app-focus-guide">في إعدادات iPad، افتح «التركيز» وحدّد الإشعارات المسموح بها. أضف جدولًا لتفعيل التركيز عند فتح eClock.</p>
+              </details>
+              <details id="guided-access-guide" class="interruptions-guide">
+                <summary id="app-guided-access">الوصول الموجّه</summary>
+                <p id="app-guided-access-status" class="guided-access-status" role="status" aria-atomic="true" hidden></p>
                 <p id="app-guided-access-guide">في إعدادات iPad، افتح «تسهيلات الاستخدام» ثم «الوصول الموجّه». فعّله واضبط رمز دخول لإنهاء الجلسة. يمكنك أيضًا استخدام بصمة الوجه أو بصمة الإصبع إذا كانت متاحة.</p>
+                <p id="app-guided-access-start">افتح eClock واضغط ثلاث مرات على الزر العلوي أو زر الشاشة الرئيسية. اختر «الوصول الموجّه» إذا ظهر ضمن الاختصارات، ثم اضغط «بدء». للخروج، استخدم اختصار النظام وأكّد هويتك.</p>
               </details>
             </div>
           </div>
@@ -223,6 +228,10 @@
                   <p id="adhan-fajr-fallback" class="adhan-file-note" hidden>يُستخدم تسجيل الفجر الافتراضي حتى تضيف تسجيلًا.</p>
                 </div>
                 <p id="adhan-file-status" class="status" role="status" aria-atomic="true" dir="auto"></p>
+                <div id="adhan-previews" class="prayer-controls" hidden>
+                  <button id="adhan-preview-regular" type="button" hidden>استمع إلى الأذان المعتاد</button>
+                  <button id="adhan-preview-fajr" type="button" hidden>استمع إلى أذان الفجر</button>
+                </div>
                 <div class="prayer-controls">
                   <button id="adhan-enable-audio" type="button" aria-describedby="adhan-audio-status" hidden>تفعيل صوت الأذان</button>
                   <a id="adhan-credits" href="./assets/audio/credits.html" target="_blank" rel="noopener">مصدر الأذان وترخيصه</a>

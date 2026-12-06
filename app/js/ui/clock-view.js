@@ -67,7 +67,7 @@ export function createClockView(document, messages) {
       updateText(spokenTime, unitList.format(units));
     }
     time.dateTime = new Date(snapshot.instantMs).toISOString();
-    const { year, month, day } = snapshot.gregorianDate;
+    const { year, month, day } = snapshot.displayDate ?? snapshot.gregorianDate;
     const civilDate = [year, month, day].map((value, index) => (
       String(value).padStart(index === 0 ? 4 : 2, "0")
     )).join("-");

@@ -1,19 +1,23 @@
 import { durorMessagesFor } from "../../locales/duror.js";
-import { gregorianToOrdinal, ordinalToGregorian } from "../calendar/gregorian.js";
+import { gregorianToOrdinal, MAX_GREGORIAN_ORDINAL, MIN_GREGORIAN_ORDINAL, ordinalToGregorian } from "../calendar/gregorian.js";
+import { CALENDAR_MODES } from "../calendar/modes.js";
+import { createCivilDateFormatter } from "../clock/format.js";
 import { createDurorYear, getDurorCivilDate, getDurorReading } from "../duror/calendar.js";
 import { getSuhailRegion } from "../duror/suhail.js";
 import { convertDigits } from "../i18n/numerals.js";
 import { createDeviceLocation } from "../location/device-location.js";
+import { formatHijriDate, formatSecondaryCalendarDate } from "./calendar-view.js";
 import { createDurorView } from "./duror-view.js";
 
 function dateKey({ year, month, day }) {
   return [year, month, day].map((value, index) => String(value).padStart(index === 0 ? 4 : 2, "0")).join("-");
 }
 
-function dateAtUtcMidnight(date) {
-  const result = new Date(0);
-  result.setUTCFullYear(date.year, date.month - 1, date.day);
-  return result;
+function renderDate(element, civilDate, label) {
+  element.hidden = !label;
+  if (label) element.dateTime = civilDate;
+  else element.removeAttribute("datetime");
+  element.textContent = label ?? "";
 }
 
 export function createDurorPage(document, geolocation, refresh) {
@@ -27,6 +31,7 @@ export function createDurorPage(document, geolocation, refresh) {
   const seasonalContent = find("duror-seasonal-content");
   const seasonalReading = find("duror-seasonal-reading");
   const seasonalDate = find("duror-seasonal-date");
+  const seasonalSecondaryDate = find("duror-seasonal-secondary-date");
   const seasonalLocation = find("duror-seasonal-location");
   const seasonalUnavailable = find("duror-seasonal-unavailable");
   const launcher = find("duror-launcher");
@@ -41,12 +46,14 @@ export function createDurorPage(document, geolocation, refresh) {
   const readingSection = find("duror-reading");
   const unavailable = find("duror-unavailable");
   const displayedDate = find("duror-date");
+  const displayedSecondaryDate = find("duror-secondary-date");
   const cycleDay = find("duror-cycle-day");
   const suhailStart = find("duror-suhail-start");
   const useLocation = find("duror-use-location");
   const useReference = find("duror-use-reference");
   const locationStatus = find("duror-location-status");
   const locationSource = find("duror-location-source");
+  const formatCivilDate = createCivilDateFormatter();
   const labels = [
     [open, "title"], [heading, "title"], [back, "back"],
     [seasonalOpen, "overview"], [seasonalHeading, "overview"], [seasonalBack, "backToWheel"],
@@ -107,6 +114,11 @@ export function createDurorPage(document, geolocation, refresh) {
         const date = getDurorCivilDate(yearModel.year, dayIndex);
         if (date) selectDate(gregorianToOrdinal(date));
       }
+    },
+    onDateStep(steps) {
+      const current = selectedOrdinal ?? todayOrdinal;
+      const target = Math.min(MAX_GREGORIAN_ORDINAL, Math.max(MIN_GREGORIAN_ORDINAL, current + steps));
+      if (target !== current) selectDate(target);
     },
   });
 
@@ -184,7 +196,7 @@ export function createDurorPage(document, geolocation, refresh) {
         renderLocation();
       }
     },
-    render(clockDate, { numberingSystem, hijriAdjustment, locale }, calendarMessages) {
+    render(clockDate, { calendarSystem, numberingSystem, hijriAdjustment, locale }, calendarMessages) {
       todayOrdinal = gregorianToOrdinal(clockDate);
       if (page.hidden && seasonalPage.hidden) return;
 
@@ -196,7 +208,7 @@ export function createDurorPage(document, geolocation, refresh) {
         return;
       }
       const startKey = regionalStart ? `${regionalStart.month}/${regionalStart.day}` : "";
-      const renderKey = `${ordinal}/${locale}/${numberingSystem}/${hijriAdjustment}/${startKey}`;
+      const renderKey = `${ordinal}/${locale}/${numberingSystem}/${hijriAdjustment}/${calendarSystem}/${startKey}`;
       today.disabled = todayOrdinal === null;
       if (lastRender === renderKey) return;
       lastRender = renderKey;
@@ -211,21 +223,28 @@ export function createDurorPage(document, geolocation, refresh) {
       showReading(available);
       if (!available) return;
 
-      const dateFormatter = new Intl.DateTimeFormat(locale, {
-        calendar: "gregory", numberingSystem, timeZone: "UTC",
-        weekday: "long", day: "numeric", month: "long", year: "numeric",
-      });
-      const formatDate = (civilDate) => convertDigits(dateFormatter.format(dateAtUtcMidnight(civilDate)), numberingSystem);
-      const dateLabel = formatDate(date);
+      const formatOptions = { locale, numberingSystem };
+      const gregorian = formatCivilDate(date, formatOptions);
+      const { primary, secondary } = CALENDAR_MODES[calendarSystem];
+      const hijriPrimary = primary === "hijri"
+        ? formatHijriDate(date, numberingSystem, calendarMessages, hijriAdjustment)
+        : null;
+      const dateLabel = hijriPrimary ?? gregorian.dateText;
+      const effectivePrimary = hijriPrimary ? "hijri" : "gregory";
+      let secondaryLabel = null;
+      if (secondary && secondary !== effectivePrimary) {
+        if (secondary === "gregory") secondaryLabel = gregorian.dateOnlyText;
+        else if (secondary === "hijri") {
+          secondaryLabel = formatHijriDate(date, numberingSystem, calendarMessages, hijriAdjustment, { includeWeekday: false });
+        } else secondaryLabel = formatSecondaryCalendarDate(date, secondary, numberingSystem, calendarMessages);
+      }
       const day = dateKey(date);
-      displayedDate.dateTime = day;
-      displayedDate.textContent = dateLabel;
-      seasonalDate.dateTime = day;
-      seasonalDate.textContent = dateLabel;
+      for (const element of [displayedDate, seasonalDate]) renderDate(element, day, dateLabel);
+      for (const element of [displayedSecondaryDate, seasonalSecondaryDate]) renderDate(element, day, secondaryLabel);
       cycleDay.textContent = convertDigits(String(reading.cycleDay), numberingSystem);
       if (reading.cycleStart) {
         suhailStart.dateTime = dateKey(reading.cycleStart);
-        suhailStart.textContent = formatDate(reading.cycleStart);
+        suhailStart.textContent = formatCivilDate(reading.cycleStart, formatOptions).dateText;
       } else {
         suhailStart.removeAttribute("datetime");
         suhailStart.textContent = "—";
@@ -235,7 +254,7 @@ export function createDurorPage(document, geolocation, refresh) {
 
       renderWheel({
         ...yearModel, locale, numberingSystem, selectedDay: reading.selectedDay,
-        dateLabel, messages, calendarMessages,
+        dateLabel: secondaryLabel ? `${dateLabel}\n${secondaryLabel}` : dateLabel, messages, calendarMessages,
       });
     },
   };

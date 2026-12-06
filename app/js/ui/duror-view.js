@@ -4,6 +4,11 @@ const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const SIZE = 760;
 const CENTER = SIZE / 2;
 const OUTER = 373;
+const VIEW_PADDING = 42;
+const NEEDLE_REACH = OUTER + 30;
+const GRAB_RADIUS = 36;
+const TOUCH_TARGET_RADIUS = 22;
+const MIN_POINTER_RADIUS = 12;
 const TURN = 2 * Math.PI;
 
 const BANDS = {
@@ -179,15 +184,29 @@ function drawTicks(document, gregorianSegments, angleAtDay, { suhailStartDay, me
 
 function drawNeedle(document) {
   const needle = svgNode(document, "g", { class: "duror-needle" });
-  const top = CENTER - OUTER;
+  const tip = CENTER - NEEDLE_REACH;
   const tail = CENTER + 17;
-  const d = `M ${CENTER},${tail} L ${CENTER},${top + 7} M ${CENTER - 5},${top + 12} L ${CENTER},${top + 3} L ${CENTER + 5},${top + 12}`;
+  const d = `M ${CENTER},${tail} L ${CENTER},${tip} M ${CENTER - 8},${tip + 14} L ${CENTER},${tip} L ${CENTER + 8},${tip + 14}`;
+  const grab = svgNode(document, "circle", { class: "duror-needle-grab", cx: CENTER, cy: tip + 2, r: GRAB_RADIUS });
   needle.append(
     svgNode(document, "path", { class: "duror-needle-outline", d }),
     svgNode(document, "path", { class: "duror-needle-line", d }),
     svgNode(document, "circle", { class: "duror-needle-pivot", cx: CENTER, cy: CENTER, r: 5 }),
+    grab,
   );
-  return needle;
+  return { needle, grab };
+}
+
+function pointerPosition(wheel, { clientX, clientY }) {
+  const matrix = wheel.getScreenCTM();
+  if (!matrix) return null;
+  const pointer = wheel.createSVGPoint();
+  pointer.x = clientX;
+  pointer.y = clientY;
+  const position = pointer.matrixTransform(matrix.inverse());
+  const x = position.x - CENTER;
+  const y = position.y - CENTER;
+  return { radius: Math.hypot(x, y), angle: Math.atan2(-x, -y) };
 }
 
 function showDetails(document, list, bands, selectedDay, messages) {
@@ -218,15 +237,16 @@ function showDetails(document, list, bands, selectedDay, messages) {
   list.replaceChildren(rows);
 }
 
-export function createDurorView(document, { onDateChange }) {
+export function createDurorView(document, { onDateChange, onDateStep }) {
   const wheelSlot = document.getElementById("duror-wheel");
   const details = document.getElementById("duror-details");
   const list = document.createElement("dl");
   details.append(list);
 
+  const viewSize = SIZE + VIEW_PADDING * 2;
   const wheel = svgNode(document, "svg", {
     class: "duror-wheel",
-    viewBox: `0 0 ${SIZE} ${SIZE}`,
+    viewBox: `${-VIEW_PADDING} ${-VIEW_PADDING} ${viewSize} ${viewSize}`,
     tabindex: 0,
     role: "slider",
     "aria-labelledby": "duror-heading",
@@ -235,30 +255,84 @@ export function createDurorView(document, { onDateChange }) {
   const artwork = svgNode(document, "g", { "aria-hidden": "true" });
   wheel.append(artwork);
   wheelSlot.append(wheel);
-  const needle = drawNeedle(document);
+  const { needle, grab } = drawNeedle(document);
+  const resizeGrab = new ResizeObserver(([{ contentRect }]) => {
+    if (!contentRect.width) return;
+    const radius = Math.max(GRAB_RADIUS, TOUCH_TARGET_RADIUS * viewSize / contentRect.width);
+    // Keep a touch-size zone near the protruding tip and within the SVG viewport.
+    grab.setAttribute("r", radius);
+    grab.setAttribute("cy", Math.max(CENTER - NEEDLE_REACH + 2, -VIEW_PADDING + radius));
+  });
+  resizeGrab.observe(wheel);
   let previous;
   let bands;
+  let drag;
+  let suppressClick = false;
+
+  wheel.addEventListener("pointerdown", (event) => {
+    if (drag || !event.isPrimary) return;
+    suppressClick = false;
+    if (!previous || event.button !== 0 || event.target !== grab) return;
+    const position = pointerPosition(wheel, event);
+    if (!position) return;
+
+    drag = { id: event.pointerId, angle: position.angle, remainingDays: 0 };
+    suppressClick = true;
+    event.preventDefault();
+    wheel.focus({ preventScroll: true });
+    wheel.setPointerCapture(event.pointerId);
+    wheel.setAttribute("data-dragging", "");
+  });
+
+  function updateDrag(event) {
+    if (drag?.id !== event.pointerId) return;
+    const position = pointerPosition(wheel, event);
+    if (!position || position.radius < MIN_POINTER_RADIUS) {
+      drag.angle = null;
+      return;
+    }
+    const lastAngle = drag.angle;
+    drag.angle = position.angle;
+    if (lastAngle === null) return;
+
+    // Keep each movement continuous across the angle's ±π seam and carry fractional days.
+    const arc = (position.angle - lastAngle + Math.PI + TURN) % TURN - Math.PI;
+    drag.remainingDays += arc * previous.dayCount / TURN;
+    const steps = Math.round(drag.remainingDays);
+    if (steps) {
+      drag.remainingDays -= steps;
+      onDateStep(steps);
+    }
+  }
+
+  function endDrag(event) {
+    if (drag?.id !== event.pointerId) return;
+    if (event.type === "pointerup") updateDrag(event);
+    drag = undefined;
+    wheel.removeAttribute("data-dragging");
+  }
+
+  wheel.addEventListener("pointermove", updateDrag);
+  wheel.addEventListener("pointerup", endDrag);
+  wheel.addEventListener("pointercancel", endDrag);
+  wheel.addEventListener("lostpointercapture", endDrag);
 
   wheel.addEventListener("click", (event) => {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
     if (!previous) return;
     if (event.target.closest("[data-suhail-start-day]")) {
       wheel.focus({ preventScroll: true });
       onDateChange(previous.suhailStartDay);
       return;
     }
-    const matrix = wheel.getScreenCTM();
-    if (!matrix) return;
-    const pointer = wheel.createSVGPoint();
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-    const position = pointer.matrixTransform(matrix.inverse());
-    const x = position.x - CENTER;
-    const y = position.y - CENTER;
-    const radius = Math.hypot(x, y);
-    if (radius < 8 || radius > OUTER) return;
+    const position = pointerPosition(wheel, event);
+    if (!position || position.radius < MIN_POINTER_RADIUS || position.radius > OUTER) return;
 
     const { topDay, dayCount } = previous;
-    const offset = Math.floor(Math.atan2(-x, -y) * dayCount / TURN);
+    const offset = Math.floor(position.angle * dayCount / TURN);
     const day = (topDay + offset + dayCount) % dayCount;
     wheel.focus({ preventScroll: true });
     onDateChange(day);

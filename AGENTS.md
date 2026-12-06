@@ -12,9 +12,9 @@ Keep the UAE national flag centered in the About screen, with the official 2:1 a
 
 ## Approved v1 functional baseline
 - CLK-001: 12/24h formats; CLK-002: optional seconds; CLK-003: selectable time zone; CLK-004: use device system time.
-- CAL-001: full Gregorian month; CAL-002: documented calculated Hijri calendar; CAL-003: highlight today; CAL-004: navigate months and years; CAL-005: return to today; CAL-006: first weekday selection.
+- CAL-001: full Gregorian month; CAL-002: documented calculated Hijri calendar; CAL-003: highlight today; CAL-004: navigate months and years; CAL-005: return to today; CAL-006: first weekday selection; CAL-018: temporary civil-date preview, independent of live time and adhan.
 - UI-001: Arabic-first, multilingual RTL/LTR; UI-002: one balanced responsive layout; UI-003: light/dark/amber themes; UI-004: Arabic-Indic/Western numerals; UI-005: font scaling; UI-006: landscape; UI-007: portrait.
-- SYS-001: offline after initial install; SYS-002: persistent settings; SYS-003: restore defaults; SYS-004: App Store installation and Home Screen launch following the owner's distribution decision; SYS-005: version display; SYS-006: no personal data collection; SYS-007: optional native foreground keep-awake, on by default.
+- SYS-001: offline after initial install; SYS-002: persistent settings; SYS-003: restore defaults; SYS-004: App Store installation and Home Screen launch following the owner's distribution decision; SYS-005: version display; SYS-006: no personal data collection; SYS-007: unconditional native foreground keep-awake, independent of web runtime and settings.
 
 ## Internationalization
 Use UTF-8, BCP 47 locale tags, RTL/LTR bidirectional isolation, CSS logical properties and Intl-based date/number formatting where validated. Plan for Arabic, other RTL scripts, Latin, Cyrillic, CJK and further scripts. Keep locale, numerals, calendar, zone and first weekday independent. Do not claim a translation is supported until reviewed.

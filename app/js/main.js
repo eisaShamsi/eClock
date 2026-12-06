@@ -2,7 +2,7 @@ import { prayerMessagesFor } from "../locales/prayer.js";
 import { CALENDAR_MODES } from "./calendar/modes.js";
 import { createCalendarState } from "./calendar/state.js";
 import { createClockController } from "./clock/controller.js";
-import { createClockProjector } from "./clock/format.js";
+import { createCivilDateFormatter, createClockProjector } from "./clock/format.js";
 import { getSelectableTimeZones } from "./clock/time-zones.js";
 import { getLocale, resolveNumberingSystem } from "./i18n/locales.js";
 import { convertDigits } from "./i18n/numerals.js";
@@ -129,7 +129,7 @@ function synchronizeControls() {
 
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
-    theme, fontScale, fontFamily, autoDim, keepAwake, hijriAdjustment, showWeekNumbers,
+    theme, fontScale, fontFamily, autoDim, hijriAdjustment, showWeekNumbers,
     showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
   } = effectivePreferences();
   prayerTimesOption.checked = showPrayerTimes;
@@ -161,8 +161,6 @@ function synchronizeControls() {
   form.elements.namedItem("theme").value = theme;
   form.elements.namedItem("fontFamily").value = fontFamily;
   form.elements.namedItem("autoDim").checked = autoDim;
-  form.elements.namedItem("keepAwake").checked = keepAwake;
-  platform.setKeepAwake?.(keepAwake);
   fontScaleSelect.value = String(fontScale);
   const percent = new Intl.NumberFormat(messages.locale, { style: "percent", numberingSystem });
   for (const option of fontScaleSelect.options) {
@@ -176,14 +174,17 @@ function synchronizeControls() {
   if (settingsStatus.textContent !== status) settingsStatus.textContent = status;
 }
 
-function renderPrayerTimes(instantMs, preferences) {
+function renderPrayerTimes(instantMs, preferences, selectedDate) {
   const { enabled, status, position } = prayerLocation.state;
-  const { times, active } = projectPrayer(instantMs, enabled ? prayerCity ?? position : null, preferences);
+  const location = enabled ? prayerCity ?? position : null;
+  const liveSchedule = projectPrayer(instantMs, location, preferences);
+  const { times, active } = selectedDate
+    ? projectPrayer(instantMs, location, preferences, selectedDate) : liveSchedule;
   const prayerMessages = prayerMessagesFor(preferences.locale);
   const playAdhan = preferences.playAdhan;
   const adhanEnabled = enabled && playAdhan;
-  if (isAdhanDue(active, instantMs, adhanEnabled && adhanAudio.status === "adhanReady" && !document.hidden)) {
-    adhanAudio.play(active.name);
+  if (isAdhanDue(liveSchedule.active, instantMs, adhanEnabled && adhanAudio.status === "adhanReady" && !document.hidden)) {
+    adhanAudio.play(liveSchedule.active.name);
   }
   if (position !== previousPrayerPosition) {
     previousPrayerPosition = position;
@@ -211,6 +212,7 @@ function renderPrayerTimes(instantMs, preferences) {
 }
 
 const calendar = createCalendarState();
+const formatCivilDate = createCivilDateFormatter();
 const controller = createClockController({
   nowMs: Date.now,
   setTimer: (callback, delay) => window.setTimeout(callback, delay),
@@ -224,27 +226,31 @@ const controller = createClockController({
       calendarSystem, firstWeekday, numberingSystem, timeZoneChoice, hourCycle, hijriAdjustment,
     } = preferences;
     const { primary, secondary } = CALENDAR_MODES[calendarSystem];
-    const { gregorianDate, dateOnlyText } = snapshot;
+    const { gregorianDate } = snapshot;
     calendar.setToday(gregorianDate);
     calendar.setCalendar(calendarSystem, hijriAdjustment);
+    const selectedDate = calendar.selectedDate;
+    const displayDate = selectedDate ?? gregorianDate;
+    const gregorianText = selectedDate ? formatCivilDate(selectedDate, preferences) : snapshot;
+    const { dateOnlyText } = gregorianText;
     let secondaryDateText = null;
     if (secondary === "hijri") {
-      secondaryDateText = formatHijriDate(gregorianDate, numberingSystem, messages, hijriAdjustment, {
+      secondaryDateText = formatHijriDate(displayDate, numberingSystem, messages, hijriAdjustment, {
         includeWeekday: false,
       });
     } else if (secondary === "gregory") {
       secondaryDateText = dateOnlyText;
     } else if (secondary) {
-      secondaryDateText = formatSecondaryCalendarDate(gregorianDate, secondary, numberingSystem, messages);
+      secondaryDateText = formatSecondaryCalendarDate(displayDate, secondary, numberingSystem, messages);
     }
     const showSharedWeekday = Boolean(secondaryDateText);
     const dateText = primary === "hijri"
-      ? formatHijriDate(gregorianDate, numberingSystem, messages, hijriAdjustment, { includeWeekday: !showSharedWeekday })
-      : (showSharedWeekday ? dateOnlyText : snapshot.dateText);
-    const weekdayText = showSharedWeekday ? snapshot.weekdayText : null;
-    renderClock({ ...snapshot, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
-    renderCalendar(calendar.getView(firstWeekday), preferences);
-    renderPrayerTimes(snapshot.instantMs, preferences);
+      ? formatHijriDate(displayDate, numberingSystem, messages, hijriAdjustment, { includeWeekday: !showSharedWeekday })
+      : (showSharedWeekday ? dateOnlyText : gregorianText.dateText);
+    const weekdayText = showSharedWeekday ? gregorianText.weekdayText : null;
+    renderClock({ ...snapshot, displayDate, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
+    renderCalendar(calendar.getView(firstWeekday), preferences, calendar.selectedOrdinal);
+    renderPrayerTimes(snapshot.instantMs, preferences, selectedDate);
     durorPage.render(gregorianDate, preferences, messages);
   },
 });
@@ -282,6 +288,7 @@ document.getElementById("adhan-stop").addEventListener("click", () => {
 });
 document.getElementById("app-reset").addEventListener("click", () => {
   settings.reset();
+  calendar.returnToToday();
   synchronizeControls();
   controller.refresh();
 });
@@ -299,6 +306,10 @@ for (const button of document.querySelectorAll("[data-calendar-step]")) {
     if (calendar.navigate(Number(button.dataset.calendarStep))) controller.refresh();
   });
 }
+document.getElementById("calendar-days").addEventListener("click", (event) => {
+  const day = event.target.closest("[data-calendar-ordinal]");
+  if (day && calendar.selectDay(Number(day.dataset.calendarOrdinal))) controller.refresh();
+});
 document.getElementById("calendar-today").addEventListener("click", () => {
   calendar.returnToToday();
   controller.refresh();

@@ -177,6 +177,38 @@
   line-height: 1.35;
 }
 
+.calendar-grid td:has(> .calendar-day) {
+  position: relative;
+}
+
+.calendar-day {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: inherit;
+  cursor: pointer;
+}
+
+.calendar-day::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.calendar-day:focus-visible {
+  outline: none;
+}
+
+.calendar-grid td:has(> .calendar-day:focus-visible) {
+  border-radius: 0.4rem;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+
 .calendar-day-primary,
 .calendar-day-secondary {
   display: block;
@@ -189,12 +221,12 @@
   font-weight: 500;
 }
 
-.calendar-grid :is(th, td):nth-last-child(-n + 2):not(:empty):not([aria-current="date"]) {
+.calendar-grid :is(th, td):nth-last-child(-n + 2):not(:empty):not(:has(> [aria-current="date"])) {
   border-radius: 0.4rem;
   background-color: var(--color-calendar-weekend);
 }
 
-.calendar-grid [aria-current="date"] {
+.calendar-grid td:has(> [aria-current="date"]) {
   border-radius: 0.4rem;
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -203,6 +235,15 @@
 
 .calendar-grid [aria-current="date"] .calendar-day-secondary {
   color: var(--color-secondary-calendar-on-accent);
+}
+
+.calendar-grid td:has(> .calendar-day[aria-pressed="true"]) {
+  border-radius: 0.4rem;
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.calendar-grid td:has(> .calendar-day[aria-current="date"][aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 2px var(--color-on-accent);
 }
 
 .calendar-note {
@@ -270,7 +311,7 @@
 }
 
 :root[data-platform="ipad"] .calendar-grid td {
-  block-size: clamp(1.2rem, 3cqh, 2.35rem);
+  block-size: clamp(1.5rem, 3cqh, 2.35rem);
   font-size: min(calc(1.15rem * var(--font-scale)), max(0.7rem, 2.4cqh));
 }
 

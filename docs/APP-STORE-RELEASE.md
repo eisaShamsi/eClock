@@ -4,9 +4,9 @@
 
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
-The planned release targets iPad only and requires iPadOS 17 or later. The acceptance matrix includes a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release. The Xcode target uses bundle identifier `ae.eisashamsi.eclock`. The owner confirmed the TestFlight upload of `0.5.0 (2)` and supplied feedback on `0.5.0 (3)` from a physical iPad. The current candidate is `0.5.0 (4)`. Its signed archive, TestFlight upload and full physical iPad acceptance require build-specific evidence. The public App Store release remains pending.
+The planned release targets iPad only and requires iPadOS 17 or later. The acceptance matrix includes a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release. The Xcode target uses bundle identifier `ae.eisashamsi.eclock`. The owner confirmed the TestFlight upload of `0.5.0 (2)` and reported that `0.5.0 (4)` still dimmed and locked on a physical iPad. The current candidate is `0.5.0 (5)`. Its signed archive, TestFlight upload and full physical iPad acceptance require build-specific evidence. The public App Store release remains pending.
 
-For build 4, verify that the enlarged clock leaves the full calendar and optional content visible, that automatic dimming responds to a sufficient drop from the session reference and restores the saved theme on recovery, and that the keep-awake option releases the idle timer when eClock leaves the foreground. [Layout checks](TEST-PLAN.md#t-ui-002) · [Dimming checks](TEST-PLAN.md#t-ui-009) · [Keep-awake checks](TEST-PLAN.md#t-sys-007)
+For build 5, time the foreground display against the configured iPadOS Auto-Lock interval and verify hold acquisition on launch and reactivation and release in the background. Record Guided Access Display Auto-Lock and any relevant iPad power policy separately. Check date previews, their independence from live adhan, Dirat Al-Duror date controls, and the licensed typeface fallbacks on an offline first launch. [Keep-awake checks](TEST-PLAN.md#t-sys-007) · [Date preview](TEST-PLAN.md#t-cal-018) · [Dirat Al-Duror](TEST-PLAN.md#t-cal-014) · [Typefaces](TEST-PLAN.md#t-ui-008)
 
 ## Application package
 

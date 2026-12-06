@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { gregorianCivilOrdinal } from "../../app/js/calendar/gregorian.js";
 import { createCalendarState } from "../../app/js/calendar/state.js";
 import { createClockProjector } from "../../app/js/clock/format.js";
 
@@ -32,6 +33,48 @@ function secondaryOn(view, day) {
   assert.notEqual(index, -1);
   return view.secondaryWeeks.flat()[index];
 }
+
+test("a selected civil day stays fixed as today changes and browsing keeps the preview", () => {
+  const calendar = createCalendarState();
+  const day = { year: 2026, month: 1, day: 15 };
+  const ordinal = gregorianCivilOrdinal(day);
+  assert.equal(calendar.selectDay(ordinal), false);
+
+  calendar.setToday({ year: 2026, month: 1, day: 31 });
+  const view = assertView(calendar, 2026, 1, 31);
+  assert.equal(calendar.selectDay(view.firstOrdinal - 1), false);
+  assert.equal(calendar.selectDay(ordinal), true);
+  assert.equal(calendar.getView(0), view);
+  assert.equal(calendar.selectedOrdinal, ordinal);
+  assert.deepEqual(calendar.selectedDate, day);
+
+  calendar.setToday({ year: 2026, month: 2, day: 1 });
+  assertView(calendar, 2026, 1, null);
+  assert.equal(calendar.navigate(1), true);
+  assertView(calendar, 2026, 2, 1);
+  assert.deepEqual(calendar.selectedDate, day);
+
+  calendar.returnToToday();
+  assert.equal(calendar.selectedOrdinal, null);
+  assert.equal(calendar.selectedDate, null);
+  assertView(calendar, 2026, 2, 1);
+});
+
+test("the Hijri primary grid selects its adjusted civil day and keeps it when switching modes", () => {
+  const calendar = createCalendarState();
+  const today = { year: 2026, month: 2, day: 18 };
+  const ordinal = gregorianCivilOrdinal(today);
+  calendar.setToday(today);
+  calendar.setCalendar("hijri-gregory", 1);
+  const hijri = calendar.getView(6);
+  assert.equal(hijri.firstOrdinal + hijri.todayDay - 1, ordinal);
+  assert.equal(calendar.selectDay(ordinal), true);
+  assert.deepEqual(calendar.selectedDate, today);
+
+  calendar.setCalendar("gregory-hijri", -1);
+  const gregory = assertView(calendar, 2026, 2, 18);
+  assert.equal(gregory.firstOrdinal + gregory.todayDay - 1, calendar.selectedOrdinal);
+});
 
 test("T-CAL-003 updates the today marker at Dubai midnight while the device is still on the prior day", () => {
   const calendar = createCalendarState();

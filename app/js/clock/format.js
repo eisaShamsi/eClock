@@ -9,6 +9,43 @@ function readDeviceZone() {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+function createDateFormatters(locale, options) {
+  const fields = { ...options, year: "numeric", month: "long", day: "numeric" };
+  const date = new Intl.DateTimeFormat(locale, { ...fields, weekday: "long" });
+  const dateOnly = new Intl.DateTimeFormat(locale, fields);
+  return { date, dateOnly, dateNumberingSystem: date.resolvedOptions().numberingSystem };
+}
+
+function formatDate(instantMs, { date, dateOnly, dateNumberingSystem }, numberingSystem) {
+  const dateParts = date.formatToParts(instantMs);
+  const weekdayText = dateParts.find(({ type }) => type === "weekday")?.value;
+  let dateText = dateParts.map(({ value }) => value).join("");
+  let dateOnlyText = dateOnly.format(instantMs);
+  if (dateNumberingSystem !== numberingSystem) {
+    dateText = convertDigits(dateText, numberingSystem);
+    dateOnlyText = convertDigits(dateOnlyText, numberingSystem);
+  }
+  return { dateText, dateOnlyText, weekdayText };
+}
+
+export function createCivilDateFormatter() {
+  let previous;
+  let formatters;
+  return function formatCivilDate({ year, month, day }, { locale, numberingSystem }) {
+    if (!previous || previous.locale !== locale || previous.numberingSystem !== numberingSystem) {
+      formatters = createDateFormatters(locale, { calendar: "gregory", timeZone: "UTC", numberingSystem });
+    } else if (previous.year === year && previous.month === month && previous.day === day) {
+      return previous.display;
+    }
+
+    const utc = new Date(0);
+    utc.setUTCFullYear(year, month - 1, day);
+    const display = formatDate(utc.getTime(), formatters, numberingSystem);
+    previous = { locale, numberingSystem, year, month, day, display };
+    return display;
+  };
+}
+
 function createFormatters(timeZone, { locale, numberingSystem, hourCycle, showSeconds }) {
   const zoneOptions = { calendar: "gregory", timeZone };
   let fields;
@@ -45,22 +82,11 @@ function createFormatters(timeZone, { locale, numberingSystem, hourCycle, showSe
     // Older Intl data can provide a localized period even when it chooses h11.
     time = new Intl.DateTimeFormat(locale, { ...clockOptions, hour12: true });
   }
-  const dateFields = {
-    ...displayOptions,
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  };
-  const date = new Intl.DateTimeFormat(locale, { ...dateFields, weekday: "long" });
-  const dateOnly = new Intl.DateTimeFormat(locale, dateFields);
-
   return {
     fields,
     time,
-    date,
-    dateOnly,
+    ...createDateFormatters(locale, displayOptions),
     timeOptions: time?.resolvedOptions(),
-    dateOptions: date.resolvedOptions(),
   };
 }
 
@@ -155,7 +181,7 @@ export function createClockProjector({ resolveDeviceZone = readDeviceZone } = {}
       formatters = getFormatters("UTC", preferences);
     }
 
-    const { fields, time, date, dateOnly, timeOptions, dateOptions } = formatters;
+    const { fields, time, timeOptions } = formatters;
     const numeric = Object.fromEntries(fields.formatToParts(displayInstant).map(({ type, value }) => [type, value]));
     const year = Number(numeric.year);
     const gregorianDate = {
@@ -180,18 +206,9 @@ export function createClockProjector({ resolveDeviceZone = readDeviceZone } = {}
       }
     }
 
-    const dateParts = date.formatToParts(displayInstant);
-    const weekdayText = dateParts.find(({ type }) => type === "weekday")?.value;
-    let dateText = dateParts.map(({ value }) => value).join("");
-    let dateOnlyText = dateOnly.format(displayInstant);
-    if (dateOptions.numberingSystem !== numberingSystem) {
-      dateText = convertDigits(dateText, numberingSystem);
-      dateOnlyText = convertDigits(dateOnlyText, numberingSystem);
-    }
-
     return {
       instantMs, effectiveTimeZone, gregorianDate, timeParts,
-      dateText, dateOnlyText, weekdayText, localSecond, timeZoneFallback,
+      ...formatDate(displayInstant, formatters, numberingSystem), localSecond, timeZoneFallback,
     };
   };
 }

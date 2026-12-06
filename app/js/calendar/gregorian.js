@@ -35,8 +35,14 @@ export function ordinalToGregorian(ordinal) {
   if (!Number.isSafeInteger(ordinal) || ordinal < MIN_GREGORIAN_ORDINAL || ordinal > MAX_GREGORIAN_ORDINAL) {
     return null;
   }
+  return civilOrdinalToGregorian(ordinal);
+}
 
+// The Hijri calendar extends beyond the Gregorian month browser's upper limit.
+export function civilOrdinalToGregorian(ordinal) {
+  if (!Number.isSafeInteger(ordinal) || ordinal < MIN_GREGORIAN_ORDINAL) return null;
   const date = new Date((ordinal - ORDINAL_AT_UNIX_EPOCH) * MILLISECONDS_PER_DAY);
+  if (!Number.isFinite(date.getTime())) return null;
   return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
 }
 

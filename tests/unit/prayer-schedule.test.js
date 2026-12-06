@@ -64,6 +64,27 @@ test("marks only the prayer's actual minute in a saved city's zone", () => {
   assert.equal(sunriseSample.active, null);
 });
 
+test("a prayer date preview uses the city's civil date independently of live Adhan", () => {
+  const project = createPrayerSchedule({ resolveTimeZone: () => "America/Los_Angeles" });
+  const dubai = { latitude: 25.2048, longitude: 55.2708, elevation: 20, timeZone: "Asia/Dubai" };
+  const actualFajr = Date.parse("2026-02-18T01:33:00Z");
+  const previewDate = { year: 2026, month: 6, day: 3 };
+  const expected = project(Date.parse("2026-06-03T09:00:00Z"), dubai, preferences);
+  const live = project(actualFajr, dubai, preferences);
+  const preview = project(actualFajr, dubai, preferences, previewDate);
+
+  assert.deepEqual(live.active, { name: "fajr", instantMs: actualFajr });
+  assert.deepEqual(preview.times, expected.times);
+  assert.notDeepEqual(preview.times, live.times);
+  assert.equal(preview.active, null);
+  assert.equal(project(actualFajr + 30_000, dubai, preferences), live);
+  assert.equal(project(actualFajr + 30_000, dubai, preferences, previewDate), preview);
+
+  const previewToday = project(actualFajr, dubai, preferences, { year: 2026, month: 2, day: 18 });
+  assert.deepEqual(previewToday.times, live.times);
+  assert.equal(previewToday.active, null);
+});
+
 test("pairs an overnight adjacent-day active event with the time displayed in its tile", () => {
   const project = createPrayerSchedule();
   const reykjavik = { latitude: 64.1466, longitude: -21.9426, timeZone: "Atlantic/Reykjavik" };

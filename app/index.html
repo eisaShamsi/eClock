@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/calendar.css">
   <link rel="stylesheet" href="./css/prayer.css">
+  <link rel="stylesheet" href="./css/alarm.css">
   <link rel="stylesheet" href="./css/duror.css">
   <link rel="stylesheet" href="./css/native.css">
   <script type="module" src="./js/main.js"></script>
@@ -231,6 +232,34 @@
             </div>
           </div>
         </fieldset>
+        <fieldset id="alarm-settings" class="settings-group alarm-settings">
+          <legend id="alarm-title">المنبّه</legend>
+          <label class="choice">
+            <input id="alarm-enabled" name="alarmEnabled" type="checkbox" aria-describedby="alarm-schedule-note">
+            <span id="alarm-enabled-label">تفعيل المنبّه اليومي</span>
+          </label>
+          <p id="alarm-schedule-note" class="alarm-note">يتكرر المنبّه كل يوم حسب المنطقة الزمنية المختارة للساعة.</p>
+          <div class="alarm-options">
+            <label class="field">
+              <span id="alarm-time-label">وقت المنبّه</span>
+              <input id="alarm-time" name="alarmTime" type="time" value="07:00" dir="ltr" required>
+            </label>
+            <label class="field">
+              <span id="alarm-tone-label">نغمة المنبّه</span>
+              <select id="alarm-tone" name="alarmTone">
+                <option value="twin-bell" selected>جرس مزدوج</option>
+                <option value="digital-beep">صفير رقمي</option>
+                <option value="rising-chime">نغمة متصاعدة</option>
+              </select>
+            </label>
+            <button id="alarm-preview" type="button">معاينة النغمة</button>
+          </div>
+          <div id="alarm-notification-controls" hidden>
+            <p id="alarm-notification-note" class="alarm-note">اسمح بالإشعارات لتلقّي تنبيهات المنبّه خارج التطبيق. قد يكتمها «التركيز».</p>
+            <button id="alarm-notifications" type="button" aria-describedby="alarm-notification-note alarm-notification-status">السماح بإشعارات المنبّه</button>
+            <p id="alarm-notification-status" class="status" role="status" aria-atomic="true"></p>
+          </div>
+        </fieldset>
         <div class="app-information">
           <details>
             <summary id="app-about">حول eClock</summary>
@@ -394,6 +423,13 @@
       </div>
     </div>
   </main>
-  <button id="adhan-stop" class="adhan-stop" type="button" hidden>إيقاف الأذان</button>
+  <p id="alarm-announcement" class="visually-hidden" role="alert" aria-atomic="true"></p>
+  <div class="active-audio-controls">
+    <div id="alarm-ringing" class="alarm-ringing" role="group" aria-labelledby="alarm-ringing-label" hidden>
+      <strong id="alarm-ringing-label">المنبّه يرنّ</strong>
+      <button id="alarm-stop" type="button">إيقاف المنبّه</button>
+    </div>
+    <button id="adhan-stop" class="adhan-stop" type="button" hidden>إيقاف الأذان</button>
+  </div>
 </body>
 </html>

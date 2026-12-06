@@ -1,6 +1,6 @@
 # eClock Software Test Plan
 
-**Status** — The owner confirmed the TestFlight upload of `0.5.0 (2)` and supplied feedback from running `0.5.0 (4)` on an iPad. Build `0.5.0 (5)` is the next candidate. Its signed distribution and full physical iPad acceptance remain to be verified. [Current evidence](REQUIREMENTS-TRACEABILITY.md#current-milestone-coverage) · [Release plan](APP-STORE-RELEASE.md)
+**Status** — The owner confirmed the TestFlight upload of `0.5.0 (2)` and reported successful use of `0.5.0 (5)` on an iPad. Build `0.5.0 (6)` is the next candidate. Its signed distribution and full physical iPad acceptance remain to be verified. [Current evidence](REQUIREMENTS-TRACEABILITY.md#current-milestone-coverage) · [Release plan](APP-STORE-RELEASE.md)
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 
@@ -40,6 +40,14 @@ Select Abu Dhabi and Dubai at the same instant. Verify their distinct localized 
 ### T-CLK-004
 
 Change the injected system clock forward and backward while the app is running. Check that display updates track the current system time instead of an accumulated tick count. On the iPad, disable network access, revisit the app after sleep or foreground return, and verify immediate resynchronization according to the displayed precision. Confirm the runtime has no time-server dependency.
+
+### T-CLK-005
+
+1. Launch with fresh settings and check that Settings → Alarm has one disabled alarm with time `07:00` and three tones. Expect no iPadOS notification prompt on launch. Preview all three tones offline and verify they sound distinct and end after one short pass. Change the time and tone, reload, and verify both persist. Restore defaults and verify the initial values.
+2. Set a selected clock zone that differs from the device zone, a calendar preview day that differs from today's date, and a prayer location in another zone. With the app visible, advance the live clock through its alarm minute. Verify one alarm at the selected clock's wall time, a visible and accessible Stop control, and no change to the prayer schedule or live adhan. End one occurrence with Stop and let another reach its approximately 60-second cap.
+3. Test repeated ticks, backward clock changes, the repeated hour at a daylight-saving transition, and returning after a scheduled minute has passed. Check once-per-occurrence foreground playback and absence of a missed-minute replay. Verify that switching a different eClock window to background leaves a foreground alarm audible. [Alarm timing tests](../tests/unit/alarm-timing.test.js) · [Audio playback tests](../tests/unit/alarm-audio.test.js)
+4. In the installed app, request notifications through an explicit alarm action. Exercise refusal and grant, confirm that permission refusal leaves the foreground alarm usable, and verify the displayed status after changing iPadOS notification settings. With permission and notification sounds on, background or lock the disconnected iPad and verify delivery at the scheduled minute using the selected bundled tone. Verify the old request is replaced when the time or zone changes and removed when the alarm is disabled. Confirm the foreground alarm presents its own control without a duplicate system banner or tone.
+5. Repeat background delivery with an active Focus and with iPadOS sounds disabled and record the result under each OS configuration. Inspect the signed archive for the three PCM WAVs at the bundle root and ordinary local notification permission. Start the test on the target iPadOS 17.7.11 device and repeat on a newer supported version. [Apple local notifications](https://developer.apple.com/documentation/usernotifications/scheduling-a-notification-locally-from-your-app) · [Tone sources](../app/assets/audio/alarms/SOURCES.md)
 
 ## Calendar tests
 

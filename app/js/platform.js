@@ -13,12 +13,14 @@ export function createPlatform(host) {
 
   const handler = host.webkit?.messageHandlers?.eClockLocation;
   const sendLocationRequest = (action) => handler?.postMessage({ action });
+  const alarmHandler = host.webkit?.messageHandlers?.eClockAlarm;
 
   return {
     native: true,
     version: metadata.version,
     build: metadata.build,
     get brightness() { return metadata.brightness; },
+    alarm: alarmHandler && ((message) => alarmHandler.postMessage(message)),
     geolocation: handler && {
       getCurrentPosition(success, failure) {
         Promise.resolve(sendLocationRequest("request")).then(

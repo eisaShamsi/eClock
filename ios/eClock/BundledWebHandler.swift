@@ -24,6 +24,7 @@ final class BundledWebHandler: NSObject, WKURLSchemeHandler {
         "woff2": "font/woff2",
         "ttf": "font/ttf",
         "mp3": "audio/mpeg",
+        "wav": "audio/wav",
     ]
 
     private let policy = [

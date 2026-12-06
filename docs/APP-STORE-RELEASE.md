@@ -4,9 +4,9 @@
 
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
-The planned release targets iPad only and requires iPadOS 17 or later. The acceptance matrix includes a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release. The Xcode target uses bundle identifier `ae.eisashamsi.eclock`. The owner confirmed the TestFlight upload of `0.5.0 (2)` and reported that `0.5.0 (4)` still dimmed and locked on a physical iPad. The current candidate is `0.5.0 (5)`. Its signed archive, TestFlight upload and full physical iPad acceptance require build-specific evidence. The public App Store release remains pending.
+The planned release targets iPad only and requires iPadOS 17 or later. The acceptance matrix includes a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release. The Xcode target uses bundle identifier `ae.eisashamsi.eclock`. The owner confirmed the TestFlight upload of `0.5.0 (2)` and reported successful use of `0.5.0 (5)` on a physical iPad. The current candidate is `0.5.0 (6)`. Its signed archive, TestFlight upload and full physical iPad acceptance require build-specific evidence. The public App Store release remains pending.
 
-For build 5, time the foreground display against the configured iPadOS Auto-Lock interval and verify hold acquisition on launch and reactivation and release in the background. Record Guided Access Display Auto-Lock and any relevant iPad power policy separately. Check date previews, their independence from live adhan, Dirat Al-Duror date controls, and the licensed typeface fallbacks on an offline first launch. [Keep-awake checks](TEST-PLAN.md#t-sys-007) · [Date preview](TEST-PLAN.md#t-cal-018) · [Dirat Al-Duror](TEST-PLAN.md#t-cal-014) · [Typefaces](TEST-PLAN.md#t-ui-008)
+For build 6, verify foreground alarm timing, short offline previews, Stop, and independent adhan behavior. On a physical iPad, record the alarm's background notification and sound with permission granted and under the chosen notification settings and Focus. Verify the three custom WAV files at the application bundle root. The alarm uses standard local notifications under iPadOS controls. Retest the existing foreground idle-timer hold. [Alarm checks](TEST-PLAN.md#t-clk-005) · [Tone sources](../app/assets/audio/alarms/SOURCES.md) · [Keep-awake checks](TEST-PLAN.md#t-sys-007)
 
 ## Application package
 

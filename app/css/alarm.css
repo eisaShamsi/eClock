@@ -1,0 +1,123 @@
+.alarm-settings {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.alarm-note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+.alarm-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.alarm-options .field {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+
+.alarm-options .field:has(select) {
+  flex: 2 1 11rem;
+}
+
+.alarm-options :is(input, select) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+}
+
+#alarm-time {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+#alarm-notification-controls:not([hidden]) {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+}
+
+#alarm-notification-status {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#alarm-notification-status:empty {
+  position: absolute;
+}
+
+.alarm-settings button,
+.alarm-ringing button {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.alarm-settings button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.active-audio-controls {
+  --audio-alert-inset: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  position: fixed;
+  z-index: 20;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  inset-inline-end: var(--audio-alert-inset);
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+  inline-size: min(calc(100% - 2 * var(--audio-alert-inset)), 27rem);
+  pointer-events: none;
+}
+
+.active-audio-controls .adhan-stop {
+  position: static;
+  max-inline-size: 100%;
+  pointer-events: auto;
+}
+
+.alarm-ringing:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  max-inline-size: 100%;
+  padding: 0.375rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+
+.alarm-ringing strong {
+  padding-inline: 0.375rem;
+}
+
+.alarm-ringing button {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}

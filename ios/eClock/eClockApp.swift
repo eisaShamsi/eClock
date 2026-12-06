@@ -5,11 +5,12 @@ import WebKit
 @main
 @MainActor
 struct EClockApp: App {
-    #if DEBUG
     init() {
+        AlarmBridge.shared.installNotificationDelegate()
+        #if DEBUG
         SmokeTrace.mark("app-init smoke=\(SmokeTrace.requested)")
+        #endif
     }
-    #endif
 
     var body: some Scene {
         WindowGroup {
@@ -40,6 +41,7 @@ private struct NativeClockView: UIViewRepresentable {
             forMainFrameOnly: true
         ))
         scripts.addScriptMessageHandler(coordinator.location, contentWorld: .page, name: LocationBridge.name)
+        scripts.addScriptMessageHandler(AlarmBridge.shared, contentWorld: .page, name: AlarmBridge.name)
 
         let webView = ClockWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
@@ -65,8 +67,12 @@ private struct NativeClockView: UIViewRepresentable {
         (webView as? ClockWebView)?.onWindowChange = nil
         webView.stopLoading()
         coordinator.location.cancel()
+        AlarmBridge.shared.stopPlayback(in: webView)
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: LocationBridge.name, contentWorld: .page
+        )
+        webView.configuration.userContentController.removeScriptMessageHandler(
+            forName: AlarmBridge.name, contentWorld: .page
         )
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
@@ -197,6 +203,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         let wasActive = sceneIsActive
         sceneIsActive = phase == .active
         foregroundDisplay.attach(to: webView.window?.windowScene)
+        if phase == .background {
+            AlarmBridge.shared.stopPlayback(in: webView)
+        }
         guard sceneIsActive else { return }
         if needsReload {
             load(webView)
@@ -305,6 +314,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         brightnessDocumentReady = false
+        AlarmBridge.shared.stopPlayback(in: webView)
         #if DEBUG
         if SmokeTrace.requested {
             SmokeTrace.mark("content-process-terminated")
@@ -552,9 +562,28 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (!faces.some(face => face.status === "loaded")) throw new Error("Could not load " + family);
       }
 
+      phase = "alarm";
+      const alarmTones = ["twin-bell", "digital-beep", "rising-chime"];
+      const toneOptions = [...document.getElementById("alarm-tone").options].map(option => option.value);
+      const alarm = window.webkit.messageHandlers.eClockAlarm;
+      if (JSON.stringify(toneOptions) !== JSON.stringify(alarmTones) || !document.getElementById("alarm-ringing").hidden
+          || typeof alarm?.postMessage !== "function") {
+        throw new Error("The alarm settings, tones, or native bridge did not load");
+      }
+      const authorization = await bounded(alarm.postMessage({ action: "status" }));
+      if (!["notDetermined", "authorized", "denied"].includes(authorization.status)) {
+        throw new Error("The alarm could not read its notification status");
+      }
+      for (const tone of alarmTones) {
+        const preview = await bounded(alarm.postMessage({ action: "preview", tone }));
+        const stop = await bounded(alarm.postMessage({ action: "stop" }));
+        if (!preview.ok || !stop.ok) throw new Error("Could not preview the native alarm tone " + tone);
+      }
+
       phase = "assets";
-      const paths = ["./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3"];
-      const expectedTypes = ["text/javascript", "text/css", "audio/mpeg"];
+      const paths = ["./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3",
+        ...alarmTones.map(tone => `./assets/audio/alarms/${tone}.wav`)];
+      const expectedTypes = ["text/javascript", "text/css", "audio/mpeg", ...alarmTones.map(() => "audio/wav")];
       const fetched = await bounded(Promise.all(paths.map(async (path, index) => {
         const response = await fetch(new URL(path, location.href));
         if (!response.ok || !response.headers.get("content-type")?.includes(expectedTypes[index])
@@ -591,7 +620,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       return {
         ok: true, phase: "complete", clockValue, version, build, origin, webKitOrigin, fetched,
         locale: document.documentElement.lang, localStorage: true, indexedDB: true,
-        nativeDisplayFit: true, nativeHeaderControls: true
+        nativeDisplayFit: true, nativeHeaderControls: true, nativeAlarm: true
       };
     } catch (error) {
       return { ok: false, phase, origin, webKitOrigin, error: String(error) };

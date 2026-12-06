@@ -12,7 +12,7 @@ This design serves the 23 original requirements and owner-approved refinements i
 
 ## Architecture and proposed directory structure
 
-Bundle the shared HTML, CSS, and native JavaScript frontend inside an iPad application and render it in `WKWebView`. The web runtime provides the device clock, time-zone formatting, and local storage. Use a small platform adapter for app version metadata and system location permission. Keep the domain model independent of the DOM and storage so that fixed timestamps, civil dates, and settings can be exercised in automated tests. Use the system font stack and package fonts needed for script coverage.
+Bundle the shared HTML, CSS, and native JavaScript frontend inside an iPad application and render it in `WKWebView`. The web runtime provides the device clock, time-zone formatting, and local storage. Use a small platform adapter for app version metadata, system location permission, and local alarm notifications and audio. Keep the domain model independent of the DOM and storage so that fixed timestamps, civil dates, and settings can be exercised in automated tests. Use the system font stack and package fonts needed for script coverage.
 
 ```text
 app/
@@ -23,8 +23,9 @@ app/
   locales/                   UTF-8 message packs and reviewed locale registry
   js/
     main.js                  Bootstrap and application composition
-    platform.js              Platform metadata and location adapter
+    platform.js              Platform metadata, location and alarm adapters
     clock/                   System clock, scheduling and time-zone adapter
+    alarm/                   Daily wall-clock matching and bundled tone playback
     calendar/                Gregorian/Hijri dates, grid and navigation
     i18n/                    Locale loading, messages, formatters and preferences
     settings/                Defaults, validation, migration and storage
@@ -54,6 +55,12 @@ The bundled IANA `zone.tab` catalog from release `2026f` contains 418 geographic
 The UI offers an Abu Dhabi entry alongside Dubai. The saved Abu Dhabi choice uses the application key `abu-dhabi` and resolves to `Asia/Dubai` for calculation. The selected entry retains its own localized label. Both choices produce the same time, date, and calendar transitions.
 
 Display `h23` as four digits in hour-minute order. Give optional seconds a narrow non-breaking separator and a smaller type size. Provide equivalent text for assistive technology with distinct hour, minute, and second fields. The `h12` display retains colons and the locale's day-period marker.
+
+### Daily alarm
+
+Store one alarm's enabled state, wall-clock time and tone with the local preferences. Match only the live clock snapshot's current minute in its effective time zone. A civil-day receipt prevents replay within the same day after Stop, clock correction or duplicate observations of a repeated wall-clock minute. Keep the alarm logic independent of the selected calendar preview and prayer-time controller. Offer a short preview of each packaged tone and cap active foreground ringing at about one minute. [Timing design verification](TEST-PLAN.md#t-clk-005) · [Original tone files and license](../app/assets/audio/alarms/SOURCES.md)
+
+The native bridge accepts requests from the bundled main frame. It checks notification authorization and prompts only on an explicit action. With authorization, replace one app-owned repeating calendar notification in the selected clock zone, or follow the system zone when using device time. Remove that request when disabled. Bundle PCM WAV files for native foreground playback and place the same files at the app bundle root for notification sounds. Suppress the app's own notification presentation while the foreground clock handles the alarm. Outside the app, iPadOS handles standard notification delivery and sound according to its settings. [Apple local notifications](https://developer.apple.com/documentation/usernotifications/scheduling-a-notification-locally-from-your-app) · [Apple custom notification sounds](https://developer.apple.com/documentation/usernotifications/unnotificationsound)
 
 ### Civil dates and navigation
 

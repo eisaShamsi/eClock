@@ -47,6 +47,14 @@ The public distribution target is the App Store for iPadOS 17 and later. The ori
 
 The native app bundles the shared WebKit frontend. Browser builds remain available for local development and regression testing. References to browser capabilities in feature criteria apply to the app's WebKit runtime. References to cached essential resources mean bundled resources for the App Store build.
 
+## Owner-approved daily alarm
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| CLK-005 | Optional daily alarm | Settings → Alarm offers one saved alarm, off by default, with initial time `07:00`, a choice of three original bundled tones, and a brief preview. It follows the live clock's selected time zone independently of calendar previews and the adhan. In the foreground, the alarm sounds during its scheduled minute, provides a Stop control, and ends within about 60 seconds. A missed minute is skipped. The installed iPad app can schedule a daily standard local notification and sound outside the app when the user grants permission. iPadOS controls notification delivery and sound according to notification settings and Focus. Turning the alarm off removes its pending notification. |
+
+[Apple local notifications](https://developer.apple.com/documentation/usernotifications/scheduling-a-notification-locally-from-your-app) · [Alarm tone sources](../app/assets/audio/alarms/SOURCES.md)
+
 ## Owner-approved display refinements
 
 - `CLK-001`, `CLK-002` · The 24-hour display joins the two hour digits and two minute digits without a colon. Optional seconds are smaller than those four digits and separated by a space. The 12-hour display uses colons.

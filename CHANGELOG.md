@@ -8,6 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- An optional daily alarm in Settings. The initial time is 07:00 in the clock's selected time zone, the alarm defaults to off, and three original offline tones have a preview. A foreground alarm provides Stop and ends after about a minute. With permission, iPadOS handles the repeating local notification outside eClock. [Tone sources](app/assets/audio/alarms/SOURCES.md)
 - Temporary calendar-day previews show the selected date and its local prayer schedule. Today returns to the live view. The live clock and adhan follow their existing schedules.
 - An iPad-only Xcode project targeting iPadOS 17 and later, with the clock, calendars, audio and local data packaged for a first launch offline.
 - An About screen with the packaged version, UAE flag and founding attribution, plus an in-app privacy policy and restore defaults.

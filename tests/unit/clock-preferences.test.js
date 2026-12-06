@@ -44,6 +44,9 @@ test("numeral selection survives a new session independently of zone and time fo
     fontScale: 100,
     fontFamily: "system",
     autoDim: false,
+    alarmEnabled: false,
+    alarmTime: "07:00",
+    alarmTone: "twin-bell",
   });
   assert.equal(restored.unsaved, false);
 });
@@ -196,6 +199,9 @@ test("display defaults extend legacy preferences while display edits preserve ex
     fontScale: 115,
     fontFamily: "system",
     autoDim: false,
+    alarmEnabled: false,
+    alarmTime: "07:00",
+    alarmTone: "twin-bell",
   });
   assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
     ...legacy,
@@ -204,6 +210,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
       showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
     },
     display: { theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false },
+    alarm: { enabled: false, time: "07:00", tone: "twin-bell" },
   });
 });
 
@@ -527,4 +534,26 @@ test("an obsolete keep-awake opt-out leaves the rest of the display preferences 
   assert.equal(reopened.preferences.fontScale, 115);
   assert.equal(reopened.preferences.fontFamily, "dubai");
   assert.equal(Object.hasOwn(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, "keepAwake"), false);
+});
+
+test("the daily alarm is opt-in and its time and tone persist independently", () => {
+  const storage = storedPreferences(JSON.stringify({ schemaVersion: 1, clock: { timeZoneChoice: "abu-dhabi" } }));
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.alarmEnabled, false);
+  assert.equal(settings.preferences.alarmTime, "07:00");
+  settings.update("alarmTime", "6:35");
+  settings.update("alarmTone", "rising-chime");
+  settings.update("alarmEnabled", true);
+  const reopened = createPreferences(storage);
+  assert.equal(reopened.preferences.alarmEnabled, true);
+  assert.equal(reopened.preferences.alarmTime, "06:35");
+  assert.equal(reopened.preferences.alarmTone, "rising-chime");
+  assert.equal(reopened.preferences.timeZoneChoice, "abu-dhabi");
+  const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
+  assert.deepEqual(record.alarm, { enabled: true, time: "06:35", tone: "rising-chime" });
+  assert.equal(Object.hasOwn(record.clock, "alarmTime"), false);
+  reopened.reset();
+  assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)).alarm, {
+    enabled: false, time: "07:00", tone: "twin-bell",
+  });
 });

@@ -59,7 +59,7 @@
   }
 }
 
-@media (orientation: portrait) and (min-width: 46rem) and (max-height: 75rem) {
+@media (orientation: portrait) and (min-width: 46rem) {
   :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .alarm-roster {
     gap: 1px;
     margin-block-start: 0.125rem;

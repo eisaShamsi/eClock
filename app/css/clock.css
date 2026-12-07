@@ -348,7 +348,11 @@ body {
 }
 
 body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
-  font-size: calc(min(var(--clock-seconds-width-limit, 19cqi), max(1.75rem, calc(var(--clock-size-limit, 100vmax) - var(--clock-action-space, 0px))), calc(var(--clock-with-seconds-size) * var(--font-scale))) + var(--clock-text-growth));
+  font-size: min(
+    calc(var(--clock-seconds-width-limit, 19cqi) + var(--clock-h12-width-growth, var(--clock-text-growth))),
+    calc(max(1.75rem, calc(var(--clock-size-limit, 100vmax) - var(--clock-action-space, 0px))) + var(--clock-text-growth)),
+    calc(var(--clock-with-seconds-size) * var(--font-scale) + var(--clock-text-growth))
+  );
 }
 
 .clock-time[data-hour-cycle="h23"] #clock-value,
@@ -489,6 +493,11 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   --clock-seconds-width-limit: 21.5cqi;
 }
 
+/* Keep the Arabic 12-hour readout with seconds inside the pane in Noto Sans Arabic. */
+:root[data-platform="ipad"][data-font-family="noto-sans-arabic"] .clock-face:lang(ar) {
+  --clock-h12-width-growth: 1px;
+}
+
 @media (orientation: landscape) and (min-width: 40rem) {
   :root[data-platform="ipad"] .display {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.125fr);
@@ -500,10 +509,6 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
     --clock-date-width-limit: 6.75cqi;
     --clock-secondary-width-limit: 5.8cqi;
   }
-
-  :root[data-platform="ipad"] body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
-    letter-spacing: -0.036em;
-  }
 }
 
 :root[data-platform="ipad"] .clock-time {
@@ -512,6 +517,14 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 :root[data-platform="ipad"] .clock-time[data-hour-cycle="h12"] {
   --clock-width-limit: 29cqi;
+}
+
+:root[data-platform="ipad"] body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
+  letter-spacing: -0.036em;
+}
+
+:root[data-platform="ipad"] body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] .clock-day-period {
+  margin-inline: 0;
 }
 
 :root[data-platform="ipad"] .clock-face:lang(fa) .clock-time[data-hour-cycle="h12"] {
@@ -547,7 +560,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   font-size: min(calc(1rem * var(--font-scale)), 3.5cqi, 5.75cqh);
 }
 
-@media (orientation: portrait) and (min-width: 46rem) and (max-height: 75rem) {
+@media (orientation: portrait) and (min-width: 46rem) {
   :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-time {
     margin-block: 0;
   }

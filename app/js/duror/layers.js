@@ -1,6 +1,6 @@
-// Names and recurring inclusive [month, day] intervals from Hijri Calendar.
-// https://github.com/eisaShamsi/hijri-calendar/tree/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6
-// hijri.js supplies the production ring data. app.js supplies the lanes, palm dormancy, and the short marine Ahimar interval.
+// Names and recurring inclusive [month, day] intervals from Hijri Calendar v5.0.
+// https://github.com/eisaShamsi/hijri-calendar/blob/a35b13f8f78ccd08ba5496b59eb261e6a683654c/site/hijri.js#L883-L1970
+// site/app.js supplies the lanes, palm dormancy, and the short marine Ahimar interval.
 // Bird lanes follow the production overlap layout for both common and leap Gregorian years.
 
 export const DUROR_LAYERS = [

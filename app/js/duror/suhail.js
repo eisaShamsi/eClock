@@ -1,7 +1,7 @@
 import { gregorianToOrdinal, ordinalToGregorian } from "../calendar/gregorian.js";
 
-// Zayed Z-2 anchors and legacy reference locations from Eisa Rashid ALSHAMSI's Hijri Calendar.
-// https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/hijri.js#L1384-L1478
+// Zayed Z-2 anchors and legacy reference locations from Eisa Rashid ALSHAMSI's Hijri Calendar v5.0.
+// https://github.com/eisaShamsi/hijri-calendar/blob/a35b13f8f78ccd08ba5496b59eb261e6a683654c/site/hijri.js#L1577-L1667
 export const SUHAIL_REFERENCE = Object.freeze({ month: 8, day: 15 });
 
 const ANCHORS = [

@@ -3,10 +3,10 @@ import { createMonthGrid, isCalendarMonth, shiftCalendarMonth } from "./shared.j
 export const MIN_HIJRI_YEAR = 1;
 export const MAX_HIJRI_YEAR = 9999;
 
-// Tabular التوفيقات الإلهامية from Eisa Rashid ALSHAMSI's Hijri Calendar.
-// https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/hijri.js#L3243-L3290
+// Friday-epoch civil tabular method from Eisa Rashid ALSHAMSI's Hijri Calendar v5.
+// https://github.com/eisaShamsi/hijri-calendar/blob/a35b13f8f78ccd08ba5496b59eb261e6a683654c/site/hijri.js#L3774-L3815
 const YEARS_PER_CYCLE = 30;
-const LEAP_YEARS = new Set([2, 5, 7, 10, 13, 15, 18, 21, 24, 26, 29]);
+const LEAP_YEARS = new Set([2, 5, 7, 10, 13, 16, 18, 21, 24, 26, 29]);
 export const MIN_HIJRI_ORDINAL = 1948440;
 const MONTH_STARTS = Array.from({ length: 12 }, (_, elapsedMonths) => (
   29 * elapsedMonths + Math.ceil(elapsedMonths / 2)

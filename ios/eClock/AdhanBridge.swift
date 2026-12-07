@@ -43,6 +43,9 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
     static let shared = AdhanBridge()
 
     private static let recordings: Set<String> = ["adhan.mp3", "adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3"]
+    private nonisolated static let minuteMs = 60_000
+    private static let scheduleLimit = 15
+    private static let scheduleHorizonMs = 73 * 60 * 60 * 1_000
 
     private enum AudioSource {
         case bundled(URL)
@@ -74,7 +77,7 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         }
     }
 
-    private enum StartResult {
+    private enum StartResult: Equatable {
         case started, temporaryFailure, unavailable
 
         var reply: [String: Bool] {
@@ -88,12 +91,29 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
 
     private struct Playback {
         let player: AVAudioPlayer
-        let token: Int
+        let token: Int?
+        let recording: String?
+    }
+
+    private struct ScheduledCall: Equatable {
+        let instantMs: Int
+        let recording: String
+
+        var minute: Int { instantMs / AdhanBridge.minuteMs }
     }
 
     private var pending: Request?
     private var playback: Playback?
     private weak var playbackOwner: WKWebView?
+    private weak var scheduledOwner: WKWebView?
+    private var scheduledForeground = false
+    private var scheduledCalls: [ScheduledCall] = []
+    private var submittedCalls: [ScheduledCall] = []
+    private var scheduledTimer: Task<Void, Never>?
+    private var scheduledFailed = false
+    private var scheduledRevision = 0
+    private var handledMinutes: Set<Int> = []
+    private var handledOrder: [Int] = []
 
     private override init() {
         super.init()
@@ -101,6 +121,8 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
                                                name: AVAudioSession.interruptionNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(mediaServicesReset(_:)),
                                                name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(clockChanged(_:)),
+                                               name: UIApplication.significantTimeChangeNotification, object: nil)
     }
 
     func userContentController(_ userContentController: WKUserContentController,
@@ -150,6 +172,19 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
             }
             stopPlayback(in: webView, token: token)
             replyHandler(["ok": true], nil)
+        case "schedule":
+            replyHandler(schedule(body, in: webView), nil)
+        case "stopScheduled":
+            stopScheduled(in: webView)
+            replyHandler(scheduledState(in: webView), nil)
+        #if DEBUG
+        case "scheduledStatus" where Self.isSmoke(body):
+            var state = scheduledState(in: webView)
+            state["pendingCount"] = scheduledOwner === webView ? scheduledCalls.count : 0
+            state["audioSeconds"] = playbackOwner === webView && scheduledPlaying ? playback?.player.currentTime ?? 0 : 0
+            if playbackOwner === webView, let recording = playback?.recording { state["recording"] = recording }
+            replyHandler(state, nil)
+        #endif
         default:
             replyHandler(["ok": false], nil)
         }
@@ -162,8 +197,196 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
     }
 
     private func isForeground(_ webView: WKWebView) -> Bool {
-        guard let scene = webView.window?.windowScene, BundledWebHandler.owns(webView.url) else { return false }
+        BundledWebHandler.owns(webView.url) && isSceneVisible(webView)
+    }
+
+    private func isSceneVisible(_ webView: WKWebView) -> Bool {
+        guard let scene = webView.window?.windowScene else { return false }
         return scene.activationState == .foregroundActive || scene.activationState == .foregroundInactive
+    }
+
+    private func isClockPage(_ webView: WKWebView) -> Bool {
+        // A temporary loss of the WebKit document does not invalidate the native plan.
+        guard let url = webView.url else { return true }
+        return BundledWebHandler.owns(url) && ["", "/", "/index.html"].contains(url.path)
+    }
+
+    private var scheduledPlaying: Bool { playback != nil && playback?.token == nil }
+
+    private func scheduledState(in webView: WKWebView, ok: Bool = true) -> [String: Any] {
+        ["ok": ok, "playing": playbackOwner === webView && scheduledPlaying,
+         "failed": scheduledOwner === webView && scheduledFailed, "revision": scheduledRevision]
+    }
+
+    private func publishScheduled(in webView: WKWebView) {
+        scheduledRevision += 1
+        guard BundledWebHandler.owns(webView.url), isClockPage(webView) else { return }
+        webView.callAsyncJavaScript("""
+        window.dispatchEvent(new CustomEvent('eclockadhanscheduledchange', { detail: { playing, failed, revision } }));
+        """, arguments: ["playing": playbackOwner === webView && scheduledPlaying,
+                         "failed": scheduledOwner === webView && scheduledFailed, "revision": scheduledRevision],
+        in: nil, in: .page, completionHandler: nil)
+    }
+
+    private var nowMs: Int { Int(Date().timeIntervalSince1970 * 1_000) }
+
+    #if DEBUG
+    private static func isSmoke(_ body: [String: Any]) -> Bool {
+        ProcessInfo.processInfo.arguments.contains("--eclock-ci-smoke") && body["smoke"] as? Bool == true
+    }
+    #endif
+
+    private func schedule(_ body: [String: Any], in webView: WKWebView) -> [String: Any] {
+        let clock = nowMs
+        #if DEBUG
+        let smoke = Self.isSmoke(body)
+        #else
+        let smoke = false
+        #endif
+        guard isClockPage(webView), let records = body["calls"] as? [[String: Any]], records.count <= Self.scheduleLimit else {
+            return scheduledState(in: webView, ok: false)
+        }
+        var calls: [ScheduledCall] = []
+        var submittedMinutes = Set<Int>()
+        for record in records {
+            guard let instant = Self.positiveInteger(from: record["instantMs"]),
+                  (smoke || instant % Self.minuteMs == 0),
+                  (clock - Self.scheduleHorizonMs...clock + Self.scheduleHorizonMs).contains(instant),
+                  let recording = record["recording"] as? String, Self.recordings.contains(recording) else {
+                return scheduledState(in: webView, ok: false)
+            }
+            let call = ScheduledCall(instantMs: instant, recording: recording)
+            if submittedMinutes.insert(call.minute).inserted { calls.append(call) }
+        }
+
+        if scheduledOwner !== webView {
+            adoptScheduledOwner(webView)
+            scheduledForeground = isSceneVisible(webView)
+        }
+        calls.sort { $0.instantMs < $1.instantMs }
+        let previous = scheduledCalls
+        let hadError = scheduledFailed
+        if submittedCalls != calls || calls.isEmpty { scheduledFailed = false }
+        submittedCalls = calls
+        scheduledCalls = calls.filter { call in
+            !handledMinutes.contains(call.minute)
+                && (call.instantMs > clock || scheduledForeground && previous.contains(call))
+        }
+
+        if calls.isEmpty, scheduledPlaying, playbackOwner === webView {
+            finishPlayback()
+        } else if hadError && !scheduledFailed {
+            publishScheduled(in: webView)
+        }
+        evaluateScheduledCalls()
+        return scheduledState(in: webView)
+    }
+
+    func updateScheduledScene(in webView: WKWebView, foreground: Bool) {
+        if scheduledOwner !== webView { adoptScheduledOwner(webView) }
+        let visible = foreground && isClockPage(webView)
+        let resumed = visible && !scheduledForeground
+        scheduledForeground = visible
+        if resumed { discardMissedCalls(endingBy: nowMs + Self.minuteMs) }
+        if !visible, scheduledPlaying, playbackOwner === webView { finishPlayback() }
+        evaluateScheduledCalls()
+    }
+
+    func clearScheduled(in webView: WKWebView) {
+        guard scheduledOwner === webView else { return }
+        resetScheduledPlan()
+        scheduledOwner = nil
+    }
+
+    private func adoptScheduledOwner(_ webView: WKWebView) {
+        resetScheduledPlan()
+        scheduledOwner = webView
+    }
+
+    private func resetScheduledPlan() {
+        scheduledCalls.removeAll()
+        submittedCalls.removeAll()
+        scheduledTimer?.cancel()
+        scheduledTimer = nil
+        scheduledFailed = false
+        scheduledForeground = false
+        if scheduledPlaying { finishPlayback() }
+    }
+
+    private func stopScheduled(in webView: WKWebView) {
+        guard scheduledOwner === webView else { return }
+        let minute = nowMs / Self.minuteMs
+        rememberScheduled(minute)
+        scheduledCalls.removeAll { $0.minute == minute }
+        scheduledFailed = false
+        if scheduledPlaying, playbackOwner === webView { finishPlayback() }
+        else { publishScheduled(in: webView) }
+        evaluateScheduledCalls()
+    }
+
+    private func rememberScheduled(_ minute: Int) {
+        guard handledMinutes.insert(minute).inserted else { return }
+        handledOrder.append(minute)
+        if handledOrder.count > 64 { handledMinutes.remove(handledOrder.removeFirst()) }
+    }
+
+    private func discardMissedCalls(endingBy instantMs: Int) {
+        let missed = scheduledCalls.prefix { $0.instantMs + Self.minuteMs <= instantMs }
+        for call in missed { rememberScheduled(call.minute) }
+        scheduledCalls.removeFirst(missed.count)
+    }
+
+    private func armScheduledTimer(at instantMs: Int) {
+        let delay = max(1, instantMs - nowMs)
+        scheduledTimer = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int64(delay)))
+            guard !Task.isCancelled else { return }
+            self?.evaluateScheduledCalls()
+        }
+    }
+
+    private func evaluateScheduledCalls() {
+        scheduledTimer?.cancel()
+        scheduledTimer = nil
+        guard let owner = scheduledOwner, scheduledForeground, isSceneVisible(owner), isClockPage(owner) else { return }
+        let clock = nowMs
+        discardMissedCalls(endingBy: clock)
+        guard let call = scheduledCalls.first else { return }
+        if call.instantMs > clock {
+            armScheduledTimer(at: call.instantMs)
+            return
+        }
+
+        let wasFailed = scheduledFailed
+        let result = startScheduled(call, in: owner)
+        scheduledFailed = result != .started
+        if result == .started || scheduledFailed != wasFailed { publishScheduled(in: owner) }
+        if result == .temporaryFailure {
+            armScheduledTimer(at: min(nowMs + 500, call.instantMs + Self.minuteMs))
+            return
+        }
+        scheduledCalls.removeFirst()
+        if result == .started { rememberScheduled(call.minute) }
+        if let next = scheduledCalls.first { armScheduledTimer(at: next.instantMs) }
+    }
+
+    private func startScheduled(_ call: ScheduledCall, in webView: WKWebView) -> StartResult {
+        guard let url = Bundle.main.url(forResource: call.recording, withExtension: nil, subdirectory: "app/assets/audio"),
+              let player = try? AVAudioPlayer(contentsOf: url), Self.validPlayer(player) else { return .unavailable }
+        guard nowMs < call.instantMs + Self.minuteMs, scheduledForeground, isSceneVisible(webView) else {
+            return .unavailable
+        }
+        pending = nil
+        finishPlayback()
+        guard ForegroundAudioSession.begin(.adhan) else { return .temporaryFailure }
+        player.delegate = self
+        guard player.play() else {
+            ForegroundAudioSession.end(.adhan)
+            return .temporaryFailure
+        }
+        playback = Playback(player: player, token: nil, recording: call.recording)
+        playbackOwner = webView
+        return .started
     }
 
     private nonisolated static func validPlayer(_ player: AVAudioPlayer?) -> Bool {
@@ -173,6 +396,10 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
 
     private func play(_ source: AudioSource, request: Request, in webView: WKWebView,
                       replyHandler: @escaping (Any?, String?) -> Void) {
+        guard !scheduledPlaying else {
+            replyHandler(StartResult.temporaryFailure.reply, nil)
+            return
+        }
         pending = request
         switch source {
         case .bundled(let url):
@@ -198,6 +425,7 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         pending = nil
         guard let webView, request.isInTime, let player, Self.validPlayer(player) else { return .unavailable }
         guard isForeground(webView) else { return .temporaryFailure }
+        guard !scheduledPlaying else { return .temporaryFailure }
 
         finishPlayback()
         guard ForegroundAudioSession.begin(.adhan) else { return .temporaryFailure }
@@ -206,7 +434,7 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
             ForegroundAudioSession.end(.adhan)
             return .temporaryFailure
         }
-        playback = Playback(player: player, token: request.token)
+        playback = Playback(player: player, token: request.token, recording: nil)
         playbackOwner = webView
         return .started
     }
@@ -215,7 +443,7 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         if let pending, pending.owner == ObjectIdentifier(webView), token == nil || token == pending.token {
             self.pending = nil
         }
-        if playbackOwner === webView, token == nil || token == playback?.token {
+        if playbackOwner === webView, !scheduledPlaying, token == nil || token == playback?.token {
             finishPlayback()
         }
     }
@@ -229,24 +457,32 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         playback.player.stop()
         ForegroundAudioSession.end(.adhan)
 
-        if let webView, BundledWebHandler.owns(webView.url) {
+        if let webView, let token = playback.token, BundledWebHandler.owns(webView.url) {
             webView.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('eclockadhanended', { detail: { token } }));",
-                                        arguments: ["token": playback.token], in: nil, in: .page, completionHandler: nil)
+                                        arguments: ["token": token], in: nil, in: .page, completionHandler: nil)
+        } else if let webView, playback.token == nil {
+            publishScheduled(in: webView)
         }
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        playerEnded(ObjectIdentifier(player))
+        playerEnded(ObjectIdentifier(player), failed: !flag)
     }
 
     nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
-        playerEnded(ObjectIdentifier(player))
+        playerEnded(ObjectIdentifier(player), failed: true)
     }
 
-    private nonisolated func playerEnded(_ identity: ObjectIdentifier) {
+    private nonisolated func playerEnded(_ identity: ObjectIdentifier, failed: Bool) {
         Task { @MainActor in
-            if let playback, ObjectIdentifier(playback.player) == identity { finishPlayback() }
+            guard let playback, ObjectIdentifier(playback.player) == identity else { return }
+            if scheduledPlaying, failed { scheduledFailed = true }
+            finishPlayback()
         }
+    }
+
+    @objc private nonisolated func clockChanged(_ notification: Notification) {
+        Task { @MainActor in evaluateScheduledCalls() }
     }
 
     @objc private nonisolated func audioInterrupted(_ notification: Notification) {

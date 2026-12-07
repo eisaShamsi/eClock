@@ -64,7 +64,8 @@ jobs:
           assert b"--eclock-ci-smoke" not in (app / info["CFBundleExecutable"]).read_bytes()
           assert (app / "PrivacyInfo.xcprivacy").is_file()
           assert filecmp.cmp("LICENSE", app / "LICENSE", shallow=False)
-          for name in ["index.html", "js/main.js", "assets/audio/adhan-fajr.mp3"]:
+          adhan_recordings = ["adhan.mp3", "adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3", "credits.html"]
+          for name in ["index.html", "js/main.js", *(f"assets/audio/{filename}" for filename in adhan_recordings)]:
               assert filecmp.cmp(Path("app") / name, app / "app" / name, shallow=False), name
           for tone in ("twin-bell.wav", "digital-beep.wav", "rising-chime.wav", "classic-bell.wav", "westminster.wav", "radio-buzzer.wav"):
               source = Path("app/assets/audio/alarms") / tone
@@ -258,6 +259,7 @@ jobs:
           assert smoke["nativeStayAwake"] is True, smoke
           assert smoke["nativeAlarm"] is True, smoke
           assert smoke["nativeAdhan"] is True, smoke
+          assert smoke["nativeScheduledAdhan"] is True, smoke
           assert smoke["nativeGuidedAccessStatus"] is True, smoke
           assert smoke["nativePhotoScreensaver"] is True, smoke
           assert smoke["nativeAppControlsProtection"] is True, smoke

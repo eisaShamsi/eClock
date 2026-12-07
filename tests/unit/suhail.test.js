@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getSuhailRegion, SUHAIL_REFERENCE } from "../../app/js/duror/suhail.js";
 
-test("matches the pinned Zayed Z-2 anchors and UAE calculation fixtures", () => {
+test("matches the Hijri Calendar v5.0 Zayed Z-2 anchors and UAE fixtures", () => {
   assert.deepEqual(SUHAIL_REFERENCE, { month: 8, day: 15 });
   for (const [latitude, longitude, month, day] of [
     [12, 45, 7, 26],

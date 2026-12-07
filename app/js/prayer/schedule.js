@@ -7,13 +7,24 @@ import { calculatePrayerHours, PRAYER_EVENTS } from "./hijri-calculator.js";
 const UNIX_EPOCH = gregorianCivilOrdinal({ year: 1970, month: 1, day: 1 });
 const MILLISECONDS_PER_DAY = 86_400_000;
 const MILLISECONDS_PER_MINUTE = 60_000;
-const EMPTY_SCHEDULE = Object.freeze({ times: null, active: null });
+const EMPTY_SCHEDULE = Object.freeze({ times: null, active: null, adhanEvents: Object.freeze([]) });
 
-// Select regional profiles from Hijri Calendar. Other zones use its MWL default.
+// Country defaults from the v5.1 source for the local calculation profiles in eClock.
+const COUNTRY_METHODS = new Map([
+  ["AE", "uae"], ["SA", "ummAlQura"], ["KW", "kuwait"], ["QA", "qatar"], ["BH", "bahrain"], ["OM", "oman"],
+  ["EG", "egyptian"], ["JO IL", "jordan"], ["PS", "palestine"], ["LY", "libya"], ["TN", "tunisia"],
+  ["DZ", "algeria"], ["MA EH GI", "morocco"], ["TR AL XK BG CY GE GR RO", "turkey"], ["IR AM", "tehran"],
+  ["PK", "banuri", 2], ["AF IN BD BB BT FJ GY MM MU NP TT", "karachi", 2], ["HK MO", "karachi"],
+  ["TM BW CN LS RE SZ ZM", "mwl", 2], ["MY", "malaysia"], ["SG", "singapore"], ["ID TL", "indonesia"],
+  ["FR MC PM", "france"], ["US CA AS BM GU MP PR UA UM VI", "isna"],
+].flatMap(([countries, method, asrFactor = 1]) => countries.split(" ").map(country => [country, { method, asrFactor }])));
+
+// GPS supplies coordinates without a country code. Use known device zones in that case.
 const REGIONAL_METHODS = new Map([
   ["Asia/Dubai", "uae"], ["Asia/Riyadh", "ummAlQura"], ["Africa/Cairo", "egyptian"],
-  ["Asia/Amman", "jordan"], ["Asia/Karachi", "karachi"], ["Asia/Dhaka", "karachi"],
+  ["Asia/Amman", "jordan"], ["Asia/Karachi", "banuri"], ["Asia/Dhaka", "karachi"],
   ["Asia/Kuwait", "kuwait"], ["Asia/Qatar", "qatar"], ["Europe/Istanbul", "turkey"],
+  ["Asia/Bahrain", "bahrain"], ["Asia/Muscat", "oman"],
   ["Africa/Algiers", "algeria"], ["Africa/Tunis", "tunisia"], ["Africa/Casablanca", "morocco"],
   ["Africa/Tripoli", "libya"], ["Asia/Gaza", "palestine"], ["Asia/Hebron", "palestine"],
   ["Asia/Tehran", "tehran"], ["Asia/Singapore", "singapore"],
@@ -26,10 +37,11 @@ function readDeviceTimeZone() {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-function prayerInstants(date, ordinal, position, method) {
+function prayerInstants(date, ordinal, position, { method, timeZone, asrFactor }) {
   const hours = calculatePrayerHours(date, position, {
     method,
-    asrFactor: method === "karachi" ? 2 : 1,
+    timeZone,
+    asrFactor,
     highLatitude: "angleBased",
     isRamadan: method === "ummAlQura" && hijriDateOnCivilDay(ordinal)?.month === 9,
   });
@@ -88,7 +100,10 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
       return previous.activeSchedules?.get(minuteStart) ?? previous.inactiveSchedule;
     }
 
-    const method = REGIONAL_METHODS.get(timeZone) ?? "mwl";
+    const countryMethod = COUNTRY_METHODS.get(position.countryCode);
+    const method = countryMethod?.method ?? REGIONAL_METHODS.get(timeZone) ?? "mwl";
+    const asrFactor = countryMethod?.asrFactor ?? (method === "karachi" || method === "banuri" ? 2 : 1);
+    const calculation = { method, timeZone, asrFactor };
     const clockPreferences = {
       locale, numberingSystem, hourCycle, dayPeriods, showSeconds: false,
       timeZoneChoice: timeZone ?? "device",
@@ -98,11 +113,11 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
       return timeParts.map(({ value }) => value).join("");
     }
 
-    const dailyInstants = prayerInstants(date, ordinal, position, method);
+    const dailyInstants = prayerInstants(date, ordinal, position, calculation);
     const times = Object.fromEntries(PRAYER_EVENTS.map((name) => [
       name, dailyInstants[name] === null ? null : formatTime(dailyInstants[name]),
     ]));
-    const inactiveSchedule = Object.values(times).some(Boolean) ? { times, active: null } : EMPTY_SCHEDULE;
+    const inactiveSchedule = Object.values(times).some(Boolean) ? { times, active: null, adhanEvents: [] } : EMPTY_SCHEDULE;
     if (previewDate) {
       cachedPreview = { ordinal, position, formatKey, inactiveSchedule };
       return inactiveSchedule;
@@ -120,7 +135,7 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
     for (const adjacent of [ordinal - 1, ordinal + 1]) {
       const adjacentDate = ordinalToGregorian(adjacent);
       if (!adjacentDate) continue;
-      const neighboringInstants = prayerInstants(adjacentDate, adjacent, position, method);
+      const neighboringInstants = prayerInstants(adjacentDate, adjacent, position, calculation);
       for (const name of ADHAN_PRAYERS) {
         const eventInstant = neighboringInstants[name];
         if (eventInstant === null || activeSchedules.has(eventInstant)) continue;
@@ -131,7 +146,10 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
       }
     }
 
-    cached = { ordinal, position, formatKey, activeSchedules, inactiveSchedule };
-    return activeSchedules.get(minuteStart) ?? inactiveSchedule;
+    const adhanEvents = [...activeSchedules.values()].map(({ active }) => active)
+      .sort((first, second) => first.instantMs - second.instantMs);
+    for (const schedule of activeSchedules.values()) schedule.adhanEvents = adhanEvents;
+    cached = { ordinal, position, formatKey, activeSchedules, inactiveSchedule: { ...inactiveSchedule, adhanEvents } };
+    return activeSchedules.get(minuteStart) ?? cached.inactiveSchedule;
   };
 }

@@ -30,7 +30,7 @@ export function createAlarmView(document, callbacks) {
   const dialogAlert = find("dialog-alert");
   const rows = new Map();
   const labels = [
-    [launcher, "listTitle"], [find("title"), "listTitle"], [close, "close"], [add, "add"],
+    [launcher, "launcher"], [find("title"), "listTitle"], [close, "close"], [add, "add"],
     [empty, "empty"], [limit, "limit"], [find("schedule-note"), "zoneNote"],
     [notifications, "notifications"], [find("notification-note"), "notificationNote"],
     [find("ringing-label"), "ringing"], [stop, "stop"],

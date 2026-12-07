@@ -12,6 +12,7 @@ import { createPlatform } from "./platform.js";
 import { createAdhanAudio } from "./prayer/adhan-audio.js";
 import { createAdhanFileStore } from "./prayer/adhan-file-store.js";
 import { createAdhanTiming } from "./prayer/adhan-timing.js";
+import { createBundledAdhanSchedule } from "./prayer/bundled-adhan-schedule.js";
 import { findNearestCity, getCity, getCityName, searchCities } from "./prayer/cities.js";
 import { createPrayerSchedule } from "./prayer/schedule.js";
 import {
@@ -101,7 +102,7 @@ const renderPrayer = createPrayerView(document, {
     adhanAudio.setFile(kind, file);
   },
   onAdhanPreview(name) {
-    adhanAudio.play(name, { preview: true });
+    if (!bundledAdhan?.playing) adhanAudio.play(name, { preview: true });
     controller.refresh();
   },
 });
@@ -118,6 +119,8 @@ const adhanAudio = createAdhanAudio({
   eventTarget: window,
   onChange: () => controller.refresh(),
 });
+const bundledAdhan = platform.adhan && platform.bundledAdhanScheduler
+  ? createBundledAdhanSchedule(platform.adhan, window, () => controller.refresh()) : null;
 
 function effectivePreferences() {
   const { numberingSystem, ...preferences } = settings.preferences;
@@ -150,7 +153,10 @@ function synchronizeControls(requestAlarmPermission = false) {
   } = resolvedPreferences;
   prayerTimesOption.checked = showPrayerTimes;
   prayerLocation.setEnabled(showPrayerTimes);
-  if (!showPrayerTimes || !playAdhan) adhanAudio.stop();
+  if (!showPrayerTimes || !playAdhan) {
+    adhanAudio.stop();
+    bundledAdhan?.update([]);
+  }
   adhanAudio.select(adhanRecordingId);
   const nextPrayerCity = getCity(prayerCityId);
   if (nextPrayerCity && nextPrayerCity !== prayerCity) prayerLocation.clear();
@@ -202,9 +208,16 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
   const prayerMessages = prayerMessagesFor(preferences.locale);
   const playAdhan = preferences.playAdhan;
   const adhanEnabled = enabled && playAdhan;
+  if (bundledAdhan) {
+    const calls = adhanEnabled ? liveSchedule.adhanEvents.flatMap(({ name, instantMs }) => {
+      const recording = adhanAudio.bundledRecording(name);
+      return recording ? [{ instantMs, recording }] : [];
+    }) : [];
+    bundledAdhan.update(calls);
+  }
   const enteredThisMinute = platform.adhan && adhanEntryMinute === Math.floor(instantMs / 60_000);
   const canPlay = adhanEnabled && !enteredThisMinute && !document.hidden && adhanAudio.canPlay(liveSchedule.active?.name);
-  if (isAdhanDue(liveSchedule.active, instantMs, canPlay)) {
+  if (!bundledAdhan?.manages(liveSchedule.active?.instantMs) && isAdhanDue(liveSchedule.active, instantMs, canPlay)) {
     const { name, instantMs: prayerInstant } = liveSchedule.active;
     adhanAudio.play(name, { deadline: prayerInstant + 60_000 });
   }
@@ -222,11 +235,15 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
       : prayerMessages.unknownCity;
   }
   const settled = status === "idle" || status === "ready";
+  const audioStatus = bundledAdhan?.failed ? "adhanUnavailable" : adhanAudio.status;
+  const scheduleStatus = !location ? "adhanLocationRequired"
+    : !liveSchedule.adhanEvents.length ? "calculationUnavailable" : audioStatus;
   renderPrayer({
     enabled, cityName, times, selectedCity: prayerCity,
     status: settled && (prayerCity || position) ? (times ? "ready" : "calculationUnavailable") : status,
-    playAdhan, adhanStatus: adhanEnabled ? adhanAudio.status : null, activePrayer: active?.name ?? null,
-    adhanRecordingId: preferences.adhanRecordingId, adhanPlaying: adhanAudio.playing,
+    playAdhan, adhanStatus: adhanEnabled ? scheduleStatus : null,
+    activePrayer: active?.name ?? null, adhanRecordingId: preferences.adhanRecordingId,
+    adhanPlaying: adhanAudio.playing || bundledAdhan?.playing,
     adhanPreview: adhanAudio.preview,
     adhanFiles: adhanAudio.files, adhanFileFailed: adhanAudio.fileFailed,
     messages: prayerMessages,
@@ -253,6 +270,7 @@ const controller = createClockController({
     calendar.setToday(gregorianDate);
     calendar.setCalendar(calendarSystem, hijriAdjustment);
     const selectedDate = calendar.selectedDate;
+    renderPrayerTimes(snapshot.instantMs, preferences, selectedDate);
     const displayDate = selectedDate ?? gregorianDate;
     const gregorianText = selectedDate ? formatCivilDate(selectedDate, preferences) : snapshot;
     const { dateOnlyText } = gregorianText;
@@ -273,7 +291,6 @@ const controller = createClockController({
     const weekdayText = showSharedWeekday ? gregorianText.weekdayText : null;
     renderClock({ ...snapshot, displayDate, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
     renderCalendar(calendar.getView(firstWeekday), preferences, calendar.selectedOrdinal);
-    renderPrayerTimes(snapshot.instantMs, preferences, selectedDate);
     durorPage.render(gregorianDate, preferences, messages);
     alarm.tick(snapshot);
     photoScreensaver.render(snapshot, hourCycle);
@@ -315,6 +332,7 @@ adhanAudioButton.addEventListener("click", (event) => {
 });
 document.getElementById("adhan-stop").addEventListener("click", () => {
   adhanAudio.stop();
+  bundledAdhan?.stop();
   controller.refresh();
 });
 document.getElementById("app-reset").addEventListener("click", () => {
@@ -382,7 +400,10 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("focus", () => {
   if (!document.hidden) controller.refresh();
 });
-window.addEventListener("eclockforegroundactive", restorePrayerLocation);
+window.addEventListener("eclockforegroundactive", () => {
+  if (!document.hidden) controller.refresh();
+  restorePrayerLocation();
+});
 
 synchronizeControls();
 updateVisibility();

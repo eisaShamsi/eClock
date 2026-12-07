@@ -95,6 +95,11 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
     get status() { return status(); },
     get playing() { return native?.playing ?? Boolean(source); },
     get preview() { return native && { regular: canPlay("dhuhr"), fajr: canPlay("fajr") }; },
+    bundledRecording(name) {
+      if (!canPlay(name)) return null;
+      const recording = recordingFor(name);
+      return typeof recording === "string" ? recording : null;
+    },
     get fileFailed() { return Boolean(selected.fileFailed); },
     get files() {
       return {

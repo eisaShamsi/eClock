@@ -75,6 +75,7 @@ private struct NativeClockView: UIViewRepresentable {
         coordinator.location.cancel()
         AlarmBridge.shared.stopPlayback(in: webView)
         AdhanBridge.shared.stopPlayback(in: webView)
+        AdhanBridge.shared.clearScheduled(in: webView)
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: LocationBridge.name, contentWorld: .page
         )
@@ -247,6 +248,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         sceneIsActive = phase == .active
         appLock.sceneChanged(active: sceneIsActive, background: phase == .background)
         foregroundDisplay.attach(to: webView.window?.windowScene)
+        AdhanBridge.shared.updateScheduledScene(in: webView, foreground: phase != .background)
         if phase == .background {
             AlarmBridge.shared.stopPlayback(in: webView)
             AdhanBridge.shared.stopPlayback(in: webView)
@@ -322,7 +324,8 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
               ...\(json),
               get brightness() { return brightness; },
               get guidedAccess() { return guidedAccess; },
-              get appLockEnabled() { return appLockEnabled; }
+              get appLockEnabled() { return appLockEnabled; },
+              bundledAdhanScheduler: true
             }),
             configurable: false,
             writable: false
@@ -403,6 +406,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         appLock.publish()
+        AdhanBridge.shared.updateScheduledScene(in: webView, foreground: webView.window?.windowScene?.activationState != .background)
         brightnessDocumentReady = BundledWebHandler.owns(webView.url)
         publishBrightness(in: webView, force: true)
         publishGuidedAccess(in: webView)
@@ -770,7 +774,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
       phase = "adhan";
       const adhan = window.webkit.messageHandlers.eClockAdhan;
-      if (typeof adhan?.postMessage !== "function") throw new Error("The native adhan bridge did not load");
+      if (typeof adhan?.postMessage !== "function" || window.eClockNative.bundledAdhanScheduler !== true) {
+        throw new Error("The native adhan bridge did not load");
+      }
       const calls = ["adhan.mp3", "adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3"];
       for (const [index, recording] of calls.entries()) {
         const token = index + 1;
@@ -781,7 +787,8 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       try {
         localStorage.setItem(settingsKey, JSON.stringify({
           ...settings, schemaVersion: 1,
-          calendar: { ...settings.calendar, showPrayerTimes: true, playAdhan: true, adhanRecordingId: "default" },
+          calendar: { ...settings.calendar, showPrayerTimes: true, playAdhan: true,
+            adhanRecordingId: "default", prayerCityId: "292968" },
         }));
         reloadSettings();
         if (!document.getElementById("adhan-enable-audio").hidden
@@ -789,10 +796,42 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
             || document.getElementById("adhan-preview-fajr").hidden) {
           throw new Error("Saved adhan settings still require a browser audio gesture");
         }
+        let planned;
+        for (let index = 0; index < 20; index++) {
+          planned = await bounded(adhan.postMessage({ action: "scheduledStatus", smoke: true }));
+          if (planned.pendingCount >= 5) break;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (planned.pendingCount < 5) throw new Error("The real prayer timetable was not handed to the native scheduler");
       } finally {
         if (savedSettings === null) localStorage.removeItem(settingsKey);
         else localStorage.setItem(settingsKey, savedSettings);
         reloadSettings();
+      }
+
+      phase = "adhan-scheduled";
+      try {
+        const stopAdhan = document.getElementById("adhan-stop");
+        const plan = await bounded(adhan.postMessage({ action: "schedule", smoke: true,
+          calls: [{ instantMs: Date.now() + 1_200, recording: "adhan-fajr.mp3" }] }));
+        if (!plan.ok || plan.playing) throw new Error("Could not arm the native Fajr timer");
+        let state;
+        for (let index = 0; index < 38; index++) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          state = await bounded(adhan.postMessage({ action: "scheduledStatus", smoke: true }));
+          if (state.playing && state.audioSeconds > 0.08 && !stopAdhan.hidden) break;
+        }
+        if (!state.playing || state.audioSeconds <= 0.08 || state.recording !== "adhan-fajr.mp3" || stopAdhan.hidden) {
+          throw new Error("The native timer did not play the bundled Fajr recording or expose Stop");
+        }
+        stopAdhan.click();
+        for (let index = 0; index < 20; index++) {
+          if (stopAdhan.hidden) break;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (!stopAdhan.hidden) throw new Error("Stop did not end the scheduled adhan");
+      } finally {
+        await bounded(adhan.postMessage({ action: "schedule", calls: [] }));
       }
 
       phase = "assets";
@@ -839,7 +878,8 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         ok: true, phase: "complete", clockValue, version, build, origin, webKitOrigin, fetched,
         locale: document.documentElement.lang, localStorage: true, indexedDB: true,
         nativeDisplayFit: true, nativeHeaderControls: true, nativeAlarm: true, nativeAdhan: true,
-        nativeGuidedAccessStatus: true, nativePhotoScreensaver: true, nativeAppControlsProtection: true
+        nativeGuidedAccessStatus: true, nativePhotoScreensaver: true, nativeAppControlsProtection: true,
+        nativeScheduledAdhan: true
       };
     } catch (error) {
       return { ok: false, phase, origin, webKitOrigin, error: String(error) };

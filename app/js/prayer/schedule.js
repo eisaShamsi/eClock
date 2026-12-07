@@ -7,7 +7,7 @@ import { calculatePrayerHours, PRAYER_EVENTS } from "./hijri-calculator.js";
 const UNIX_EPOCH = gregorianCivilOrdinal({ year: 1970, month: 1, day: 1 });
 const MILLISECONDS_PER_DAY = 86_400_000;
 const MILLISECONDS_PER_MINUTE = 60_000;
-const EMPTY_SCHEDULE = Object.freeze({ times: null, active: null });
+const EMPTY_SCHEDULE = Object.freeze({ times: null, active: null, adhanEvents: Object.freeze([]) });
 
 // Select regional profiles from Hijri Calendar. Other zones use its MWL default.
 const REGIONAL_METHODS = new Map([
@@ -102,7 +102,7 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
     const times = Object.fromEntries(PRAYER_EVENTS.map((name) => [
       name, dailyInstants[name] === null ? null : formatTime(dailyInstants[name]),
     ]));
-    const inactiveSchedule = Object.values(times).some(Boolean) ? { times, active: null } : EMPTY_SCHEDULE;
+    const inactiveSchedule = Object.values(times).some(Boolean) ? { times, active: null, adhanEvents: [] } : EMPTY_SCHEDULE;
     if (previewDate) {
       cachedPreview = { ordinal, position, formatKey, inactiveSchedule };
       return inactiveSchedule;
@@ -131,7 +131,10 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
       }
     }
 
-    cached = { ordinal, position, formatKey, activeSchedules, inactiveSchedule };
-    return activeSchedules.get(minuteStart) ?? inactiveSchedule;
+    const adhanEvents = [...activeSchedules.values()].map(({ active }) => active)
+      .sort((first, second) => first.instantMs - second.instantMs);
+    for (const schedule of activeSchedules.values()) schedule.adhanEvents = adhanEvents;
+    cached = { ordinal, position, formatKey, activeSchedules, inactiveSchedule: { ...inactiveSchedule, adhanEvents } };
+    return activeSchedules.get(minuteStart) ?? cached.inactiveSchedule;
   };
 }

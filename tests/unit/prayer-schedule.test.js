@@ -31,7 +31,7 @@ test("the offset at each prayer instant applies on a daylight-saving transition 
   assert.equal(beforeTransition.times.fajr, "0548");
   assert.equal(beforeTransition.times.isha, "2020");
   assert.equal(afterTransition, beforeTransition);
-  assert.deepEqual(project(Date.parse("2026-03-08T14:00:00Z"), null, preferences), { times: null, active: null });
+  assert.deepEqual(project(Date.parse("2026-03-08T14:00:00Z"), null, preferences), { times: null, active: null, adhanEvents: [] });
 });
 
 test("a saved city supplies its own zone and prayer times use both clock formats", () => {
@@ -58,6 +58,12 @@ test("marks only the prayer's actual minute in a saved city's zone", () => {
   const sample = project(fajr + 59_999, dubai, preferences);
   assert.deepEqual(sample.active, { name: "fajr", instantMs: fajr });
   assert.equal(sample.times.fajr, "0533");
+  assert.deepEqual(sample.adhanEvents.filter(event => event.name === "fajr").map(event => event.instantMs), [
+    Date.parse("2026-02-17T01:34:00Z"), fajr, Date.parse("2026-02-19T01:33:00Z"),
+  ]);
+  assert.equal(sample.adhanEvents.length, 15);
+  assert.ok(sample.adhanEvents.every(event => event.name !== "sunrise"));
+  assert.equal(project(fajr - 1, dubai, preferences).adhanEvents, sample.adhanEvents);
   assert.equal(project(fajr + 60_000, dubai, preferences).active, null);
   const sunriseSample = project(sunrise, dubai, preferences);
   assert.equal(sunriseSample.times.sunrise, "0648");
@@ -77,6 +83,7 @@ test("a prayer date preview uses the city's civil date independently of live Adh
   assert.deepEqual(preview.times, expected.times);
   assert.notDeepEqual(preview.times, live.times);
   assert.equal(preview.active, null);
+  assert.deepEqual(preview.adhanEvents, []);
   assert.equal(project(actualFajr + 30_000, dubai, preferences), live);
   assert.equal(project(actualFajr + 30_000, dubai, preferences, previewDate), preview);
 

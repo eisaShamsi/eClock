@@ -26,6 +26,7 @@ export function createPlatform(host) {
     get appLockEnabled() { return metadata.appLockEnabled; },
     alarm: alarmHandler && ((message) => alarmHandler.postMessage(message)),
     adhan: adhanHandler && ((message) => adhanHandler.postMessage(message)),
+    bundledAdhanScheduler: metadata.bundledAdhanScheduler === true,
     appLock: appLockHandler && ((message) => appLockHandler.postMessage(message)),
     geolocation: handler && {
       getCurrentPosition(success, failure, { allowPrompt = true } = {}) {

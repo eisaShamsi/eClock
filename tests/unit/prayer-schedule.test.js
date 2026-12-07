@@ -29,7 +29,7 @@ test("the offset at each prayer instant applies on a daylight-saving transition 
   const afterTransition = project(Date.parse("2026-03-08T14:00:00Z"), newYork, preferences);
 
   assert.equal(beforeTransition.times.fajr, "0548");
-  assert.equal(beforeTransition.times.isha, "2020");
+  assert.equal(beforeTransition.times.isha, "2021");
   assert.equal(afterTransition, beforeTransition);
   assert.deepEqual(project(Date.parse("2026-03-08T14:00:00Z"), null, preferences), { times: null, active: null, adhanEvents: [] });
 });
@@ -49,15 +49,24 @@ test("a saved city supplies its own zone and prayer times use both clock formats
   }
 });
 
+test("saved cities use the supported v5.1 regional method for their country", () => {
+  const project = createPrayerSchedule({ resolveTimeZone: () => "Asia/Dubai" });
+  const instant = Date.parse("2027-01-01T13:00:00Z");
+  const newYork = project(instant, getCity("5128581"), preferences);
+  const paris = project(instant, getCity("2988507"), preferences);
+  assert.deepEqual(newYork.times, { fajr: "0558", sunrise: "0719", dhuhr: "1201", asr: "1421", maghrib: "1640", isha: "1801" });
+  assert.deepEqual(paris.times, { fajr: "0727", sunrise: "0842", dhuhr: "1255", asr: "1447", maghrib: "1706", isha: "1821" });
+});
+
 test("marks only the prayer's actual minute in a saved city's zone", () => {
   const project = createPrayerSchedule({ resolveTimeZone: () => "America/Los_Angeles" });
   const dubai = { latitude: 25.2048, longitude: 55.2708, elevation: 20, timeZone: "Asia/Dubai" };
-  const fajr = Date.parse("2026-02-18T01:33:00Z");
+  const fajr = Date.parse("2026-02-18T01:34:00Z");
   const sunrise = Date.parse("2026-02-18T02:48:00Z");
   assert.equal(project(fajr - 1, dubai, preferences).active, null);
   const sample = project(fajr + 59_999, dubai, preferences);
   assert.deepEqual(sample.active, { name: "fajr", instantMs: fajr });
-  assert.equal(sample.times.fajr, "0533");
+  assert.equal(sample.times.fajr, "0534");
   assert.deepEqual(sample.adhanEvents.filter(event => event.name === "fajr").map(event => event.instantMs), [
     Date.parse("2026-02-17T01:34:00Z"), fajr, Date.parse("2026-02-19T01:33:00Z"),
   ]);
@@ -73,7 +82,7 @@ test("marks only the prayer's actual minute in a saved city's zone", () => {
 test("a prayer date preview uses the city's civil date independently of live Adhan", () => {
   const project = createPrayerSchedule({ resolveTimeZone: () => "America/Los_Angeles" });
   const dubai = { latitude: 25.2048, longitude: 55.2708, elevation: 20, timeZone: "Asia/Dubai" };
-  const actualFajr = Date.parse("2026-02-18T01:33:00Z");
+  const actualFajr = Date.parse("2026-02-18T01:34:00Z");
   const previewDate = { year: 2026, month: 6, day: 3 };
   const expected = project(Date.parse("2026-06-03T09:00:00Z"), dubai, preferences);
   const live = project(actualFajr, dubai, preferences);
@@ -95,7 +104,7 @@ test("a prayer date preview uses the city's civil date independently of live Adh
 test("pairs an overnight adjacent-day active event with the time displayed in its tile", () => {
   const project = createPrayerSchedule();
   const reykjavik = { latitude: 64.1466, longitude: -21.9426, timeZone: "Atlantic/Reykjavik" };
-  // The 19 June solar day sets at about 24.0536 UTC using the pinned MWL calculation.
+  // In the v5.1 MWL calculation the 19 June sunset rounds to 00:03 UTC on 20 June.
   const lateMaghrib = Date.parse("2026-06-20T00:03:00Z");
   const before = project(lateMaghrib - 1, reykjavik, preferences);
   assert.equal(before.times.maghrib, "0004");

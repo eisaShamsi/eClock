@@ -11,7 +11,7 @@ import {
 } from "../../app/js/calendar/hijri.js";
 
 test("T-CAL-002 matches the epoch and dated fixtures from the source Hijri calendar", () => {
-  // eisaShamsi/hijri-calendar@0436e32a4bf12e70bea8d3bc0d2d32893f990dd6 test-node.js lines 29–65.
+  // The Ramadan and Shawwal dates in the earlier source also match the v5 tabular calculation.
   const fixtures = [
     { hijri: { year: 1, month: 1, day: 1 }, gregorian: { year: 622, month: 7, day: 19 } },
     { hijri: { year: 1446, month: 9, day: 1 }, gregorian: { year: 2025, month: 3, day: 1 } },
@@ -26,8 +26,9 @@ test("T-CAL-002 matches the epoch and dated fixtures from the source Hijri calen
   }
 });
 
-test("T-CAL-002 implements the source leap pattern over a 30-year cycle", () => {
-  const leapYears = [2, 5, 7, 10, 13, 15, 18, 21, 24, 26, 29];
+test("T-CAL-002 implements the v5 civil tabular leap pattern over a 30-year cycle", () => {
+  // eisaShamsi/hijri-calendar@a35b13f8f78ccd08ba5496b59eb261e6a683654c tests/hijri.test.js lines 205–215.
+  const leapYears = [2, 5, 7, 10, 13, 16, 18, 21, 24, 26, 29];
   const firstDay = year => hijriToOrdinal({ year, month: 1, day: 1 });
 
   for (let year = 1; year <= 30; year += 1) {
@@ -37,16 +38,20 @@ test("T-CAL-002 implements the source leap pattern over a 30-year cycle", () => 
   assert.equal(firstDay(61) - firstDay(31), 10631);
 });
 
-test("T-CAL-002 places the extra day in cycle year 15 before the common year 16", () => {
-  const leapMonthEnd = { year: 1485, month: 12, day: 30 };
-  const nextYear = { year: 1486, month: 1, day: 1 };
-  const april29 = { year: 2063, month: 4, day: 29 };
-  const april30 = { year: 2063, month: 4, day: 30 };
+test("T-CAL-002 places the extra day in cycle year 16 after the common year 15", () => {
+  const fixtures = [
+    { hijri: { year: 1485, month: 12, day: 29 }, gregorian: { year: 2063, month: 4, day: 28 } },
+    { hijri: { year: 1486, month: 1, day: 1 }, gregorian: { year: 2063, month: 4, day: 29 } },
+    { hijri: { year: 1486, month: 12, day: 30 }, gregorian: { year: 2064, month: 4, day: 17 } },
+    { hijri: { year: 1487, month: 1, day: 1 }, gregorian: { year: 2064, month: 4, day: 18 } },
+  ];
 
-  assert.deepEqual(ordinalToHijri(gregorianToOrdinal(april29)), leapMonthEnd);
-  assert.deepEqual(ordinalToGregorian(hijriToOrdinal(nextYear)), april30);
-  assert.equal(hijriToOrdinal(nextYear) - hijriToOrdinal(leapMonthEnd), 1);
-  assert.equal(hijriToOrdinal({ year: 1486, month: 12, day: 30 }), null);
+  for (const { hijri, gregorian } of fixtures) {
+    const ordinal = gregorianToOrdinal(gregorian);
+    assert.equal(hijriToOrdinal(hijri), ordinal);
+    assert.deepEqual(ordinalToHijri(ordinal), hijri);
+  }
+  assert.equal(hijriToOrdinal({ year: 1485, month: 12, day: 30 }), null);
 });
 
 test("T-CAL-002 builds full month grids at 29-day and 30-day boundaries", () => {
@@ -54,8 +59,8 @@ test("T-CAL-002 builds full month grids at 29-day and 30-day boundaries", () => 
     { year: 1447, month: 8, length: 29 },
     { year: 1447, month: 9, length: 30 },
     { year: 1447, month: 10, length: 29 },
-    { year: 1485, month: 12, length: 30 },
-    { year: 1486, month: 12, length: 29 },
+    { year: 1485, month: 12, length: 29 },
+    { year: 1486, month: 12, length: 30 },
   ];
 
   for (const { year, month, length } of cases) {

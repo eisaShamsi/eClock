@@ -80,6 +80,32 @@ test("keeps recurring events on source dates when clipping December–January ar
   assert.equal(layer(wheel, "season").filter(s => s.startDay <= wheel.topDay && wheel.topDay < s.endDay)[0].en, "Spring (Sayf)");
 });
 
+test("matches the Hijri Calendar v5.0 boundaries for the traditional rings", () => {
+  const year = 2026;
+  const wheel = createDurorYear(year);
+  // Direct date fixtures from site/hijri.js in a35b13f, with the Liwa Suhail reference.
+  const fixtures = [
+    ["zodiac", "الحمل", [3, 21], [4, 19]],
+    ["anwa", "الدبران", [6, 20], [7, 2]],
+    ["winds", "هبايب سهيل", [8, 15], [9, 22]],
+    ["marine", "ضربة الكوي", [12, 10], [12, 20]],
+    ["seasons", "كنة الثريا", [4, 28], [6, 6]],
+    ["palms", "الخرائف (الجني)", [8, 1], [8, 31]],
+    ["birds", "السمان والقميري", [9, 4], [9, 30]],
+    ["astronomy", "غروب الثريا (كنة الثريا)", [4, 28], [4, 28]],
+  ];
+  for (const [id, name, [startMonth, startDate], [endMonth, endDate]] of fixtures) {
+    const start = getDurorReading({ year, month: startMonth, day: startDate }).selectedDay;
+    const end = getDurorReading({ year, month: endMonth, day: endDate }).selectedDay;
+    const segments = layer(wheel, id);
+    const containsName = (index) => activeSegments(segments, index).some(({ ar }) => ar === name);
+    assert.equal(containsName(start - 1), false, id);
+    assert.equal(containsName(start), true, id);
+    assert.equal(containsName(end), true, id);
+    assert.equal(containsName(end + 1), false, id);
+  }
+});
+
 test("covers the civil year once in each continuous band", () => {
   for (const year of [1, 622, 2024, 2026, 9999]) {
     const model = createDurorYear(year);

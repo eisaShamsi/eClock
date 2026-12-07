@@ -205,21 +205,21 @@ test("T-CAL-003 follows the Hijri month at Dubai midnight while the device is st
 
 test("T-CAL-004 navigates Hijri months and years while preserving the displayed day marker", () => {
   const calendar = createCalendarState();
-  calendar.setToday({ year: 2063, month: 4, day: 29 });
+  calendar.setToday({ year: 2063, month: 4, day: 28 });
   calendar.setCalendar("hijri");
-  const leapMonth = assertView(calendar, 1485, 12, 30);
+  const commonMonth = assertView(calendar, 1485, 12, 29);
+  assert.ok(!commonMonth.weeks.flat().includes(30));
 
   assert.equal(calendar.navigate(1), true);
   assertView(calendar, 1486, 1, null);
   assert.equal(calendar.navigate(-1), true);
-  assert.deepEqual(assertView(calendar, 1485, 12, 30), leapMonth);
+  assert.deepEqual(assertView(calendar, 1485, 12, 29), commonMonth);
 
   assert.equal(calendar.navigate(12), true);
-  const commonMonth = assertView(calendar, 1486, 12, null);
-  assert.ok(commonMonth.weeks.flat().includes(29));
-  assert.ok(!commonMonth.weeks.flat().includes(30));
+  const leapMonth = assertView(calendar, 1486, 12, null);
+  assert.ok(leapMonth.weeks.flat().includes(30));
   assert.equal(calendar.navigate(-12), true);
-  assert.deepEqual(assertView(calendar, 1485, 12, 30), leapMonth);
+  assert.deepEqual(assertView(calendar, 1485, 12, 29), commonMonth);
 });
 
 test("T-CAL-005 switches a browsed month using its first civil day and restores today's selected-zone month", () => {

@@ -40,6 +40,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Candidate `0.5.0 (9)` schedules bundled adhan in native Swift on iPad using prayer instants for up to three civil days. Playback follows live time in the foreground, stops on backgrounding, and skips missed calls. Fajr keeps its distinct recording. Imported recordings retain the JavaScript due-minute trigger. [Adhan design](docs/SDD.md#prayer-times) · [Recording credits](app/assets/audio/credits.html)
+- Sync the calculated Hijri date cycle and prayer-time model to Hijri Calendar `a35b13f`. Verify the Dirat Al-Duror seasonal tables and Suhail model against the same source, and render the Hijri ring from the revised tabular dates. [Calculation source status](docs/APP-STORE-RELEASE.md#release-status)
 - Candidate `0.5.0 (8)` lists saved alarms vertically under the Alarms button and gives Arabic labels and alarm names room to shape and wrap. It retains Build 6 singleton migration and defaults prior alarm entries to daily repeat.
 - The iPad dashboard disables double-tap zoom and preserves pinch zoom.
 - Calendar day numerals grow to fit the available cell space in portrait and landscape. Paired cells keep both dates visible, with the secondary numeral smaller.

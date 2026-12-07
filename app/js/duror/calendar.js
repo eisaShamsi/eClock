@@ -5,8 +5,8 @@ import { hijriDateOnCivilDay, isHijriAdjustment } from "../calendar/modes.js";
 import { DUROR_LAYERS } from "./layers.js";
 import { SUHAIL_REFERENCE } from "./suhail.js";
 
-// The traditional Aug 15 reference and the Dirat wheel are from Eisa Rashid ALSHAMSI's Hijri Calendar.
-// https://github.com/eisaShamsi/hijri-calendar/blob/0436e32a4bf12e70bea8d3bc0d2d32893f990dd6/DIRAT_DUROR_SPEC.md
+// The traditional Aug 15 reference and wheel specification are from Eisa Rashid ALSHAMSI's Hijri Calendar v5.0.
+// https://github.com/eisaShamsi/hijri-calendar/blob/a35b13f8f78ccd08ba5496b59eb261e6a683654c/DIRAT_DUROR_SPEC.md
 const LAYER_ORDER = [
   "season", "zodiac", "anwa", "duror", "winds", "marine", "seasons",
   "palms", "birds", "astronomy", "gregorian", "hijri",

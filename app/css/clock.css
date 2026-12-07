@@ -308,6 +308,7 @@ body {
 }
 
 .clock-face {
+  --clock-text-growth: 5px;
   --clock-size: clamp(2rem, min(22cqi, 25vh), 12.5rem);
   --clock-with-seconds-size: clamp(1.75rem, min(15cqi, 23vh), 11rem);
   container-type: inline-size;
@@ -338,8 +339,8 @@ body {
 .clock-time {
   display: block;
   margin-block: 0.075em 0.12em;
-  font-size: calc(3rem * var(--font-scale));
-  font-size: min(var(--clock-width-limit, 28cqi), max(1.75rem, calc(var(--clock-size-limit, 100vmax) - var(--clock-action-space, 0px))), calc(var(--clock-size) * var(--font-scale)));
+  font-size: calc(3rem * var(--font-scale) + var(--clock-text-growth));
+  font-size: calc(min(var(--clock-width-limit, 28cqi), max(1.75rem, calc(var(--clock-size-limit, 100vmax) - var(--clock-action-space, 0px))), calc(var(--clock-size) * var(--font-scale))) + var(--clock-text-growth));
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
@@ -347,7 +348,7 @@ body {
 }
 
 body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
-  font-size: min(var(--clock-seconds-width-limit, 19cqi), max(1.75rem, calc(var(--clock-size-limit, 100vmax) - var(--clock-action-space, 0px))), calc(var(--clock-with-seconds-size) * var(--font-scale)));
+  font-size: calc(min(var(--clock-seconds-width-limit, 19cqi), max(1.75rem, calc(var(--clock-size-limit, 100vmax) - var(--clock-action-space, 0px))), calc(var(--clock-with-seconds-size) * var(--font-scale))) + var(--clock-text-growth));
 }
 
 .clock-time[data-hour-cycle="h23"] #clock-value,
@@ -385,13 +386,13 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 .clock-weekday,
 .clock-date {
-  font-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale));
+  font-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale) + var(--clock-text-growth));
 }
 
 .clock-secondary-date {
   margin-block-start: 0.125rem;
   color: var(--color-secondary-calendar);
-  font-size: calc(clamp(0.875rem, min(2.25vw, 3.5vh), 1.625rem) * var(--font-scale));
+  font-size: calc(clamp(0.875rem, min(2.25vw, 3.5vh), 1.625rem) * var(--font-scale) + var(--clock-text-growth));
 }
 
 .clock-weekday[hidden],
@@ -499,6 +500,10 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
     --clock-date-width-limit: 6.75cqi;
     --clock-secondary-width-limit: 5.8cqi;
   }
+
+  :root[data-platform="ipad"] body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
+    letter-spacing: -0.036em;
+  }
 }
 
 :root[data-platform="ipad"] .clock-time {
@@ -530,16 +535,34 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 }
 
 :root[data-platform="ipad"] :is(.clock-weekday, .clock-date) {
-  font-size: min(calc(2rem * var(--font-scale)), var(--clock-date-width-limit, 4.9cqi), 9cqh);
+  font-size: calc(min(calc(2rem * var(--font-scale)), var(--clock-date-width-limit, 4.9cqi), 9cqh) + var(--clock-text-growth));
 }
 
 :root[data-platform="ipad"] .clock-secondary-date {
-  font-size: min(calc(1.5rem * var(--font-scale)), var(--clock-secondary-width-limit, 4.1cqi), 7cqh);
+  font-size: calc(min(calc(1.5rem * var(--font-scale)), var(--clock-secondary-width-limit, 4.1cqi), 7cqh) + var(--clock-text-growth));
 }
 
 :root[data-platform="ipad"] #zone-status:not(:empty) {
   margin-block-start: 0.25rem;
   font-size: min(calc(1rem * var(--font-scale)), 3.5cqi, 5.75cqh);
+}
+
+@media (orientation: portrait) and (min-width: 46rem) and (max-height: 75rem) {
+  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-time {
+    margin-block: 0;
+  }
+
+  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) :is(.clock-weekday, .clock-date) {
+    line-height: 1.11;
+  }
+
+  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-weekday {
+    margin-block-end: 0;
+  }
+
+  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-secondary-date {
+    margin-block-start: 0;
+  }
 }
 
 @media (max-width: 46rem), (max-height: 46rem) {

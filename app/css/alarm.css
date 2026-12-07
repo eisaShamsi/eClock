@@ -1,6 +1,6 @@
 .alarm-open {
   align-self: center;
-  margin-block-start: 0.25rem;
+  margin-block-start: calc(0.25rem + 3px);
   font-size: min(1em, 1.125rem);
 }
 
@@ -56,6 +56,17 @@
 @media (min-width: 46rem) and (min-height: 46rem) {
   :root[data-platform="ipad"] .clock-face {
     --clock-action-space: calc(3rem + var(--alarm-roster-size, 0) * 1rem);
+  }
+}
+
+@media (orientation: portrait) and (min-width: 46rem) and (max-height: 75rem) {
+  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .alarm-roster {
+    gap: 1px;
+    margin-block-start: 0.125rem;
+  }
+
+  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .alarm-summary {
+    padding-block: 0;
   }
 }
 

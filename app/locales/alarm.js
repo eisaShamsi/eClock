@@ -584,10 +584,11 @@ const repeatMessages = {
 };
 
 export function alarmMessagesFor(locale) {
+  const resolvedLocale = Object.hasOwn(messages, locale) ? locale : "ar-AE";
   const [
     title, enable, time, tone, preview, twinBell, digitalBeep, risingChime, scheduleNote,
     notifications, notificationNote, denied, unavailable, ringing, stop,
-  ] = Object.hasOwn(messages, locale) ? messages[locale] : messages["ar-AE"];
+  ] = messages[resolvedLocale];
   const [
     listTitle, add, close, name, remove, empty, limit, authorized, classicBell, westminster, radioBuzzer,
   ] = Object.hasOwn(editorMessages, locale) ? editorMessages[locale] : editorMessages["ar-AE"];
@@ -595,6 +596,7 @@ export function alarmMessagesFor(locale) {
     enableAlarm, zoneNote, notificationBody, repeat, once, daily, weekly, onceNote, pickDays, enabled, disabled,
   ] = Object.hasOwn(repeatMessages, locale) ? repeatMessages[locale] : repeatMessages["ar-AE"];
   return {
+    launcher: resolvedLocale === "ar-AE" ? "المنبه" : title,
     title, enable, time, tone, preview, scheduleNote, notifications, notificationNote,
     denied, unavailable, ringing, stop, notificationBody,
     listTitle, add, close, name, remove, empty, limit, authorized,

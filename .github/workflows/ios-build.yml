@@ -62,7 +62,13 @@ jobs:
               assert info.get(key) == value, (key, info.get(key), value)
           assert info.get("NSFaceIDUsageDescription")
           assert b"--eclock-ci-smoke" not in (app / info["CFBundleExecutable"]).read_bytes()
-          assert (app / "PrivacyInfo.xcprivacy").is_file()
+          with (app / "PrivacyInfo.xcprivacy").open("rb") as file:
+              privacy = plistlib.load(file)
+          assert privacy["NSPrivacyTracking"] is False and privacy["NSPrivacyCollectedDataTypes"] == [], privacy
+          assert {
+              "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+              "NSPrivacyAccessedAPITypeReasons": ["35F9.1"],
+          } in privacy["NSPrivacyAccessedAPITypes"], privacy
           assert filecmp.cmp("LICENSE", app / "LICENSE", shallow=False)
           adhan_recordings = ["adhan.mp3", "adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3", "credits.html"]
           for name in ["index.html", "js/main.js", *(f"assets/audio/{filename}" for filename in adhan_recordings)]:
@@ -139,6 +145,10 @@ jobs:
           assert {
               "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
               "NSPrivacyAccessedAPITypeReasons": ["CA92.1"],
+          } in privacy["NSPrivacyAccessedAPITypes"], privacy
+          assert {
+              "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+              "NSPrivacyAccessedAPITypeReasons": ["35F9.1"],
           } in privacy["NSPrivacyAccessedAPITypes"], privacy
 
           def inventory(root):

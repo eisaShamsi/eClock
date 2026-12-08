@@ -42,6 +42,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Build `0.5.0 (11)` links to the bilingual privacy policy from About and declares the local elapsed-time measurement used by the quartz tick in the Apple privacy manifest.
 - Build `0.5.0 (10)` uses the native iPad viewport to place the clock above the calendar in portrait. Increase the date-to-Alarm gap by 10 CSS pixels.
 - The clock uses a singular Alarm button with 3 extra CSS pixels of space below the date. The main clock digits, weekday, and dates grow by 5 CSS pixels. The 12-hour clock with seconds can use a smaller increase when Noto Sans Arabic reaches the available width.
 - Candidate `0.5.0 (9)` schedules bundled adhan in native Swift on iPad using prayer instants for up to three civil days. Playback follows live time in the foreground, stops on backgrounding, and skips missed calls. Fajr keeps its distinct recording. Imported recordings retain the JavaScript due-minute trigger. [Adhan design](docs/SDD.md#prayer-times) · [Recording credits](app/assets/audio/credits.html)

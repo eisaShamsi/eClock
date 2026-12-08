@@ -215,6 +215,10 @@ body {
   margin-inline: auto;
 }
 
+.app-privacy a {
+  color: var(--color-accent);
+}
+
 .app-privacy p {
   text-align: start;
 }

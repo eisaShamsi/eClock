@@ -5,6 +5,7 @@ export function createApplicationView(document, platform) {
     [name, document.getElementById(`app-${name}`)]
   ));
   labels.push(
+    ["privacy", document.getElementById("app-privacy-link")],
     ["autoDim", document.getElementById("app-auto-dim")],
     ["autoDimNote", document.getElementById("app-auto-dim-note")],
     ["interruptionsGuide", document.getElementById("app-interruptions-guide")],

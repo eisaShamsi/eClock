@@ -148,7 +148,7 @@
 }
 
 @container (max-width: 13rem) {
-  .analog-dial .astronomy-display[data-solar="available"] .astronomy-solar-times {
+  :root:not([data-analog-face="instrument"]) .analog-dial .astronomy-display[data-solar="available"] .astronomy-solar-times {
     display: grid;
     justify-items: center;
     gap: 0;

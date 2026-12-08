@@ -694,6 +694,10 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       const secondsSetting = document.getElementById("digital-seconds-setting");
       const secondsOption = document.getElementById("show-seconds");
       const tickOption = document.getElementById("play-clock-tick");
+      const astronomy = document.getElementById("astronomy-display");
+      const moon = document.getElementById("astronomy-moon");
+      const sunrise = document.getElementById("astronomy-sunrise");
+      const sunset = document.getElementById("astronomy-sunset");
       const change = (element, value) => {
         element.value = value;
         element.dispatchEvent(new Event("change", { bubbles: true }));
@@ -705,9 +709,15 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         localStorage.setItem(settingsKey, JSON.stringify({
           ...settings, schemaVersion: 1,
           clock: { ...settings.clock, showSeconds: false },
+          calendar: { ...settings.calendar, prayerCityId: "292968", showPrayerTimes: false },
           display: { ...settings.display, clockStyle: "digital", analogFace: "classic", playClockTick: false },
         }));
         reloadSettings();
+        const alarmLauncher = document.getElementById("alarm-open");
+        if (astronomy.hidden || astronomy.getBoundingClientRect().top < alarmLauncher.getBoundingClientRect().bottom - 1
+            || !sunrise.dateTime || !sunset.dateTime || !document.getElementById("prayer-times").hidden) {
+          throw new Error("Digital astronomy did not show local solar times below the alarm independently of prayer times");
+        }
         change(styleSelect, "analog");
         if (faceSelect.value !== "classic" || tickOption.checked || tickOption.disabled || !secondsSetting.hidden) {
           throw new Error("Classic did not expose its optional tick independently of digital seconds");
@@ -723,6 +733,13 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
             || root.dataset.analogFace !== "instrument" || dial.getAttribute("aria-hidden") !== "true"
             || dial.querySelector(".analog-hand-second").hidden || Math.abs(launcher.top - date.bottom - 17) > 1) {
           throw new Error("The analog dial, date or alarm did not render in the dashboard");
+        }
+        const pivot = dial.querySelector(".analog-pivot").getBoundingClientRect();
+        const moonBounds = moon.getBoundingClientRect();
+        const sameAxis = Math.abs(moonBounds.left + moonBounds.width / 2 - pivot.left - pivot.width / 2) <= 1;
+        if (!dial.contains(astronomy) || moonBounds.top < pivot.bottom - 1 || !sameAxis
+            || document.getElementById("astronomy-analog-summary").hidden) {
+          throw new Error("Analog astronomy did not position the moon below the hands or expose an accessible summary");
         }
         reloadSettings();
         if (styleSelect.value !== "analog" || faceSelect.value !== "instrument") {
@@ -750,6 +767,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         change(styleSelect, "digital");
         if (!dial.hidden || !faceSetting.hidden || secondsSetting.hidden || secondsOption.checked) {
           throw new Error("Digital mode did not restore its own seconds setting");
+        }
+        if (dial.contains(astronomy) || !document.getElementById("astronomy-analog-summary").hidden) {
+          throw new Error("Digital astronomy did not return to the clock details");
         }
         const quiet = tickCount();
         await new Promise(resolve => setTimeout(resolve, 1100));
@@ -1043,7 +1063,8 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         locale: document.documentElement.lang, localStorage: true, indexedDB: true,
         nativeDisplayFit: true, nativeHeaderControls: true, nativeAlarm: true, nativeAdhan: true,
         nativeGuidedAccessStatus: true, nativePhotoScreensaver: true, nativeAppControlsProtection: true,
-        nativeScheduledAdhan: true, nativeAnalogClock: true, nativeDisplayOrientation: true, nativeQuartzTick: true
+        nativeScheduledAdhan: true, nativeAnalogClock: true, nativeDisplayOrientation: true, nativeQuartzTick: true,
+        nativeAstronomy: true
       };
     } catch (error) {
       return { ok: false, phase, origin, webKitOrigin, error: String(error) };

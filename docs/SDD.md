@@ -26,6 +26,7 @@ app/
     platform.js              Platform metadata, location and alarm adapters
     clock/                   System clock, scheduling and time-zone adapter
     alarm/                   Daily alarm records, matching and bundled tone playback
+    astronomy/               Solar and lunar ephemerides and local event calculations
     calendar/                Gregorian/Hijri dates, grid and navigation
     i18n/                    Locale loading, messages, formatters and preferences
     settings/                Defaults, validation, migration and storage
@@ -62,6 +63,12 @@ The dial uses the same selected-zone hour, minute, and second fields as the digi
 
 Classic pairs an ivory dial and a brass-colored bezel with green luminous hands. Instrument uses a dark face, pale markers, and numerals at the four cardinal points. Railway uses larger numerals, a double minute track, and amber accents in the dark theme. The three original designs draw on historical luminous hands and legible marker geometry. [Ingersoll luminous alarm clock](https://www.britishmuseum.org/collection/object/H_1983-1012-2) · [Ritz Italora Optic](https://www.britishmuseum.org/collection/object/H_2014-8024-660) · [Ebauches luminous dial](https://www.britishmuseum.org/collection/object/H_1987-1012-52)
 
+### Lunar phase and local solar events
+
+Derive the current lunar phase and illuminated fraction from the Sun–Moon–observer geometry in the Meeus ephemeris adapted from the founder's archived Hijri Calendar. The eight phase names describe the progression through new moon, the waxing phases, full moon, and the waning phases. With a usable site, orient the lit portion relative to the observer's local vertical. Without coordinates, use the conventional waxing-right and waning-left presentation. Render the phase graphic below the digital clock's Alarm controls or below the pivot of the selected analog dial. Expose a localized text equivalent for the phase and both event times outside the analog dial's decorative graphics. [Ephemeris](../app/js/astronomy/ephemeris.js) · [Calculation source revision](#calculation-source-revision)
+
+Settings → Location provides the site shared by the astronomy and prayer views. A saved city supplies coordinates and an IANA time zone. A usable device fix uses the device's time zone. Permission prompts require an explicit action in Settings. The app may restore an already authorized fix when no city is selected. Search the site's current civil day for the rising and setting Sun crossing the standard geometric altitude of −0.8333° for its center. This standard horizon accounts for typical refraction and the Sun's radius. Report calculated times independently of terrain and prayer-method offsets. Format each available event in the site's zone with the clock's hour cycle and numeral preference. The site and live date govern the calculation during calendar previews and clock-zone changes. Represent unavailable sunrise or sunset with a dash and localized text. Manual city selection and the astronomy calculations use bundled resources. [Sunrise and sunset definition](https://aa.usno.navy.mil/faq/RST_defs) · [Acceptance procedure](TEST-PLAN.md#t-ui-012)
+
 ### Alarms
 
 Store an ordered list of up to four alarms in local preferences. Each entry has a stable identifier, optional name, enabled state, wall-clock time, tone, repeat mode, and any relevant weekday selections or one-time date. Stack the list beneath the clock's Alarm button and isolate names bidirectionally so Arabic labels and mixed-script names keep their shaping. The button opens a separate editor. Migrate a Build 6 singleton if it was enabled or its time or tone differs from the former default. Unchanged singleton defaults produce an empty list. A new entry starts disabled at `07:00` with daily repeat and the twin-bell tone. Build 7 entries without repeat data stay daily. Store weekly selections as unique indexes from 0 for Sunday to 6 for Saturday independently of the display's first weekday. [Alarm records](../app/js/alarm/records.js) · [Original tone files and license](../app/assets/audio/alarms/SOURCES.md)
@@ -96,7 +103,7 @@ The manual correction control follows the founder's Hijri Calendar's minus, disp
 
 ### Prayer times
 
-The optional daily schedule sits below the month grid and defaults to off. A dedicated Prayer times group in Settings contains the visibility switch, a city field that shows suggestions as the user types, and an explicit location button. Store the visibility setting and the selected public city identifier. Selecting a city discards a pending location response and restores the manual schedule on reload. When no city is selected, a reload may request a fresh fix if location permission is already granted. The native app requests system permission through Core Location. Device coordinates stay in session memory. The app sends no coordinates or network requests to a prayer or geocoding service.
+The optional daily schedule sits below the month grid and defaults to off. The Prayer times group in Settings contains the visibility and adhan controls. The shared Location group contains the city search field and an explicit device-location button. Store the schedule visibility and selected public city identifier independently. Selecting a city discards a pending device-location response and restores that city on reload. The native app requests system permission through Core Location. Device coordinates stay in session memory. The app sends no coordinates or network requests to a prayer or geocoding service.
 
 The local GeoNames subset includes 7,512 cities, with eight UAE favorites and a searchable international catalog. Each preset supplies coordinates, an IANA zone, and available elevation. Display the manual city name above the schedule. For a device fix, display the approximate name of the nearest catalog city within 60 km when available. [GeoNames export and license](https://www.geonames.org/export/) · [Bundled catalog provenance](../app/js/prayer/geonames-cities.js)
 
@@ -110,7 +117,7 @@ Store the adhan playback switch separately within Prayer times settings. It defa
 
 Request the `AVAudioSession` playback category for the recording so the call can be heard in Silent Mode at the device's media volume and current audio output. A visible iPad scene can play during transient inactivity. Retry failed JavaScript schedule submissions while the document is visible. Treat retries as submissions of the same plan to preserve native ownership and avoid duplicate playback. Check scene activation and actual window attachment when arming the native timer. Temporary playback failures can retry within the matching minute. Remember handled instants so Stop, refresh, or clock correction cannot replay an already handled call in the session. Opt-out, hiding the schedule, or leaving the foreground ends playback and cancels pending attempts. Skip calls missed in the background; the foreground timer uses upcoming events on return. Pause an eligible scheduled call during an audio interruption. If iPadOS allows resumption while the call is still eligible, resume from the paused position. End the call if media services reset and reactivate the shared playback session on the next eligible start. Full adhan recordings are foreground audio. A standard iPadOS notification uses a custom sound shorter than 30 seconds. [Apple playback audio session](https://developer.apple.com/documentation/avfaudio/avaudiosession/category-swift.struct/playback) · [Apple custom notification sounds](https://developer.apple.com/documentation/usernotifications/unnotificationsound) · [Adhan verification](TEST-PLAN.md#t-cal-016)
 
-If no manual city is saved and iPadOS has already granted location permission, restore the prayer fix after launch or foreground activation. An automatic restoration never requests authorization, and coordinates stay in memory.
+If no manual city is saved and iPadOS has already granted location permission, the shared location path can restore a device fix after launch or foreground activation.
 
 #### Adhan recording selection and stop
 
@@ -134,7 +141,7 @@ Use the original Zayed piecewise model from 12° through 36° N. For valid coord
 
 ### Calculation source revision
 
-Build 9 uses Hijri Calendar `a35b13f8f78ccd08ba5496b59eb261e6a683654c`, the revision recorded in the archive supplied by the owner. The source files for these adaptations are `site/hijri.js`, `site/prayer-times.js`, and the Dirat Al-Duror specification and wheel in `site/app.js`. The wheel data and Zayed equation agree with the preceding reference. The Hijri ring follows the new tabular result and retains the eClock manual adjustment. [Official Hijri Calendar site](https://hijricalander.com/) · [Release status](APP-STORE-RELEASE.md#release-status)
+Build 9 uses Hijri Calendar `a35b13f8f78ccd08ba5496b59eb261e6a683654c`, the revision recorded in the archive supplied by the owner. The source files for these adaptations are `site/hijri.js`, `site/prayer-times.js`, and the Dirat Al-Duror specification and wheel in `site/app.js`. The wheel data and Zayed equation agree with the preceding reference. The Hijri ring follows the new tabular result and retains the eClock manual adjustment. The astronomy display adapts the Meeus-based solar and lunar ephemerides in lines 3151–3353 of the archived `site/hijri.js` from the same revision. [Official Hijri Calendar site](https://hijricalander.com/) · [Release status](APP-STORE-RELEASE.md#release-status)
 
 ## Internationalization
 

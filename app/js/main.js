@@ -1,4 +1,6 @@
+import { astronomyMessagesFor } from "../locales/astronomy.js";
 import { prayerMessagesFor } from "../locales/prayer.js";
+import { createAstronomyProjection } from "./astronomy/projection.js";
 import { CALENDAR_MODES } from "./calendar/modes.js";
 import { createCalendarState } from "./calendar/state.js";
 import { createClockController } from "./clock/controller.js";
@@ -24,6 +26,7 @@ import { createAlarmController } from "./ui/alarm-controller.js";
 import { createAnalogClockView } from "./ui/analog-clock-view.js";
 import { createAppLockView } from "./ui/app-lock-view.js";
 import { createApplicationView } from "./ui/application-view.js";
+import { createAstronomyView } from "./ui/astronomy-view.js";
 import { createCalendarSettings } from "./ui/calendar-settings.js";
 import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from "./ui/calendar-view.js";
 import { createClockView } from "./ui/clock-view.js";
@@ -79,6 +82,8 @@ const hourCycleSelect = form.elements.namedItem("hourCycle");
 const timeZoneSelect = form.elements.namedItem("timeZoneChoice");
 const firstWeekdaySelect = form.elements.namedItem("firstWeekday");
 const prayerTimesOption = form.elements.namedItem("showPrayerTimes");
+const locationSettingsHeading = document.getElementById("location-settings-heading");
+const locationNote = document.getElementById("prayer-location-note");
 const adhanAudioButton = document.getElementById("adhan-enable-audio");
 const fontScaleSelect = form.elements.namedItem("fontScale");
 const primaryCalendarSelect = form.elements.namedItem("primaryCalendar");
@@ -93,6 +98,8 @@ const adjustmentReset = document.getElementById("hijri-adjustment-reset");
 const applyLanguage = createLanguageView(document, form.elements.namedItem("locale"), firstWeekdaySelect);
 const applicationView = createApplicationView(document, platform);
 const durorPage = createDurorPage(document, platform.geolocation, () => controller.refresh());
+const renderAstronomy = createAstronomyView(document);
+const projectAstronomy = createAstronomyProjection();
 let messages;
 let selectTimeZone;
 let renderCalendar;
@@ -112,7 +119,7 @@ const renderPrayer = createPrayerView(document, {
     return `${name} · ${country}`;
   },
   onSelectCity(city) {
-    prayerLocation.clear();
+    deviceLocation.clear();
     updatePreference("prayerCityId", city.id);
   },
   onAdhanFile(kind, file) {
@@ -123,10 +130,11 @@ const renderPrayer = createPrayerView(document, {
     controller.refresh();
   },
 });
-const prayerLocation = createDeviceLocation(platform.geolocation, () => {
-  if (prayerLocation.state.position && prayerCity) updatePreference("prayerCityId", null);
+const deviceLocation = createDeviceLocation(platform.geolocation, () => {
+  if (deviceLocation.state.position && prayerCity) updatePreference("prayerCityId", null);
   else controller.refresh();
 });
+deviceLocation.setEnabled(true);
 const projectPrayer = createPrayerSchedule();
 const isAdhanDue = createAdhanTiming();
 const adhanAudio = createAdhanAudio({
@@ -163,6 +171,9 @@ function synchronizeControls(requestAlarmPermission = false) {
     applyLanguage(messages);
     applicationView.applyLanguage(messages.locale);
     appLock.applyLanguage(messages.locale);
+    const astronomyMessages = astronomyMessagesFor(messages.locale);
+    locationSettingsHeading.textContent = astronomyMessages.location;
+    locationNote.textContent = astronomyMessages.locationNote;
     selectTimeZone = createTimeZoneSelect(timeZoneSelect, getSelectableTimeZones(), messages);
     renderCalendar = createCalendarView(document, messages);
     renderClock = createClockView(document, messages);
@@ -177,14 +188,13 @@ function synchronizeControls(requestAlarmPermission = false) {
     showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
   } = resolvedPreferences;
   prayerTimesOption.checked = showPrayerTimes;
-  prayerLocation.setEnabled(showPrayerTimes);
   if (!showPrayerTimes || !playAdhan) {
     adhanAudio.stop();
     bundledAdhan?.update([]);
   }
   adhanAudio.select(adhanRecordingId);
   const nextPrayerCity = getCity(prayerCityId);
-  if (nextPrayerCity && nextPrayerCity !== prayerCity) prayerLocation.clear();
+  if (nextPrayerCity && nextPrayerCity !== prayerCity) deviceLocation.clear();
   prayerCity = nextPrayerCity;
   hourCycleSelect.value = hourCycle;
   for (const option of hourCycleSelect.options) {
@@ -225,11 +235,13 @@ function synchronizeControls(requestAlarmPermission = false) {
 }
 
 function renderPrayerTimes(instantMs, preferences, selectedDate) {
-  const { enabled, status, position } = prayerLocation.state;
-  const location = enabled ? prayerCity ?? position : null;
-  const liveSchedule = projectPrayer(instantMs, location, preferences);
+  const { status, position } = deviceLocation.state;
+  const location = prayerCity ?? position;
+  const enabled = preferences.showPrayerTimes;
+  const prayerPosition = enabled ? location : null;
+  const liveSchedule = projectPrayer(instantMs, prayerPosition, preferences);
   const { times, active } = selectedDate
-    ? projectPrayer(instantMs, location, preferences, selectedDate) : liveSchedule;
+    ? projectPrayer(instantMs, prayerPosition, preferences, selectedDate) : liveSchedule;
   const prayerMessages = prayerMessagesFor(preferences.locale);
   const playAdhan = preferences.playAdhan;
   const adhanEnabled = enabled && playAdhan;
@@ -265,7 +277,7 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
     : !liveSchedule.adhanEvents.length ? "calculationUnavailable" : audioStatus;
   renderPrayer({
     enabled, cityName, times, selectedCity: prayerCity,
-    status: settled && (prayerCity || position) ? (times ? "ready" : "calculationUnavailable") : status,
+    status: settled && location ? (enabled && !times ? "calculationUnavailable" : "ready") : status,
     playAdhan, adhanStatus: adhanEnabled ? scheduleStatus : null,
     activePrayer: active?.name ?? null, adhanRecordingId: preferences.adhanRecordingId,
     adhanPlaying: adhanAudio.playing || bundledAdhan?.playing,
@@ -326,6 +338,7 @@ const controller = createClockController({
       analogClock.setNumberingSystem(numberingSystem);
       analogClock.render(snapshot);
     }
+    renderAstronomy(projectAstronomy(snapshot.instantMs, prayerCity ?? deviceLocation.state.position, preferences));
     renderCalendar(calendar.getView(firstWeekday), preferences, calendar.selectedOrdinal);
     durorPage.render(gregorianDate, preferences, messages);
     alarm.tick(snapshot);
@@ -375,7 +388,7 @@ form.addEventListener("change", (event) => {
 window.addEventListener("pointerdown", activateQuartz);
 window.addEventListener("keydown", activateQuartz);
 
-document.getElementById("prayer-refresh-location").addEventListener("click", prayerLocation.request);
+document.getElementById("prayer-refresh-location").addEventListener("click", deviceLocation.request);
 adhanAudioButton.addEventListener("click", (event) => {
   if (event.isTrusted && settings.preferences.showPrayerTimes && settings.preferences.playAdhan) adhanAudio.activate();
 });
@@ -386,6 +399,7 @@ document.getElementById("adhan-stop").addEventListener("click", () => {
 });
 document.getElementById("app-reset").addEventListener("click", () => {
   settings.reset();
+  deviceLocation.clear();
   calendar.returnToToday();
   synchronizeControls();
   controller.refresh();
@@ -434,7 +448,7 @@ function updateVisibility() {
     alarm.resume();
     controller.resume();
     photoScreensaver.resume();
-    restorePrayerLocation();
+    restoreDeviceLocation();
   }
 }
 
@@ -453,20 +467,20 @@ window.addEventListener("focus", () => {
 });
 window.addEventListener("eclockforegroundactive", () => {
   if (!document.hidden) controller.refresh();
-  restorePrayerLocation();
+  restoreDeviceLocation();
 });
 
 synchronizeControls();
 updateVisibility();
 
-async function restorePrayerLocation() {
-  const needsLocation = () => !document.hidden && prayerLocation.state.enabled && !prayerCity
-    && !["locating", "ready"].includes(prayerLocation.state.status);
+async function restoreDeviceLocation() {
+  const needsLocation = () => !document.hidden && !prayerCity
+    && !["locating", "ready"].includes(deviceLocation.state.status);
   if (!needsLocation()) return;
   try {
     const permission = await platform.locationPermission();
     if (permission === "granted" && needsLocation()) {
-      prayerLocation.request({ allowPrompt: false });
+      deviceLocation.request({ allowPrompt: false });
     }
   } catch {
     // Browsers without a permission query can still use the location button.

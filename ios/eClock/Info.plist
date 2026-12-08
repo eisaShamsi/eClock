@@ -25,7 +25,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>يستخدم eClock بصمة الوجه للتحقّق من هويتك قبل فتح أدوات التحكم المحمية.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>يستخدم eClock موقع جهازك عند الطلب لحساب أوقات الصلاة وبداية السنة السهيلية محليًا.</string>
+	<string>يستخدم eClock موقع جهازك عند الطلب لحساب أوقات الشروق والغروب والصلاة، وتوجيه وجه القمر، وحساب بداية السنة السهيلية على هذا الجهاز.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

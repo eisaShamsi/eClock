@@ -8,6 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- A live lunar phase with astronomical sunrise and sunset sits below the digital clock's Alarm controls and inside the analog dials. Choose a city or device location in the shared Location settings for astronomy and prayer times. [Astronomy design](docs/SDD.md#lunar-phase-and-local-solar-events)
 - Build `0.5.0 (10)` adds an analog clock alongside digital time. The three locally rendered faces are Classic, Instrument, and Railway. Classic is the default analog face. The optional seconds hand advances in one-second steps, with a separate audible tick setting that defaults to off.
 - A local import profile for Mishary Rashid Alafasy accepts separate regular and Fajr adhan recordings. Each prayer type uses its matching file from the device.
 - An Alarms button below the clock date opens an editor for up to four separately named and enabled alarms. A new alarm starts disabled at 07:00 with daily repeat in the clock's chosen zone. Six original tones are available offline, including three new tones. Foreground alarms due in the same minute ring in saved order, with Stop advancing the queue. [Tone sources](app/assets/audio/alarms/SOURCES.md)

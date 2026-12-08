@@ -7,6 +7,7 @@
   <title>eClock</title>
   <link rel="stylesheet" href="./css/clock.css">
   <link rel="stylesheet" href="./css/analog-clock.css">
+  <link rel="stylesheet" href="./css/astronomy.css">
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/calendar.css">
   <link rel="stylesheet" href="./css/prayer.css">
@@ -214,14 +215,10 @@
             </div>
           </div>
         </fieldset>
-        <fieldset id="prayer-settings" class="settings-group prayer-settings">
-          <legend id="prayer-settings-heading">أوقات الصلاة</legend>
-          <label class="choice">
-            <input id="show-prayer-times" name="showPrayerTimes" type="checkbox" aria-controls="prayer-settings-controls">
-            <span id="prayer-settings-label">إظهار أوقات الصلاة</span>
-          </label>
-          <div id="prayer-settings-controls" hidden>
-            <p id="prayer-location-note" class="prayer-location-note">تُحسب الأوقات على جهازك للمدينة التي تختارها أو لموقعك بعد موافقتك.</p>
+        <fieldset id="location-settings" class="settings-group prayer-settings">
+          <legend id="location-settings-heading">الموقع</legend>
+          <div>
+            <p id="prayer-location-note" class="prayer-location-note">اختر مدينة أو استخدم موقع جهازك لحساب الشروق والغروب وأوقات الصلاة على هذا الجهاز.</p>
             <div class="prayer-city-chooser">
               <label class="field">
                 <span id="prayer-city-label">المدينة</span>
@@ -236,6 +233,15 @@
               <button id="prayer-refresh-location" type="button" aria-describedby="prayer-location-note">استخدام موقعي</button>
               <p id="prayer-status" class="status" role="status" aria-atomic="true" dir="auto"></p>
             </div>
+          </div>
+        </fieldset>
+        <fieldset id="prayer-settings" class="settings-group prayer-settings">
+          <legend id="prayer-settings-heading">أوقات الصلاة</legend>
+          <label class="choice">
+            <input id="show-prayer-times" name="showPrayerTimes" type="checkbox" aria-controls="prayer-settings-controls">
+            <span id="prayer-settings-label">إظهار أوقات الصلاة</span>
+          </label>
+          <div id="prayer-settings-controls" hidden>
             <div class="prayer-adhan-settings">
               <label class="choice">
                 <input id="play-adhan" name="playAdhan" type="checkbox" aria-controls="adhan-audio-controls">
@@ -299,8 +305,8 @@
               <p lang="en" dir="ltr">Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.</p>
               <details class="app-privacy">
                 <summary id="app-privacy">سياسة الخصوصية</summary>
-                <p lang="ar" dir="rtl">لا يتطلب eClock حسابًا ولا يجمع معلومات شخصية. يُستخدم موقعك بعد موافقتك لحساب مواقيت الصلاة وبداية سهيل على الجهاز. تُحفظ الإعدادات وتسجيلات الأذان التي تضيفها في التطبيق، وتستطيع إزالة التسجيلات من الإعدادات. لا يرسل eClock موقعك أو تسجيلاتك إلى خادم.</p>
-                <p lang="en" dir="ltr">eClock requires no account and collects no personal information. With your permission, it uses your location to calculate prayer times and the start of Suhail on your device. Preferences and imported adhan recordings stay in the app. You can remove imported recordings in Settings. eClock sends neither your location nor your recordings to a server.</p>
+                <p lang="ar" dir="rtl">لا يتطلب eClock حسابًا ولا يجمع معلومات شخصية. يُستخدم موقعك بعد موافقتك لحساب أوقات الشروق والغروب والصلاة، وتوجيه وجه القمر، وحساب بداية سهيل على جهازك. تُحفظ الإعدادات وتسجيلات الأذان التي تضيفها في التطبيق، وتستطيع إزالة التسجيلات من الإعدادات. لا يرسل eClock موقعك أو تسجيلاتك إلى خادم.</p>
+                <p lang="en" dir="ltr">eClock requires no account and collects no personal information. With your permission, it uses your location to calculate sunrise, sunset, and prayer times, orient the Moon face, and calculate the start of Suhail on your device. Preferences and imported adhan recordings stay in the app. You can remove imported recordings in Settings. eClock sends neither your location nor your recordings to a server.</p>
                 <p><a id="app-privacy-link" href="https://github.com/eisaShamsi/eClock/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a></p>
               </details>
             </div>
@@ -328,6 +334,41 @@
           <time id="clock-secondary-date" class="clock-date clock-secondary-date" hidden></time>
           <button id="alarm-open" class="alarm-open" type="button" aria-haspopup="dialog" aria-controls="alarm-dialog">المنبه</button>
           <ul id="alarm-roster" class="alarm-roster" aria-label="المنبّهات" hidden></ul>
+          <div id="astronomy-display" class="astronomy-display" role="group" aria-label="القمر والشمس" hidden>
+            <span class="astronomy-phase">
+              <svg id="astronomy-moon" class="astronomy-moon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="astronomy-moon-night" cx="12" cy="12" r="10"></circle>
+                <g id="astronomy-moon-orientation">
+                  <path id="astronomy-moon-light" class="astronomy-moon-light"></path>
+                </g>
+                <circle class="astronomy-moon-rim" cx="12" cy="12" r="10"></circle>
+              </svg>
+              <span id="astronomy-phase-name" dir="auto"></span>
+            </span>
+            <span class="astronomy-solar-times">
+              <span class="astronomy-solar-event">
+                <svg class="astronomy-solar-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 19h18M6 16a6 6 0 0 1 12 0M12 9V3m-3 3 3-3 3 3"></path>
+                </svg>
+                <span id="astronomy-sunrise-label" class="astronomy-solar-label">الشروق</span>
+                <time id="astronomy-sunrise"><bdi dir="auto">—</bdi></time>
+                <span id="astronomy-sunrise-unavailable" class="visually-hidden" hidden></span>
+              </span>
+              <span class="astronomy-solar-event">
+                <svg class="astronomy-solar-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 19h18M6 16a6 6 0 0 1 12 0M12 3v6M9 6l3 3 3-3"></path>
+                </svg>
+                <span id="astronomy-sunset-label" class="astronomy-solar-label">الغروب</span>
+                <time id="astronomy-sunset"><bdi dir="auto">—</bdi></time>
+                <span id="astronomy-sunset-unavailable" class="visually-hidden" hidden></span>
+              </span>
+            </span>
+            <span id="astronomy-status" class="astronomy-status" dir="auto" hidden>
+              <span id="astronomy-status-caption" aria-hidden="true"></span>
+              <span id="astronomy-status-description" class="visually-hidden"></span>
+            </span>
+          </div>
+          <p id="astronomy-analog-summary" class="visually-hidden" hidden></p>
           <p id="zone-status" class="status" role="status"></p>
         </div>
         <noscript><p class="status">تحتاج الساعة إلى JavaScript لعرض وقت الجهاز.</p></noscript>

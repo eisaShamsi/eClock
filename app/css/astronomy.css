@@ -1,0 +1,181 @@
+.astronomy-display {
+  --moon-night: #232f3a;
+  --moon-light: #ffe7ad;
+  --moon-rim: #79828e;
+
+  color: var(--color-text);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-details > .astronomy-display:not([hidden]) {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em 0.65em;
+  margin-block-start: 0.25rem;
+  font-size: clamp(0.75rem, calc(0.86rem * var(--font-scale)), 1.125rem);
+}
+
+.astronomy-phase,
+.astronomy-solar-times,
+.astronomy-solar-event {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  min-inline-size: 0;
+}
+
+.astronomy-solar-times {
+  justify-content: center;
+  gap: 0.65em;
+}
+
+.astronomy-solar-event {
+  white-space: nowrap;
+}
+
+.astronomy-moon,
+.astronomy-solar-icon {
+  flex: none;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+}
+
+.astronomy-moon {
+  inline-size: 1.65em;
+  block-size: 1.65em;
+}
+
+.astronomy-moon-night {
+  fill: var(--moon-night);
+}
+
+.astronomy-moon-light {
+  fill: var(--moon-light);
+}
+
+.astronomy-moon-rim {
+  fill: none;
+  stroke: var(--moon-rim);
+  stroke-width: 1;
+}
+
+.astronomy-solar-icon {
+  color: var(--color-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.astronomy-solar-label,
+.astronomy-status {
+  color: var(--color-muted);
+}
+
+:root[data-platform="ipad"] .clock-details > .astronomy-display:not([hidden]) {
+  margin-block-start: 0.125rem;
+  font-size: min(calc(0.86rem * var(--font-scale)), 3cqi, 4.2cqh);
+}
+
+.analog-dial-surface > .astronomy-display:not([hidden]) {
+  position: absolute;
+  inset-block-start: 55%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.18em;
+  inline-size: 71%;
+  color: var(--analog-ink);
+  font-size: clamp(0.5rem, calc(3.5cqi * var(--font-scale)), 1rem);
+  line-height: 1.05;
+  transform: translateX(-50%);
+}
+
+.analog-dial .astronomy-phase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  inline-size: 72%;
+}
+
+.analog-dial .astronomy-moon {
+  grid-column: 2;
+  inline-size: 9.5cqi;
+  block-size: 9.5cqi;
+}
+
+.analog-dial #astronomy-phase-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-align: start;
+  font-size: max(0.5rem, 0.9em);
+}
+
+.analog-dial .astronomy-solar-times {
+  gap: 0.34em;
+  font-size: max(0.5rem, 0.87em);
+}
+
+.analog-dial .astronomy-solar-event {
+  gap: 0.18em;
+}
+
+.analog-dial .astronomy-solar-icon {
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+.analog-dial :is(.astronomy-status, .astronomy-solar-icon) {
+  color: var(--analog-ink);
+}
+
+.analog-dial .astronomy-solar-label,
+.astronomy-display:not([data-solar="available"]) .astronomy-solar-times {
+  display: none;
+}
+
+.analog-dial .astronomy-status {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-width: 13rem) {
+  .analog-dial .astronomy-display[data-solar="available"] .astronomy-solar-times {
+    display: grid;
+    justify-items: center;
+    gap: 0;
+  }
+}
+
+@media (min-width: 46rem) and (min-height: 46rem) {
+  :root[data-platform="ipad"][data-clock-style="digital"] .clock-face:has(#astronomy-display:not([hidden])) {
+    --clock-astronomy-space: 1.7rem;
+  }
+}
+
+@container (max-height: 21rem) {
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="digital"]
+    .clock-face:has(#astronomy-display:not([hidden])):has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) {
+    .clock-zone {
+      font-size: min(calc(1.65rem * var(--font-scale)), 4.7cqi, 6.5cqh);
+      line-height: 1;
+    }
+
+    :is(.clock-weekday, .clock-date) {
+      font-size: calc(min(calc(2rem * var(--font-scale)), 4.9cqi, 8cqh) + 2px);
+      line-height: 1.05;
+    }
+
+    .clock-secondary-date {
+      font-size: calc(min(calc(1.5rem * var(--font-scale)), 4.1cqi, 6cqh) + 2px);
+    }
+  }
+}

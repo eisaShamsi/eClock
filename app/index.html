@@ -44,10 +44,12 @@
                 <option value="device" selected>توقيت الجهاز</option>
               </select>
             </label>
-            <label class="choice seconds-option">
-              <input id="show-seconds" name="showSeconds" type="checkbox">
-              <span data-label="showSeconds">إظهار الثواني</span>
-            </label>
+            <div id="digital-seconds-setting" class="seconds-option">
+              <label class="choice">
+                <input id="show-seconds" name="showSeconds" type="checkbox">
+                <span data-label="showSeconds">إظهار الثواني</span>
+              </label>
+            </div>
           </div>
         </fieldset>
         <fieldset class="settings-group">
@@ -137,10 +139,9 @@
             </label>
             <div id="play-clock-tick-setting" hidden>
               <label class="choice">
-                <input id="play-clock-tick" name="playClockTick" type="checkbox" aria-describedby="play-clock-tick-note" disabled>
+                <input id="play-clock-tick" name="playClockTick" type="checkbox">
                 <span id="play-clock-tick-label">صوت دقات الساعة</span>
               </label>
-              <small id="play-clock-tick-note">يتطلّب إظهار الثواني.</small>
             </div>
             <label class="field">
               <span data-label="theme">السمة</span>

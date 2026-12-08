@@ -148,8 +148,8 @@ function effectivePreferences() {
   };
 }
 
-function hasAudibleQuartz({ clockStyle, showSeconds, playClockTick }) {
-  return clockStyle === "analog" && showSeconds && playClockTick;
+function hasAudibleQuartz({ clockStyle, playClockTick }) {
+  return clockStyle === "analog" && playClockTick;
 }
 
 function activateQuartz(event) {
@@ -278,12 +278,17 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
 
 const calendar = createCalendarState();
 const formatCivilDate = createCivilDateFormatter();
+const projectClock = createClockProjector();
 const controller = createClockController({
   nowMs: Date.now,
   setTimer: (callback, delay) => window.setTimeout(callback, delay),
   clearTimer: (timer) => window.clearTimeout(timer),
-  readPreferences: effectivePreferences,
-  projectClock: createClockProjector(),
+  readPreferences() {
+    const preferences = effectivePreferences();
+    if (preferences.clockStyle === "analog") preferences.showSeconds = true;
+    return preferences;
+  },
+  projectClock,
   render(snapshot) {
     const preferences = effectivePreferences();
     preferences.calendarSystem = calendarSettings.displayMode(preferences.calendarSystem);
@@ -319,12 +324,18 @@ const controller = createClockController({
     if (clockStyle === "analog") {
       analogClock ??= createAnalogClockView(document, numberingSystem);
       analogClock.setNumberingSystem(numberingSystem);
-      analogClock.render(snapshot, showSeconds);
+      analogClock.render(snapshot);
     }
     renderCalendar(calendar.getView(firstWeekday), preferences, calendar.selectedOrdinal);
     durorPage.render(gregorianDate, preferences, messages);
     alarm.tick(snapshot);
-    photoScreensaver.render(snapshot, hourCycle);
+    const photoClock = preferences.photoScreensaver && clockStyle === "analog" && !showSeconds ? {
+      instantMs: snapshot.instantMs,
+      get timeParts() {
+        return projectClock(snapshot.instantMs, preferences).timeParts;
+      },
+    } : snapshot;
+    photoScreensaver.render(photoClock, hourCycle);
     quartzTick.sample(snapshot.instantMs, hasAudibleQuartz(preferences) && !document.hidden
       && !dashboard.hidden && !dashboard.inert && !alarmEditor.open && !alarm.ringing
       && !adhanAudio.playing && !bundledAdhan?.playing);
@@ -355,7 +366,7 @@ form.addEventListener("change", (event) => {
   const value = target.type === "checkbox" ? target.checked
     : numericPreference ? Number(target.value) : target.value;
   updatePreference(target.name, value);
-  if (["playClockTick", "clockStyle", "showSeconds"].includes(target.name)) activateQuartz(event);
+  if (target.name === "playClockTick" || target.name === "clockStyle") activateQuartz(event);
   if (target.name === "playAdhan" && value && settings.preferences.showPrayerTimes && event.isTrusted) {
     adhanAudio.activate();
   }

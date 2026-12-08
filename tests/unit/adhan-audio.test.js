@@ -146,6 +146,27 @@ test("a scheduled adhan retries a transient native failure without changing its 
   assert.equal(audio.status, "adhanReady");
 });
 
+test("direct scheduled playback keeps retrying through a longer interruption in the same minute", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_000 });
+  let attempts = 0;
+  const { audio, eventTarget, requests } = createHarness(async () => ++attempts < 5
+    ? { ok: false, retry: true } : { ok: true });
+
+  audio.play("fajr", { deadline: 60_000 });
+  await setImmediate();
+  for (const delay of [1_000, 4_000, 4_000, 4_000]) {
+    t.mock.timers.tick(delay);
+    await setImmediate();
+  }
+
+  assert.equal(requests.length, 5);
+  assert.ok(requests.every(request => request.token === requests[0].token));
+  assert.equal(audio.playing, true);
+  eventTarget.dispatchEvent(new CustomEvent("eclockadhanended", { detail: { token: requests[0].token, failed: true } }));
+  assert.equal(audio.playing, false);
+  assert.equal(audio.status, "adhanUnavailable");
+});
+
 test("stopping the adhan cancels a scheduled retry and preserves the next call", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_000 });
   const { audio, requests } = createHarness(async ({ action, token }) => action === "play" && token === 1

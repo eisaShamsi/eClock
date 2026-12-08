@@ -22,6 +22,7 @@ export function createNativeAdhanAudio(send, eventTarget, onChange) {
     if (!playback || detail?.token !== playback.token) return;
     clearTimeout(playback.retryTimer);
     playback = null;
+    failed = detail.failed === true;
     onChange();
   });
 
@@ -57,14 +58,14 @@ export function createNativeAdhanAudio(send, eventTarget, onChange) {
         onChange();
         return;
       }
-      const delay = RETRY_DELAYS[attempt];
-      if (response?.retry === true && delay !== undefined && deadline !== undefined
+      const delay = RETRY_DELAYS[Math.min(attempt, RETRY_DELAYS.length - 1)];
+      if (response?.retry === true && deadline !== undefined
           && Date.now() + delay < deadline) {
         pending.retryTimer = setTimeout(() => start(pending, payload, attempt + 1), delay);
         return;
       }
     } catch {
-      // A failed bridge request is distinct from a native response inviting a retry.
+      // A lost reply cannot distinguish an unstarted call from one already playing.
     }
     fail(pending);
   }

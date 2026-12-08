@@ -1,6 +1,7 @@
 import { screensaverMessagesFor } from "../../locales/screensaver.js";
 
-const PHASE_DURATION = 10 * 60_000;
+const DASHBOARD_DURATION = 10 * 60_000;
+const PHOTO_DURATION = 10_000;
 const PHOTOS = ["mountains", "beach", "forest", "city"];
 
 export function createPhotoScreensaver(document, host) {
@@ -23,6 +24,7 @@ export function createPhotoScreensaver(document, host) {
   let hourCycle;
   let photoIndex = 0;
   let timer;
+  let deadline;
   let previousFocus;
   let suspended = false;
 
@@ -58,23 +60,39 @@ export function createPhotoScreensaver(document, host) {
       && !alarmEditor.open && alarm.hidden && adhan.hidden;
   }
 
+  function clearPhase() {
+    if (timer !== undefined) host.clearTimeout(timer);
+    timer = undefined;
+    deadline = undefined;
+  }
+
   function reconcile() {
     if (!eligible()) {
-      host.clearTimeout(timer);
-      timer = undefined;
+      clearPhase();
       setVisible(false);
-    } else if (timer === undefined) {
-      timer = host.setTimeout(() => {
-        timer = undefined;
-        if (eligible()) setVisible(section.hidden);
-        reconcile();
-      }, PHASE_DURATION);
+      return;
     }
+
+    let now = host.performance.now();
+    if (deadline !== undefined && now >= deadline) {
+      clearPhase();
+      setVisible(section.hidden);
+      now = host.performance.now();
+    }
+
+    deadline ??= now + (section.hidden ? DASHBOARD_DURATION : PHOTO_DURATION);
+    if (timer !== undefined) return;
+
+    const scheduled = host.setTimeout(() => {
+      if (timer !== scheduled) return;
+      timer = undefined;
+      reconcile();
+    }, Math.ceil(deadline - now));
+    timer = scheduled;
   }
 
   function dismiss() {
-    host.clearTimeout(timer);
-    timer = undefined;
+    clearPhase();
     setVisible(false);
     reconcile();
   }
@@ -116,6 +134,7 @@ export function createPhotoScreensaver(document, host) {
     render(clock, cycle) {
       snapshot = clock;
       hourCycle = cycle;
+      if (deadline !== undefined && host.performance.now() >= deadline) reconcile();
       updateTime();
     },
   };

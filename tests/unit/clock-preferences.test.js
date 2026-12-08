@@ -306,13 +306,12 @@ test("clock ticking defaults to silent and retains its opt-in across display and
   assert.equal(createPreferences(storage).preferences.playClockTick, false);
 });
 
-test("each locale supplies the clock ticking label and seconds hint", () => {
+test("each locale supplies the analog clock ticking label", () => {
   const fallback = clockDisplayLabelsFor("en-US");
   for (const { locale } of LOCALES) {
     const labels = clockDisplayLabelsFor(locale);
     if (locale !== "en-US") assert.notEqual(labels, fallback, locale);
     assert.ok(labels[7]?.trim(), locale);
-    assert.ok(labels[8]?.trim(), locale);
   }
 });
 

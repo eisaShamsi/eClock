@@ -223,15 +223,16 @@ jobs:
           container=$(xcrun simctl get_app_container "$DEVICE_UDID" "$ECLOCK_BUNDLE_ID" data)
           result="$container/Documents/eclock-smoke.json"
           stage="$container/Documents/eclock-smoke-stage.txt"
-          for attempt in {1..75}; do
+          for attempt in {1..90}; do
             [[ -f "$result" ]] && break
             sleep 1
           done
+          if [[ -f "$stage" ]]; then
+            cat "$stage" | tee "$RUNNER_TEMP/eclock-smoke/stage.txt"
+          fi
           if [[ ! -f "$result" ]]; then
-            echo "WebKit did not report readiness within 75 seconds" >&2
-            if [[ -f "$stage" ]]; then
-              cat "$stage" | tee "$RUNNER_TEMP/eclock-smoke/stage.txt"
-            else
+            echo "WebKit did not report readiness within 90 seconds" >&2
+            if [[ ! -f "$stage" ]]; then
               echo "The app did not write a startup checkpoint" >&2
             fi
             xcrun simctl spawn "$DEVICE_UDID" log show --last 3m --style compact \

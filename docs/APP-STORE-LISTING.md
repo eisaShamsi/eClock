@@ -1,10 +1,10 @@
-# eClock — مسودة App Store Connect وTestFlight
+# eClock — Version 1.0 في App Store Connect وTestFlight
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
-هذه مسودة للإصدار الأول ولبناء TestFlight الداخلي `0.5.0 (11)`. في App Store Connect اختر **Arabic** و**English (U.S.)**. استخدم نصوص الحقول أدناه كنص عادي.
+هذه مسودة لأول إصدار رسمي **Version 1.0** ولبناء TestFlight `1.0.0 (11)`. في App Store Connect اختر **Arabic** و**English (U.S.)**. استخدم نصوص الحقول أدناه كنص عادي.
 
 ## صفحة المتجر — العربية (`ar`)
 
@@ -66,11 +66,11 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 alarm,analog,digital,hijri,gregorian,prayer,adhan,seasonal,offline
 
-## TestFlight — What to Test — البناء `0.5.0 (11)`
+## TestFlight — What to Test — البناء `1.0.0 (11)`
 
 ### العربية
 
-1. بعد تثبيت البناء، افصل Wi-Fi والاتصال الخلوي إن وُجد. افتح eClock من الشاشة الرئيسية وتحقّق من ظهور الإصدار 0.5.0 (11) في «الإعدادات ← حول eClock».
+1. بعد تثبيت البناء، افصل Wi-Fi والاتصال الخلوي إن وُجد. افتح eClock من الشاشة الرئيسية وتحقّق من ظهور الإصدار 1.0.0 (11) في «الإعدادات ← حول eClock».
 2. افتح «الإعدادات ← العرض»، وبدّل بين الساعة الرقمية والتناظرية. جرّب الوجوه الثلاثة وتحقّق من أن أول وجه عقربي هو «كلاسيكي». أدر iPad بين الوضعين العمودي والأفقي وتحقّق من وضوح الساعة والتاريخ والتقويم وزر المنبّه.
 3. أظهر الثواني وتحقّق من تقدّم العقرب خطوة كل ثانية. فعّل «صوت دقات الساعة» واسمعه من السماعة. أخفِ الثواني، ثم أظهرها وتحقّق من بقاء تفضيلك محفوظًا. تحقّق من أولوية الأذان والمنبّه عند تشغيلهما.
 4. اختر مدينة من «أوقات الصلاة»، ثم عاين الأذان المعتاد والفجر من التسجيلات المضمّنة. ضمن خيار «مشاري راشد العفاسي»، أضف ملفين محليين تملك حق استخدامهما، أحدهما للأذان المعتاد والآخر للفجر. أعد فتح التطبيق دون اتصال وتحقّق من بقاء الملفين، ثم أزل ملف الفجر وتحقّق من بقاء التسجيل المعتاد ومن اختفاء معاينة الفجر.
@@ -78,7 +78,7 @@ alarm,analog,digital,hijri,gregorian,prayer,adhan,seasonal,offline
 
 ### English (U.S.)
 
-1. Once the build is installed, turn off Wi-Fi and cellular data if available. Open eClock from the Home Screen and confirm version 0.5.0 (11) in Settings → About eClock.
+1. Once the build is installed, turn off Wi-Fi and cellular data if available. Open eClock from the Home Screen and confirm version 1.0.0 (11) in Settings → About eClock.
 2. In Settings → Display, switch between Digital and Analog. Try all three faces and confirm that Classic is the first analog face. Rotate the iPad and check that the clock, date, calendar, and Alarm button are easy to read and use.
 3. Turn on Show seconds and check that the hand advances one step per second. Turn on Clock ticking sound and listen through the speaker. Hide and show seconds to check that the app remembers the tick setting. Check that an alarm or adhan takes precedence over the tick.
 4. Choose a city in Prayer times and preview the bundled regular and Fajr recordings. Select Mishary Rashid Alafasy and import two local audio files you have permission to use, one for each slot. Reopen the app offline and confirm that both files are still available. Remove the Fajr file and check that the regular recording remains and the Fajr preview becomes unavailable.
@@ -95,15 +95,15 @@ eClock is an iPad clock and calendar. It opens without an account. The clock, ca
 
 ## حقول الإصدار قبل الإدخال
 
-- اترك **What’s New in this Version** للإصدارات العامة اللاحقة. Apple لا تعرض هذا الحقل للإصدار الأول. استخدم فقرة **What to Test** في تبويب TestFlight للبناء العاشر. [مرجع بيانات الإصدار](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/) · [مرجع Apple لبيانات بناء TestFlight](https://developer.apple.com/documentation/appstoreconnectapi/betabuildlocalizationcreaterequest/data-data.dictionary/attributes-data.dictionary/)
+- اترك **What’s New in this Version** للإصدارات العامة اللاحقة. Apple لا تعرض هذا الحقل للإصدار الأول. استخدم فقرة **What to Test** في تبويب TestFlight للبناء 11. [مرجع بيانات الإصدار](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/) · [مرجع Apple لبيانات بناء TestFlight](https://developer.apple.com/documentation/appstoreconnectapi/betabuildlocalizationcreaterequest/data-data.dictionary/attributes-data.dictionary/)
 - فئة **Utilities** اقتراح للاختيار في سجل التطبيق. تستهدف الحزمة iPadOS 17 أو أحدث على أجهزة iPad. حدّد جهة حقوق النشر وبيانات تواصل App Review ومعلومات الدعم من بيانات المالك المعتمدة.
-- **رابط سياسة الخصوصية** المقصود هو `https://github.com/eisaShamsi/eClock/blob/main/docs/PRIVACY.md`. أعاد هذا الرابط HTTP 404 أثناء التحقق دون تسجيل دخول. نُسخ النص إلى طلب مراجعة مستقل للفرع الرئيسي. تحقّق من حالة الرابط دون تسجيل دخول بعد الدمج. [طلب نشر السياسة](https://github.com/eisaShamsi/eClock/pull/24)
+- **رابط سياسة الخصوصية** هو `https://github.com/eisaShamsi/eClock/blob/main/docs/PRIVACY.md`. نُشرت السياسة على الفرع الرئيسي بعد دمج الطلب #24. تحقّقنا من فتح الرابط دون تسجيل دخول ومن تطابق النص مع السياسة المضمّنة في البناء 11. [السياسة المنشورة](https://github.com/eisaShamsi/eClock/blob/main/docs/PRIVACY.md) · [طلب نشر السياسة](https://github.com/eisaShamsi/eClock/pull/24)
 - **الدعم** صفحة GitHub Issues عامة ومتاحة. افحص أن رابط الدعم النهائي يعرض معلومات تواصل فعلية تلائم متطلبات Apple والقانون المحلي. [صفحة الدعم الحالية](https://github.com/eisaShamsi/eClock/issues) · [متطلبات Apple لرابط الدعم](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/)
 - **الخصوصية في App Store Connect** أجب عن الاستبيان بعد مراجعة الأرشيف الموقّع ومكوّناته واتصالاته. تحقق من حقوق المواد المضمّنة وأجب عن التصنيف العمري من سجل التطبيق. [تفاصيل خصوصية التطبيقات](https://developer.apple.com/app-store/app-privacy-details/)
 
 ## إعداد الإصدار في App Store Connect
 
-- استخدم سجل eClock الحالي ومعرّف الحزمة `ae.eisashamsi.eclock`. الإصدار المقترح `0.5.0` والبناء `11`، ويستهدف iPadOS 17 فأحدث. من Xcode Organizer اختر App Store Connect للتوزيع حتى يصلح البناء نفسه للاختبار الداخلي ثم للمراجعة العامة. [رفع بناء](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/) · [متطلبات Xcode وSDK](https://developer.apple.com/support/upcoming-requirements/)
+- استخدم سجل eClock الحالي ومعرّف الحزمة `ae.eisashamsi.eclock`. الإصدار الرسمي الأول هو **Version 1.0**. استخدم `1.0.0` في حقل الإصدار لمطابقة رقم حزمة Xcode، واختر البناء `11` بعد الرفع. يستهدف التطبيق iPadOS 17 فأحدث. من Xcode Organizer اختر App Store Connect للتوزيع حتى يصلح البناء نفسه للاختبار الداخلي ثم للمراجعة العامة. [صيغة رقم الحزمة](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring) · [رفع بناء](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/)
 - أضف لقطة فعلية من التطبيق في خانة iPad ‏13 بوصة. المقاسان العموديان المقبولان هما `2064 × 2752` و`2048 × 2732`، ويمكن استخدام المقاسات الأفقية المقابلة. تحقّق من اتجاه اللقطة ولغة كل صفحة. [مواصفات اللقطات](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 - تحقّق من حقول التوفر على Mac بمعالج Apple وApple Vision Pro وأوقفها إذا كانت مفعّلة. يعتمد السعر ومناطق التوفر وطريقة الإطلاق على قرار المالك. [توفر Mac](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-of-iphone-and-ipad-apps-on-macs-with-apple-silicon/) · [توفر Apple Vision Pro](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-of-iphone-and-ipad-apps-on-apple-vision-pro/)
 - أدخل اسم جهة اتصال المراجع وبريدها ورقم هاتفها في الحقول الخاصة في App Store Connect. استخدم وسيلة دعم معتمدة يمكن للمستخدمين الوصول إليها. [حقول المراجعة والدعم](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/)

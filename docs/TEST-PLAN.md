@@ -1,6 +1,6 @@
 # eClock Software Test Plan
 
-**Status** — The owner confirmed the TestFlight upload of `0.5.0 (2)` and reported successful use of `0.5.0 (5)` and working alarm playback in build 6 on an iPad. The owner reported broken Arabic alarm names, dashboard double-tap zoom, and unavailable adhan playback in build 7. Build `0.5.0 (9)` is the current candidate. Its signed distribution and full physical iPad acceptance remain to be verified. [Current evidence](REQUIREMENTS-TRACEABILITY.md#current-milestone-coverage) · [Release plan](APP-STORE-RELEASE.md)
+**Status** — The owner confirmed the TestFlight upload of `0.5.0 (2)` and reported successful use of `0.5.0 (5)` and working alarm playback in build 6 on an iPad. The owner reported broken Arabic alarm names, dashboard double-tap zoom, and unavailable adhan playback in build 7. Build `1.0.0 (11)` is the current candidate for Version 1.0. Its signed distribution and full physical iPad acceptance remain to be verified. [Current evidence](REQUIREMENTS-TRACEABILITY.md#current-milestone-coverage) · [Release plan](APP-STORE-RELEASE.md)
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
 

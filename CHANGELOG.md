@@ -13,7 +13,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 - An Alarms button below the clock date opens an editor for up to four separately named and enabled alarms. A new alarm starts disabled at 07:00 with daily repeat in the clock's chosen zone. Six original tones are available offline, including three new tones. Foreground alarms due in the same minute ring in saved order, with Stop advancing the queue. [Tone sources](app/assets/audio/alarms/SOURCES.md)
 - One-time, daily, and selected-weekday schedules. A one-time alarm saves its next valid date when enabled and switches off after playback or a missed occurrence. With permission, iPadOS schedules a notification for the one-time or daily alarm, or one repeating notification per selected weekday.
 - Optional iPad authentication for eClock controls with a manual lock and relock on backgrounding or display reload. The clock, photo display, and audio Stop remain accessible. Authentication uses the operating system's configured biometrics or passcode.
-- Opt-in photo screensaver in Display settings. The foreground clock alternates ten minutes of dashboard and ten minutes of a full-screen bundled photograph with live time. Tap or press Escape to return. The four images rotate offline. [Photo credits](app/assets/screensaver/SOURCES.md)
+- Opt-in photo screensaver in Display settings. The foreground clock shows a bundled full-screen photograph with live time on a repeating timer. Tap or press Escape to return. The four images rotate offline. [Photo credits](app/assets/screensaver/SOURCES.md)
 - An optional Guided Access reminder on the iPad clock opens setup instructions until iPadOS confirms an active session. iPadOS starts the session and manages exit authentication.
 - Temporary calendar-day previews show the selected date and its local prayer schedule. Today returns to the live view. The live clock and adhan follow their existing schedules.
 - An iPad-only Xcode project targeting iPadOS 17 and later, with the clock, calendars, audio and local data packaged for a first launch offline.
@@ -42,6 +42,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Build `1.0.0 (12)` always shows the analog seconds hand, keeps digital seconds optional, and returns automatically after ten seconds of the photo screensaver. The native adhan scheduler recovers failed schedule handoffs and resumes eligible interrupted playback.
+- Build `1.0.0 (11)` links to the bilingual privacy policy from About and declares the local elapsed-time measurement used by the quartz tick in the Apple privacy manifest.
 - Build `0.5.0 (10)` uses the native iPad viewport to place the clock above the calendar in portrait. Increase the date-to-Alarm gap by 10 CSS pixels.
 - The clock uses a singular Alarm button with 3 extra CSS pixels of space below the date. The main clock digits, weekday, and dates grow by 5 CSS pixels. The 12-hour clock with seconds can use a smaller increase when Noto Sans Arabic reaches the available width.
 - Candidate `0.5.0 (9)` schedules bundled adhan in native Swift on iPad using prayer instants for up to three civil days. Playback follows live time in the foreground, stops on backgrounding, and skips missed calls. Fajr keeps its distinct recording. Imported recordings retain the JavaScript due-minute trigger. [Adhan design](docs/SDD.md#prayer-times) · [Recording credits](app/assets/audio/credits.html)

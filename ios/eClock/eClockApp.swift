@@ -45,6 +45,9 @@ private struct NativeClockView: UIViewRepresentable {
         scripts.addScriptMessageHandler(AdhanBridge.shared, contentWorld: .page, name: AdhanBridge.name)
         scripts.addScriptMessageHandler(coordinator.appLock, contentWorld: .page, name: AppLockBridge.name)
         scripts.add(coordinator.clockTick, contentWorld: .page, name: ClockTickBridge.name)
+        #if DEBUG
+        if SmokeTrace.requested { scripts.add(SmokeTrace.shared, contentWorld: .page, name: SmokeTrace.name) }
+        #endif
 
         let webView = ClockWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
@@ -54,6 +57,7 @@ private struct NativeClockView: UIViewRepresentable {
         coordinator.appLock.attach(to: webView)
         webView.onWindowChange = { [weak coordinator] webView in
             coordinator?.foregroundDisplay.attach(to: webView.window?.windowScene)
+            AdhanBridge.shared.updateScheduledScene(in: webView)
             coordinator?.publishBrightness(in: webView)
         }
         coordinator.observeBrightness(in: webView)
@@ -78,6 +82,9 @@ private struct NativeClockView: UIViewRepresentable {
         AlarmBridge.shared.stopPlayback(in: webView)
         AdhanBridge.shared.stopPlayback(in: webView)
         AdhanBridge.shared.clearScheduled(in: webView)
+        #if DEBUG
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: SmokeTrace.name, contentWorld: .page)
+        #endif
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: LocationBridge.name, contentWorld: .page
         )
@@ -272,7 +279,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         appLock.sceneChanged(active: sceneIsActive, background: phase == .background)
         if !sceneIsActive { clockTick.releaseSound() }
         foregroundDisplay.attach(to: webView.window?.windowScene)
-        AdhanBridge.shared.updateScheduledScene(in: webView, foreground: phase != .background)
+        AdhanBridge.shared.updateScheduledScene(in: webView)
         if phase == .background {
             AlarmBridge.shared.stopPlayback(in: webView)
             AdhanBridge.shared.stopPlayback(in: webView)
@@ -432,7 +439,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         appLock.publish()
-        AdhanBridge.shared.updateScheduledScene(in: webView, foreground: webView.window?.windowScene?.activationState != .background)
+        AdhanBridge.shared.updateScheduledScene(in: webView)
         brightnessDocumentReady = BundledWebHandler.owns(webView.url)
         publishBrightness(in: webView, force: true)
         publishGuidedAccess(in: webView)
@@ -450,7 +457,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     private func startSmokeWatchdog() {
         guard SmokeTrace.requested, !smokeFinished, smokeWatchdog == nil else { return }
         smokeWatchdog = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(45))
+            try? await Task.sleep(for: .seconds(60))
             guard !Task.isCancelled else { return }
             self?.finishSmoke(["ok": false, "error": "Native smoke watchdog expired"])
         }
@@ -467,6 +474,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         SmokeTrace.mark("did-finish bundled=\(isBundled)")
         guard !smokeStarted, isBundled else { return }
         smokeStarted = true
+        smokeWatchdog?.cancel()
+        smokeWatchdog = nil
+        startSmokeWatchdog()
         SmokeTrace.mark("before-js")
 
         webView.callAsyncJavaScript(Self.smokeScript, arguments: [:], in: nil, in: .page) { [weak self] result in
@@ -529,6 +539,10 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
     const origin = location.protocol + "//" + location.host;
     const webKitOrigin = location.origin;
     let phase = "origin";
+    const checkpoint = stage => {
+      phase = stage;
+      window.webkit.messageHandlers.eClockSmokePhase.postMessage(stage);
+    };
     const bounded = (promise, duration = 5000) => {
       const taskPhase = phase;
       let timeout;
@@ -538,8 +552,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       return Promise.race([promise, deadline]).finally(() => clearTimeout(timeout));
     };
     try {
+      checkpoint("origin");
       if (origin !== "eclock://app") throw new Error("Wrong bundled origin");
-      phase = "clock";
+      checkpoint("clock");
       const readClock = () => document.getElementById("clock-value")?.textContent.trim() ?? "";
       let clockValue = readClock();
       for (let attempt = 0; attempt < 50 && !/\p{Nd}/u.test(clockValue); attempt++) {
@@ -548,7 +563,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       }
       if (!/\p{Nd}/u.test(clockValue)) throw new Error("The clock did not render");
 
-      phase = "metadata";
+      checkpoint("metadata");
       const { version, build } = window.eClockNative ?? {};
       const versionLabel = document.getElementById("app-version-number")?.textContent.trim();
       if (!version || !build || versionLabel !== `${version} (${build})`) {
@@ -567,7 +582,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         throw new Error("The native app controls protection status was unavailable");
       }
 
-      phase = "display-fit";
+      checkpoint("display-fit");
       const root = document.documentElement;
       const settingsKey = "eclock.preferences";
       const savedSettings = localStorage.getItem(settingsKey);
@@ -668,7 +683,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         reloadSettings();
       }
 
-      phase = "clock-display";
+      checkpoint("clock-display");
       const nativeOrientation = window.eClockViewportOrientation;
       const clockPane = document.getElementById("clock-face");
       const calendarPane = document.getElementById("calendar");
@@ -676,6 +691,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       const styleSelect = document.getElementById("clock-style");
       const faceSelect = document.getElementById("analog-face");
       const faceSetting = document.getElementById("analog-face-setting");
+      const secondsSetting = document.getElementById("digital-seconds-setting");
       const secondsOption = document.getElementById("show-seconds");
       const tickOption = document.getElementById("play-clock-tick");
       const change = (element, value) => {
@@ -686,9 +702,15 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         throw new Error("The native view did not publish its orientation");
       }
       try {
+        localStorage.setItem(settingsKey, JSON.stringify({
+          ...settings, schemaVersion: 1,
+          clock: { ...settings.clock, showSeconds: false },
+          display: { ...settings.display, clockStyle: "digital", analogFace: "classic", playClockTick: false },
+        }));
+        reloadSettings();
         change(styleSelect, "analog");
-        if (faceSelect.value !== "classic" || tickOption.checked || !tickOption.disabled) {
-          throw new Error("The analog defaults did not use Classic with sound off");
+        if (faceSelect.value !== "classic" || tickOption.checked || tickOption.disabled || !secondsSetting.hidden) {
+          throw new Error("Classic did not expose its optional tick independently of digital seconds");
         }
         change(faceSelect, "instrument");
         const dialBounds = dial.getBoundingClientRect();
@@ -699,7 +721,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (dial.hidden || faceSetting.hidden || !fitsViewport(dial) || dialBounds.width < 80
             || Math.abs(dialBounds.width - dialBounds.height) > 1 || visibleNumbers.length !== 4
             || root.dataset.analogFace !== "instrument" || dial.getAttribute("aria-hidden") !== "true"
-            || !dial.querySelector(".analog-hand-second").hidden || Math.abs(launcher.top - date.bottom - 17) > 1) {
+            || dial.querySelector(".analog-hand-second").hidden || Math.abs(launcher.top - date.bottom - 17) > 1) {
           throw new Error("The analog dial, date or alarm did not render in the dashboard");
         }
         reloadSettings();
@@ -711,8 +733,6 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (calendarPane.getBoundingClientRect().top - clockPane.getBoundingClientRect().bottom < 3) {
           throw new Error("Portrait did not place the clock above the calendar");
         }
-        secondsOption.checked = true;
-        secondsOption.dispatchEvent(new Event("change", { bubbles: true }));
         tickOption.checked = true;
         tickOption.dispatchEvent(new Event("change", { bubbles: true }));
         const tickCount = () => window.__eClockClockTickReceipts ?? 0;
@@ -728,7 +748,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           throw new Error("The quartz hand did not step or trigger the native sound");
         }
         change(styleSelect, "digital");
-        if (!dial.hidden || !faceSetting.hidden) throw new Error("Digital mode still showed the analog controls");
+        if (!dial.hidden || !faceSetting.hidden || secondsSetting.hidden || secondsOption.checked) {
+          throw new Error("Digital mode did not restore its own seconds setting");
+        }
         const quiet = tickCount();
         await new Promise(resolve => setTimeout(resolve, 1100));
         if (tickCount() !== quiet) throw new Error("Digital mode still played quartz ticks");
@@ -740,7 +762,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         reloadSettings();
       }
 
-      phase = "header-controls";
+      checkpoint("header-controls");
       const header = document.querySelector(".app-header");
       const controlsHidden = () => header.hasAttribute("data-controls-hidden");
       for (let attempt = 0; attempt < 60 && !controlsHidden(); attempt++) {
@@ -752,13 +774,13 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
       if (controlsHidden()) throw new Error("Touch did not reveal the iPad header");
 
-      phase = "included-typefaces";
+      checkpoint("included-typefaces");
       for (const family of ["eClock Tajawal", "eClock Readex Pro"]) {
         const faces = await bounded(document.fonts.load(`700 22px "${family}"`, "٠١٢ ABC"));
         if (!faces.some(face => face.status === "loaded")) throw new Error("Could not load " + family);
       }
 
-      phase = "alarm";
+      checkpoint("alarm");
       const alarmTones = ["twin-bell", "digital-beep", "rising-chime", "classic-bell", "westminster", "radio-buzzer"];
       const alarm = window.webkit.messageHandlers.eClockAlarm;
       if (!document.getElementById("alarm-ringing").hidden || typeof alarm?.postMessage !== "function") {
@@ -837,13 +859,31 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (!preview.ok || !stop.ok) throw new Error("Could not preview the native alarm tone " + tone);
       }
 
-      phase = "photo-screensaver";
+      checkpoint("photo-screensaver");
       const originalTimeout = window.setTimeout;
-      const saverCallbacks = [];
+      const originalClearTimeout = window.clearTimeout;
+      const originalPerformanceNow = Object.getOwnPropertyDescriptor(window.performance, "now");
+      const saverCallbacks = new Map();
+      let saverNow = 0;
+      let nextSaverTimer = -1;
+      Object.defineProperty(window.performance, "now", { configurable: true, value: () => saverNow });
       window.setTimeout = (callback, delay, ...args) => {
-        if (delay !== 600_000) return originalTimeout(callback, delay, ...args);
-        saverCallbacks.push(callback);
-        return -1;
+        if (delay !== 600_000 && delay !== 10_000) return originalTimeout(callback, delay, ...args);
+        const id = nextSaverTimer--;
+        saverCallbacks.set(id, { delay, callback });
+        return id;
+      };
+      window.clearTimeout = id => {
+        if (!saverCallbacks.delete(id)) originalClearTimeout(id);
+      };
+      const advanceSaver = delay => {
+        const [id, entry] = saverCallbacks.entries().next().value ?? [];
+        if (saverCallbacks.size !== 1 || entry?.delay !== delay) {
+          throw new Error(`The photo display did not schedule a ${delay} ms phase`);
+        }
+        saverCallbacks.delete(id);
+        saverNow += delay;
+        entry.callback();
       };
       try {
         localStorage.setItem(settingsKey, JSON.stringify({
@@ -853,25 +893,29 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         const saver = document.getElementById("photo-screensaver");
         const saverTime = document.getElementById("screensaver-time");
         const photo = document.getElementById("screensaver-image");
-        if (!saver.hidden || saverCallbacks.length !== 1) throw new Error("The photo display did not wait ten minutes");
-        saverCallbacks.shift()();
-        if (saver.hidden || !/\p{Nd}/u.test(saverTime.textContent) || !photo.src.endsWith("/mountains.jpg")) {
+        const dashboard = document.getElementById("display");
+        if (!saver.hidden) throw new Error("The photo display did not wait ten minutes");
+        advanceSaver(600_000);
+        if (saver.hidden || !dashboard.inert || !/\p{Nd}/u.test(saverTime.textContent) || !photo.src.endsWith("/mountains.jpg")) {
           throw new Error("The first photograph did not show live clock time");
         }
-        saverCallbacks.shift()();
-        if (!saver.hidden || saverCallbacks.length !== 1) throw new Error("The photo display did not end after ten minutes");
-        saverCallbacks.shift()();
+        advanceSaver(10_000);
+        if (!saver.hidden || dashboard.inert) throw new Error("The photo display did not return to the clock after ten seconds");
+        advanceSaver(600_000);
         if (saver.hidden || !photo.src.endsWith("/beach.jpg")) throw new Error("The photo display did not rotate images");
         document.getElementById("screensaver-dismiss").click();
         if (!saver.hidden) throw new Error("Touch did not return to the clock from the photo display");
       } finally {
+        if (originalPerformanceNow) Object.defineProperty(window.performance, "now", originalPerformanceNow);
+        else delete window.performance.now;
         window.setTimeout = originalTimeout;
+        window.clearTimeout = originalClearTimeout;
         if (savedSettings === null) localStorage.removeItem(settingsKey);
         else localStorage.setItem(settingsKey, savedSettings);
         reloadSettings();
       }
 
-      phase = "adhan";
+      checkpoint("adhan");
       const adhan = window.webkit.messageHandlers.eClockAdhan;
       if (typeof adhan?.postMessage !== "function" || window.eClockNative.bundledAdhanScheduler !== true) {
         throw new Error("The native adhan bridge did not load");
@@ -908,7 +952,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         reloadSettings();
       }
 
-      phase = "adhan-scheduled";
+      checkpoint("adhan-scheduled");
       try {
         const stopAdhan = document.getElementById("adhan-stop");
         const plan = await bounded(adhan.postMessage({ action: "schedule", smoke: true,
@@ -923,6 +967,25 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (!state.playing || state.audioSeconds <= 0.08 || state.recording !== "adhan-fajr.mp3" || stopAdhan.hidden) {
           throw new Error("The native timer did not play the bundled Fajr recording or expose Stop");
         }
+        checkpoint("adhan-interrupt");
+        const paused = await bounded(adhan.postMessage({ action: "simulateScheduledInterruption", smoke: true, began: true }));
+        await new Promise(resolve => setTimeout(resolve, 200));
+        const stillPaused = await bounded(adhan.postMessage({ action: "scheduledStatus", smoke: true }));
+        if (!paused.interrupted || !stillPaused.interrupted || stopAdhan.hidden
+            || Math.abs(stillPaused.audioSeconds - paused.audioSeconds) > 0.05) {
+          throw new Error("An audio interruption did not pause the scheduled Fajr playback");
+        }
+        checkpoint("adhan-resume");
+        await bounded(adhan.postMessage({ action: "simulateScheduledInterruption", smoke: true, began: false }));
+        for (let index = 0; index < 25; index++) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          state = await bounded(adhan.postMessage({ action: "scheduledStatus", smoke: true }));
+          if (state.playing && state.audioSeconds > paused.audioSeconds + 0.08) break;
+        }
+        if (!state.playing || state.interrupted || state.audioSeconds <= paused.audioSeconds + 0.08
+            || state.recording !== "adhan-fajr.mp3" || stopAdhan.hidden) {
+          throw new Error("The scheduled adhan did not resume from its interrupted position");
+        }
         stopAdhan.click();
         for (let index = 0; index < 20; index++) {
           if (stopAdhan.hidden) break;
@@ -933,7 +996,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         await bounded(adhan.postMessage({ action: "schedule", calls: [] }));
       }
 
-      phase = "assets";
+      checkpoint("assets");
       const photos = ["mountains", "beach", "forest", "city"];
       const paths = ["./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3",
         ...alarmTones.map(tone => `./assets/audio/alarms/${tone}.wav`),
@@ -947,7 +1010,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         return path;
       })));
 
-      phase = "local-storage";
+      checkpoint("local-storage");
       const storageKey = "__eclock_ci_probe";
       const previous = localStorage.getItem(storageKey);
       try {
@@ -958,20 +1021,22 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         else localStorage.setItem(storageKey, previous);
       }
 
-      phase = "file-store-module";
+      checkpoint("file-store-module");
       const moduleURL = new URL("./js/prayer/adhan-file-store.js", location.href).href;
       const { createAdhanFileStore } = await bounded(import(moduleURL));
-      phase = "indexed-db";
+      checkpoint("indexed-db-write");
       await bounded((async () => {
         const recordings = createAdhanFileStore(indexedDB);
         try {
           await recordings.write(storageKey, "regular", new Blob(["check"], { type: "audio/mpeg" }));
+          checkpoint("indexed-db-read");
           const { regular } = await recordings.read(storageKey);
           if (!regular || await regular.text() !== "check") throw new Error("IndexedDB Blob did not round-trip");
         } finally {
+          checkpoint("indexed-db-cleanup");
           await recordings.write(storageKey, "regular", null);
         }
-      })());
+      })(), 15_000);
 
       return {
         ok: true, phase: "complete", clockValue, version, build, origin, webKitOrigin, fetched,
@@ -989,11 +1054,19 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
 #if DEBUG
 @MainActor
-private enum SmokeTrace {
+private final class SmokeTrace: NSObject, WKScriptMessageHandler {
+    static let name = "eClockSmokePhase"
+    static let shared = SmokeTrace()
     static let requested = ProcessInfo.processInfo.arguments.contains("--eclock-ci-smoke")
         || ProcessInfo.processInfo.environment["ECLOCK_SMOKE"] == "1"
     private static var stages: [String] = []
     static var lastStage: String? { stages.last }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, BundledWebHandler.owns(message.webView?.url),
+              let stage = message.body as? String else { return }
+        Self.mark("js-\(stage)")
+    }
 
     static func mark(_ stage: String) {
         stages.append(stage)

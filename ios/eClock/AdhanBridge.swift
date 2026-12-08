@@ -95,6 +95,7 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         let player: AVAudioPlayer
         let token: Int?
         let recording: String?
+        let deadline: Int?
     }
 
     private struct ScheduledCall: Equatable {
@@ -107,8 +108,12 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
     private var pending: Request?
     private var playback: Playback?
     private weak var playbackOwner: WKWebView?
+    private var playbackInterrupted = false
+    private var interruptionTimer: Task<Void, Never>?
     private weak var scheduledOwner: WKWebView?
-    private var scheduledForeground = false
+    private weak var scheduledScene: UIWindowScene?
+    private var scheduledWasAway = false
+    private var scheduledVisibleSince: Int?
     private var scheduledCalls: [ScheduledCall] = []
     private var submittedCalls: [ScheduledCall] = []
     private var scheduledTimer: Task<Void, Never>?
@@ -125,6 +130,10 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
                                                name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(clockChanged(_:)),
                                                name: UIApplication.significantTimeChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(sceneChanged(_:)),
+                                               name: UIScene.didActivateNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(sceneChanged(_:)),
+                                               name: UIScene.didEnterBackgroundNotification, object: nil)
     }
 
     func userContentController(_ userContentController: WKUserContentController,
@@ -181,11 +190,15 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
             replyHandler(scheduledState(in: webView), nil)
         #if DEBUG
         case "scheduledStatus" where Self.isSmoke(body):
-            var state = scheduledState(in: webView)
-            state["pendingCount"] = scheduledOwner === webView ? scheduledCalls.count : 0
-            state["audioSeconds"] = playbackOwner === webView && scheduledPlaying ? playback?.player.currentTime ?? 0 : 0
-            if playbackOwner === webView, let recording = playback?.recording { state["recording"] = recording }
-            replyHandler(state, nil)
+            replyHandler(scheduledSmokeState(in: webView), nil)
+        case "simulateScheduledInterruption" where Self.isSmoke(body):
+            guard playbackOwner === webView, scheduledPlaying, let began = body["began"] as? Bool else {
+                replyHandler(scheduledState(in: webView, ok: false), nil)
+                return
+            }
+            if began { beginAudioInterruption() }
+            else { endAudioInterruption(shouldResume: true) }
+            replyHandler(scheduledSmokeState(in: webView), nil)
         #endif
         default:
             replyHandler(["ok": false], nil)
@@ -236,6 +249,16 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
     private static func isSmoke(_ body: [String: Any]) -> Bool {
         ProcessInfo.processInfo.arguments.contains("--eclock-ci-smoke") && body["smoke"] as? Bool == true
     }
+
+    private func scheduledSmokeState(in webView: WKWebView) -> [String: Any] {
+        var state = scheduledState(in: webView)
+        let ownsPlayback = playbackOwner === webView && scheduledPlaying
+        state["pendingCount"] = scheduledOwner === webView ? scheduledCalls.count : 0
+        state["audioSeconds"] = ownsPlayback ? playback?.player.currentTime ?? 0 : 0
+        state["interrupted"] = ownsPlayback && playbackInterrupted
+        if ownsPlayback, let recording = playback?.recording { state["recording"] = recording }
+        return state
+    }
     #endif
 
     private func schedule(_ body: [String: Any], in webView: WKWebView) -> [String: Any] {
@@ -245,7 +268,9 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         #else
         let smoke = false
         #endif
-        guard isClockPage(webView), let records = body["calls"] as? [[String: Any]], records.count <= Self.scheduleLimit else {
+        let retrySince = Self.positiveInteger(from: body["retrySinceMs"])
+        guard isClockPage(webView), let records = body["calls"] as? [[String: Any]], records.count <= Self.scheduleLimit,
+              body["retrySinceMs"] == nil || retrySince != nil else {
             return scheduledState(in: webView, ok: false)
         }
         var calls: [ScheduledCall] = []
@@ -261,18 +286,22 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
             if submittedMinutes.insert(call.minute).inserted { calls.append(call) }
         }
 
-        if scheduledOwner !== webView {
-            adoptScheduledOwner(webView)
-            scheduledForeground = isSceneVisible(webView)
-        }
+        if scheduledOwner !== webView { adoptScheduledOwner(webView) }
+        updateScheduledAvailability(in: webView)
         calls.sort { $0.instantMs < $1.instantMs }
         let previous = scheduledCalls
         let hadError = scheduledFailed
         if submittedCalls != calls || calls.isEmpty { scheduledFailed = false }
         submittedCalls = calls
+        // A retried request can catch the live minute only if its original attempt preceded the call
+        // while this scene was already continuously visible. Never catch up after an away gap.
+        let foregroundRetry: Int? = retrySince.flatMap { submitted in
+            scheduledVisibleSince.map { submitted >= $0 } == true ? submitted : nil
+        }
         scheduledCalls = calls.filter { call in
-            !handledMinutes.contains(call.minute)
-                && (call.instantMs > clock || scheduledForeground && previous.contains(call))
+            let retryOfLiveCall = foregroundRetry.map { $0 < call.instantMs && clock < call.instantMs + Self.minuteMs } == true
+            return !handledMinutes.contains(call.minute)
+                && (call.instantMs > clock || !scheduledWasAway && (previous.contains(call) || retryOfLiveCall))
         }
 
         if calls.isEmpty, scheduledPlaying, playbackOwner === webView {
@@ -284,14 +313,25 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         return scheduledState(in: webView)
     }
 
-    func updateScheduledScene(in webView: WKWebView, foreground: Bool) {
+    func updateScheduledScene(in webView: WKWebView) {
         if scheduledOwner !== webView { adoptScheduledOwner(webView) }
-        let visible = foreground && isClockPage(webView)
-        let resumed = visible && !scheduledForeground
-        scheduledForeground = visible
-        if resumed { discardMissedCalls(endingBy: nowMs + Self.minuteMs) }
-        if !visible, scheduledPlaying, playbackOwner === webView { finishPlayback() }
+        updateScheduledAvailability(in: webView)
         evaluateScheduledCalls()
+    }
+
+    private func updateScheduledAvailability(in webView: WKWebView) {
+        if let scene = webView.window?.windowScene { scheduledScene = scene }
+        if scheduledScene?.activationState == .background || !isClockPage(webView) {
+            scheduledWasAway = true
+            scheduledVisibleSince = nil
+            if scheduledPlaying, playbackOwner === webView { finishPlayback() }
+        } else if isSceneVisible(webView) {
+            if scheduledVisibleSince == nil { scheduledVisibleSince = nowMs }
+            if scheduledWasAway {
+                scheduledWasAway = false
+                discardMissedCalls(endingBy: nowMs + Self.minuteMs)
+            }
+        }
     }
 
     func clearScheduled(in webView: WKWebView) {
@@ -311,7 +351,9 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         scheduledTimer?.cancel()
         scheduledTimer = nil
         scheduledFailed = false
-        scheduledForeground = false
+        scheduledWasAway = false
+        scheduledVisibleSince = nil
+        scheduledScene = nil
         if scheduledPlaying { finishPlayback() }
     }
 
@@ -350,7 +392,7 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
     private func evaluateScheduledCalls() {
         scheduledTimer?.cancel()
         scheduledTimer = nil
-        guard let owner = scheduledOwner, scheduledForeground, isSceneVisible(owner), isClockPage(owner) else { return }
+        guard let owner = scheduledOwner, !scheduledWasAway, isClockPage(owner), isSceneVisible(owner) else { return }
         let clock = nowMs
         discardMissedCalls(endingBy: clock)
         guard let call = scheduledCalls.first else { return }
@@ -375,9 +417,9 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
     private func startScheduled(_ call: ScheduledCall, in webView: WKWebView) -> StartResult {
         guard let url = Bundle.main.url(forResource: call.recording, withExtension: nil, subdirectory: "app/assets/audio"),
               let player = try? AVAudioPlayer(contentsOf: url), Self.validPlayer(player) else { return .unavailable }
-        guard nowMs < call.instantMs + Self.minuteMs, scheduledForeground, isSceneVisible(webView) else {
-            return .unavailable
-        }
+        let deadline = call.instantMs + Self.minuteMs
+        guard nowMs < deadline else { return .unavailable }
+        guard !scheduledWasAway, isSceneVisible(webView) else { return .temporaryFailure }
         pending = nil
         finishPlayback()
         guard ForegroundAudioSession.begin(.adhan) else { return .temporaryFailure }
@@ -386,7 +428,7 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
             ForegroundAudioSession.end(.adhan)
             return .temporaryFailure
         }
-        playback = Playback(player: player, token: nil, recording: call.recording)
+        playback = Playback(player: player, token: nil, recording: call.recording, deadline: deadline)
         playbackOwner = webView
         return .started
     }
@@ -436,7 +478,7 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
             ForegroundAudioSession.end(.adhan)
             return .temporaryFailure
         }
-        playback = Playback(player: player, token: request.token, recording: nil)
+        playback = Playback(player: player, token: request.token, recording: nil, deadline: request.deadline)
         playbackOwner = webView
         return .started
     }
@@ -450,18 +492,22 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
         }
     }
 
-    private func finishPlayback() {
+    private func finishPlayback(failed: Bool = false) {
         guard let playback else { return }
         let webView = playbackOwner
+        if scheduledPlaying, failed { scheduledFailed = true }
         self.playback = nil
         playbackOwner = nil
+        playbackInterrupted = false
+        interruptionTimer?.cancel()
+        interruptionTimer = nil
         playback.player.delegate = nil
         playback.player.stop()
         ForegroundAudioSession.end(.adhan)
 
         if let webView, let token = playback.token, BundledWebHandler.owns(webView.url) {
-            webView.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('eclockadhanended', { detail: { token } }));",
-                                        arguments: ["token": token], in: nil, in: .page, completionHandler: nil)
+            webView.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('eclockadhanended', { detail: { token, failed } }));",
+                                        arguments: ["token": token, "failed": failed], in: nil, in: .page, completionHandler: nil)
         } else if let webView, playback.token == nil {
             publishScheduled(in: webView)
         }
@@ -478,29 +524,99 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
     private nonisolated func playerEnded(_ identity: ObjectIdentifier, failed: Bool) {
         Task { @MainActor in
             guard let playback, ObjectIdentifier(playback.player) == identity else { return }
-            if scheduledPlaying, failed { scheduledFailed = true }
-            finishPlayback()
+            finishPlayback(failed: failed)
         }
     }
 
     @objc private nonisolated func clockChanged(_ notification: Notification) {
-        Task { @MainActor in evaluateScheduledCalls() }
+        Task { @MainActor in
+            if let owner = scheduledOwner { updateScheduledScene(in: owner) }
+        }
+    }
+
+    @objc private func sceneChanged(_ notification: Notification) {
+        guard let owner = scheduledOwner, let scene = notification.object as? UIScene,
+              scene === scheduledScene else { return }
+        if notification.name == UIScene.didEnterBackgroundNotification {
+            scheduledWasAway = true
+            scheduledVisibleSince = nil
+            stopPlayback(in: owner)
+            if playbackOwner === owner, scheduledPlaying { finishPlayback() }
+        }
+        updateScheduledScene(in: owner)
     }
 
     @objc private nonisolated func audioInterrupted(_ notification: Notification) {
         guard let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-              AVAudioSession.InterruptionType(rawValue: rawType) == .began else { return }
-        stopInterruptedPlayback()
+              let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
+        let options = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+        let shouldResume = AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
+        let wasSuspended = notification.userInfo?[AVAudioSessionInterruptionWasSuspendedKey] as? Bool ?? false
+        Task { @MainActor in
+            switch type {
+            case .began:
+                // Notifications about suspension can arrive after the scene activates again.
+                if !wasSuspended || playback?.player.isPlaying != true { beginAudioInterruption() }
+            case .ended:
+                endAudioInterruption(shouldResume: shouldResume)
+            @unknown default:
+                break
+            }
+        }
     }
 
     @objc private nonisolated func mediaServicesReset(_ notification: Notification) {
-        stopInterruptedPlayback()
-    }
-
-    private nonisolated func stopInterruptedPlayback() {
         Task { @MainActor in
             ForegroundAudioSession.invalidate()
-            finishPlayback()
+            finishPlayback(failed: true)
+            evaluateScheduledCalls()
+        }
+    }
+
+    private func beginAudioInterruption() {
+        ForegroundAudioSession.invalidate()
+        guard let playback else { return }
+        guard let deadline = playback.deadline, nowMs < deadline else {
+            finishPlayback(failed: playback.deadline != nil)
+            return
+        }
+        playback.player.pause()
+        playbackInterrupted = true
+        armInterruptionTimer(at: deadline, resume: false)
+    }
+
+    private func endAudioInterruption(shouldResume: Bool) {
+        if playbackInterrupted {
+            if shouldResume { resumeInterruptedPlayback() }
+            else { finishPlayback() }
+        }
+        evaluateScheduledCalls()
+    }
+
+    private func resumeInterruptedPlayback() {
+        guard let playback, let deadline = playback.deadline, let owner = playbackOwner,
+              nowMs < deadline, isSceneVisible(owner), isClockPage(owner) else {
+            finishPlayback(failed: true)
+            return
+        }
+        if ForegroundAudioSession.begin(.adhan), playback.player.play() {
+            playbackInterrupted = false
+            interruptionTimer?.cancel()
+            interruptionTimer = nil
+        } else {
+            ForegroundAudioSession.end(.adhan)
+            armInterruptionTimer(at: min(nowMs + 500, deadline), resume: true)
+        }
+    }
+
+    private func armInterruptionTimer(at instantMs: Int, resume: Bool) {
+        let delay = max(1, instantMs - nowMs)
+        interruptionTimer?.cancel()
+        interruptionTimer = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int64(delay)))
+            guard !Task.isCancelled, let self else { return }
+            if resume { self.resumeInterruptedPlayback() }
+            else { self.finishPlayback(failed: true) }
         }
     }
 }

@@ -62,7 +62,13 @@ jobs:
               assert info.get(key) == value, (key, info.get(key), value)
           assert info.get("NSFaceIDUsageDescription")
           assert b"--eclock-ci-smoke" not in (app / info["CFBundleExecutable"]).read_bytes()
-          assert (app / "PrivacyInfo.xcprivacy").is_file()
+          with (app / "PrivacyInfo.xcprivacy").open("rb") as file:
+              privacy = plistlib.load(file)
+          assert privacy["NSPrivacyTracking"] is False and privacy["NSPrivacyCollectedDataTypes"] == [], privacy
+          assert {
+              "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+              "NSPrivacyAccessedAPITypeReasons": ["35F9.1"],
+          } in privacy["NSPrivacyAccessedAPITypes"], privacy
           assert filecmp.cmp("LICENSE", app / "LICENSE", shallow=False)
           adhan_recordings = ["adhan.mp3", "adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3", "credits.html"]
           for name in ["index.html", "js/main.js", *(f"assets/audio/{filename}" for filename in adhan_recordings)]:
@@ -140,6 +146,10 @@ jobs:
               "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
               "NSPrivacyAccessedAPITypeReasons": ["CA92.1"],
           } in privacy["NSPrivacyAccessedAPITypes"], privacy
+          assert {
+              "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+              "NSPrivacyAccessedAPITypeReasons": ["35F9.1"],
+          } in privacy["NSPrivacyAccessedAPITypes"], privacy
 
           def inventory(root):
               return {path.relative_to(root): path for path in root.rglob("*") if path.is_file()}
@@ -213,15 +223,16 @@ jobs:
           container=$(xcrun simctl get_app_container "$DEVICE_UDID" "$ECLOCK_BUNDLE_ID" data)
           result="$container/Documents/eclock-smoke.json"
           stage="$container/Documents/eclock-smoke-stage.txt"
-          for attempt in {1..75}; do
+          for attempt in {1..90}; do
             [[ -f "$result" ]] && break
             sleep 1
           done
+          if [[ -f "$stage" ]]; then
+            cat "$stage" | tee "$RUNNER_TEMP/eclock-smoke/stage.txt"
+          fi
           if [[ ! -f "$result" ]]; then
-            echo "WebKit did not report readiness within 75 seconds" >&2
-            if [[ -f "$stage" ]]; then
-              cat "$stage" | tee "$RUNNER_TEMP/eclock-smoke/stage.txt"
-            else
+            echo "WebKit did not report readiness within 90 seconds" >&2
+            if [[ ! -f "$stage" ]]; then
               echo "The app did not write a startup checkpoint" >&2
             fi
             xcrun simctl spawn "$DEVICE_UDID" log show --last 3m --style compact \

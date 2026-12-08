@@ -59,7 +59,7 @@ export function createAnalogClockView(document, numberingSystem) {
     if (face) labelFace(face.labels, currentDigits);
   }
 
-  function render({ localHour, localMinute, localSecond }, showSeconds) {
+  function render({ localHour, localMinute, localSecond }) {
     if (!face) {
       face = makeFace(document, dial);
       labelFace(face.labels, currentDigits);
@@ -68,17 +68,12 @@ export function createAnalogClockView(document, numberingSystem) {
     const angles = [
       (localHour % 12) * 30 + localMinute / 2 + localSecond / 120,
       localMinute * 6 + localSecond / 10,
-      showSeconds ? localSecond * 6 : null,
+      localSecond * 6,
     ];
     face.hands.forEach((hand, index) => {
       const angle = angles[index];
       if (previousAngles[index] === angle) return;
-      if (angle === null) {
-        hand.hidden = true;
-      } else {
-        hand.style.setProperty("--analog-angle", `${angle}deg`);
-        hand.hidden = false;
-      }
+      hand.style.setProperty("--analog-angle", `${angle}deg`);
     });
     previousAngles = angles;
   }

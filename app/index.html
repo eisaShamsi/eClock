@@ -44,10 +44,12 @@
                 <option value="device" selected>توقيت الجهاز</option>
               </select>
             </label>
-            <label class="choice seconds-option">
-              <input id="show-seconds" name="showSeconds" type="checkbox">
-              <span data-label="showSeconds">إظهار الثواني</span>
-            </label>
+            <div id="digital-seconds-setting" class="seconds-option">
+              <label class="choice">
+                <input id="show-seconds" name="showSeconds" type="checkbox">
+                <span data-label="showSeconds">إظهار الثواني</span>
+              </label>
+            </div>
           </div>
         </fieldset>
         <fieldset class="settings-group">
@@ -137,10 +139,9 @@
             </label>
             <div id="play-clock-tick-setting" hidden>
               <label class="choice">
-                <input id="play-clock-tick" name="playClockTick" type="checkbox" aria-describedby="play-clock-tick-note" disabled>
+                <input id="play-clock-tick" name="playClockTick" type="checkbox">
                 <span id="play-clock-tick-label">صوت دقات الساعة</span>
               </label>
-              <small id="play-clock-tick-note">يتطلّب إظهار الثواني.</small>
             </div>
             <label class="field">
               <span data-label="theme">السمة</span>
@@ -300,6 +301,7 @@
                 <summary id="app-privacy">سياسة الخصوصية</summary>
                 <p lang="ar" dir="rtl">لا يتطلب eClock حسابًا ولا يجمع معلومات شخصية. يُستخدم موقعك بعد موافقتك لحساب مواقيت الصلاة وبداية سهيل على الجهاز. تُحفظ الإعدادات وتسجيلات الأذان التي تضيفها في التطبيق، وتستطيع إزالة التسجيلات من الإعدادات. لا يرسل eClock موقعك أو تسجيلاتك إلى خادم.</p>
                 <p lang="en" dir="ltr">eClock requires no account and collects no personal information. With your permission, it uses your location to calculate prayer times and the start of Suhail on your device. Preferences and imported adhan recordings stay in the app. You can remove imported recordings in Settings. eClock sends neither your location nor your recordings to a server.</p>
+                <p><a id="app-privacy-link" href="https://github.com/eisaShamsi/eClock/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a></p>
               </details>
             </div>
           </details>

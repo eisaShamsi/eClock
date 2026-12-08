@@ -10,6 +10,8 @@ enum ForegroundAudioSession {
     private static var owners = Set<Owner>()
     private static var needsActivation = true
 
+    static var isInUse: Bool { !owners.isEmpty }
+
     static func begin(_ owner: Owner) -> Bool {
         if needsActivation {
             let session = AVAudioSession.sharedInstance()

@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="ar-AE" dir="rtl" data-theme="dark" data-font-family="system">
+<html lang="ar-AE" dir="rtl" data-theme="dark" data-font-family="system" data-clock-style="digital" data-analog-face="classic">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#131b19">
   <title>eClock</title>
   <link rel="stylesheet" href="./css/clock.css">
+  <link rel="stylesheet" href="./css/analog-clock.css">
   <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/calendar.css">
   <link rel="stylesheet" href="./css/prayer.css">
@@ -120,6 +121,28 @@
           <legend data-label="display">العرض</legend>
           <div class="display-options">
             <label class="field">
+              <span data-clock-display-label>نوع عرض الساعة</span>
+              <select id="clock-style" name="clockStyle">
+                <option value="digital" selected>رقمية</option>
+                <option value="analog">تناظرية</option>
+              </select>
+            </label>
+            <label id="analog-face-setting" class="field" hidden>
+              <span data-clock-display-label>وجه الساعة</span>
+              <select id="analog-face" name="analogFace">
+                <option value="classic" selected>كلاسيكي</option>
+                <option value="instrument">عداد</option>
+                <option value="railway">محطة القطار</option>
+              </select>
+            </label>
+            <div id="play-clock-tick-setting" hidden>
+              <label class="choice">
+                <input id="play-clock-tick" name="playClockTick" type="checkbox" aria-describedby="play-clock-tick-note" disabled>
+                <span id="play-clock-tick-label">صوت دقات الساعة</span>
+              </label>
+              <small id="play-clock-tick-note">يتطلّب إظهار الثواني.</small>
+            </div>
+            <label class="field">
               <span data-label="theme">السمة</span>
               <select name="theme">
                 <option value="dark" data-label="themeDark" selected>داكنة</option>
@@ -226,8 +249,10 @@
                     <option value="madinah">المسجد النبوي</option>
                     <option value="azhar">الجامع الأزهر</option>
                     <option value="jerusalem">المسجد الأقصى</option>
+                    <option value="alafasy">مشاري راشد العفاسي</option>
                   </select>
                 </label>
+                <p id="adhan-local-note" class="adhan-file-note" hidden>أضف تسجيلاتك لهذا المؤذن لتشغيلها دون اتصال ما دام eClock مفتوحًا.</p>
                 <div id="adhan-regular-file-group" class="adhan-file-group" role="group" aria-labelledby="adhan-regular-file-label" hidden>
                   <span id="adhan-regular-file-label">تسجيل الأذان المعتاد</span>
                   <div class="prayer-controls">
@@ -286,18 +311,25 @@
   </header>
   <main id="display" class="display">
     <section id="clock-face" class="clock-face" data-aria-label="clock" aria-label="الساعة">
-      <p id="clock-zone" class="clock-zone">توقيت الجهاز</p>
-      <time id="clock-time" class="clock-time">
-        <bdi id="clock-value" dir="rtl">—</bdi>
-        <span id="clock-spoken" class="visually-hidden" hidden></span>
-      </time>
-      <p id="clock-weekday" class="clock-weekday" hidden></p>
-      <time id="clock-date" class="clock-date"></time>
-      <time id="clock-secondary-date" class="clock-date clock-secondary-date" hidden></time>
-      <button id="alarm-open" class="alarm-open" type="button" aria-haspopup="dialog" aria-controls="alarm-dialog">المنبه</button>
-      <ul id="alarm-roster" class="alarm-roster" aria-label="المنبّهات" hidden></ul>
-      <p id="zone-status" class="status" role="status"></p>
-      <noscript><p class="status">تحتاج الساعة إلى JavaScript لعرض وقت الجهاز.</p></noscript>
+      <div class="clock-content">
+        <p id="clock-zone" class="clock-zone">توقيت الجهاز</p>
+        <time id="clock-time" class="clock-time">
+          <bdi id="clock-value" dir="rtl">—</bdi>
+          <span id="clock-spoken" class="visually-hidden" hidden></span>
+        </time>
+        <div id="analog-clock-area" class="analog-clock-area" hidden>
+          <div id="analog-dial" class="analog-dial" aria-hidden="true" hidden></div>
+        </div>
+        <div class="clock-details">
+          <p id="clock-weekday" class="clock-weekday" hidden></p>
+          <time id="clock-date" class="clock-date"></time>
+          <time id="clock-secondary-date" class="clock-date clock-secondary-date" hidden></time>
+          <button id="alarm-open" class="alarm-open" type="button" aria-haspopup="dialog" aria-controls="alarm-dialog">المنبه</button>
+          <ul id="alarm-roster" class="alarm-roster" aria-label="المنبّهات" hidden></ul>
+          <p id="zone-status" class="status" role="status"></p>
+        </div>
+        <noscript><p class="status">تحتاج الساعة إلى JavaScript لعرض وقت الجهاز.</p></noscript>
+      </div>
     </section>
     <section id="calendar" class="calendar" aria-labelledby="calendar-heading">
       <header class="calendar-header">

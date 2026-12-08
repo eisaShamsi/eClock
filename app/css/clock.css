@@ -317,6 +317,11 @@ body {
   text-align: center;
 }
 
+.clock-content,
+.clock-details {
+  display: contents;
+}
+
 @media (orientation: landscape) and (min-width: 52rem) {
   .display {
     grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
@@ -345,6 +350,27 @@ body {
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
   letter-spacing: -0.025em;
+}
+
+:root[data-clock-style="analog"] .clock-time {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.analog-clock-area:not([hidden]) {
+  display: grid;
+  place-items: center;
+  inline-size: min(82%, 25rem);
+  margin: 0.5rem auto;
+}
+
+#analog-face-setting[hidden] {
+  display: none;
 }
 
 body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
@@ -451,10 +477,23 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 :root[data-platform="ipad"] .display {
   container-type: size;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 5fr) minmax(min-content, 8fr);
   gap: 4px;
   min-block-size: 0;
   padding-block: 4px;
+}
+
+:root[data-platform="ipad"] .analog-clock-area:not([hidden]) {
+  flex: 1 1 0;
+  container-type: size;
+  inline-size: 100%;
+  min-block-size: 0;
+  margin-block: 0.25rem;
+}
+
+:root[data-platform="ipad"] .analog-dial {
+  inline-size: min(100cqh, 94cqi, 28rem);
 }
 
 :root[data-platform="ipad"] .clock-face {
@@ -498,13 +537,13 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   --clock-h12-width-growth: 1px;
 }
 
-@media (orientation: landscape) and (min-width: 40rem) {
-  :root[data-platform="ipad"] .display {
+@media (min-width: 40rem) {
+  :root[data-platform="ipad"]:where([data-ipad-orientation="landscape"]) .display {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.125fr);
     grid-template-rows: minmax(min-content, 1fr);
   }
 
-  :root[data-platform="ipad"] .clock-face {
+  :root[data-platform="ipad"][data-ipad-orientation="landscape"] .clock-face {
     --clock-zone-width-limit: 6cqi;
     --clock-date-width-limit: 6.75cqi;
     --clock-secondary-width-limit: 5.8cqi;
@@ -560,21 +599,60 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   font-size: min(calc(1rem * var(--font-scale)), 3.5cqi, 5.75cqh);
 }
 
-@media (orientation: portrait) and (min-width: 46rem) {
-  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-time {
+@media (min-width: 46rem) {
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-time {
     margin-block: 0;
   }
 
-  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) :is(.clock-weekday, .clock-date) {
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) :is(.clock-weekday, .clock-date) {
     line-height: 1.11;
   }
 
-  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-weekday {
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-weekday {
     margin-block-end: 0;
   }
 
-  :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-secondary-date {
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) .clock-secondary-date {
     margin-block-start: 0;
+  }
+}
+
+@container (max-height: 19rem) {
+  /* Keep the date and alarm roster in the shortened portrait clock pane. */
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="digital"]
+    .clock-face:has(.alarm-summary:nth-child(3)) {
+    .clock-zone {
+      line-height: 1;
+    }
+
+    :is(.clock-weekday, .clock-date) {
+      line-height: 1.02;
+    }
+  }
+}
+
+@media (min-width: 36rem) {
+  /* With extra details, use portrait width to give the dial more room. */
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="analog"]
+    .clock-content:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) {
+    flex: var(--analog-content-flex, 1 1 0);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    min-block-size: 0;
+
+    .clock-zone {
+      grid-column: 1 / -1;
+      margin-block-end: 0.25rem;
+    }
+
+    .clock-details {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-inline-size: 0;
+    }
   }
 }
 
@@ -590,7 +668,17 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   }
 
   :root[data-platform="ipad"] .display .clock-face {
+    --analog-content-flex: 0 0 auto;
     --clock-size-limit: 18cqh;
     container-type: inline-size;
+  }
+
+  :root[data-platform="ipad"] .analog-clock-area:not([hidden]) {
+    flex: none;
+    container-type: inline-size;
+  }
+
+  :root[data-platform="ipad"] .analog-dial {
+    inline-size: min(94cqi, 35cqh, 20rem);
   }
 }

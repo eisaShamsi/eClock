@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { clockDisplayLabelsFor } from "../../app/locales/clock-display.js";
 import { getLocale, LOCALES, resolveNumberingSystem } from "../../app/js/i18n/locales.js";
 import {
   PREFERENCES_KEY,
@@ -40,6 +41,9 @@ test("numeral selection survives a new session independently of zone and time fo
     adhanRecordingId: "default",
     prayerCityId: null,
     hijriAdjustment: 0,
+    clockStyle: "digital",
+    analogFace: "classic",
+    playClockTick: false,
     theme: "dark",
     fontScale: 100,
     fontFamily: "system",
@@ -158,6 +162,7 @@ test("T-UI-003 and T-UI-005 preserve themes and font sizes on reload", () => {
     const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
     assert.equal(record.schemaVersion, 1);
     assert.deepEqual(record.display, {
+      clockStyle: "digital", analogFace: "classic", playClockTick: false,
       theme, fontScale, fontFamily: "system", autoDim: false, photoScreensaver: false, guidedAccessReminder: false,
     });
   }
@@ -197,6 +202,9 @@ test("display defaults extend legacy preferences while display edits preserve ex
     playAdhan: false,
     adhanRecordingId: "default",
     prayerCityId: null,
+    clockStyle: "digital",
+    analogFace: "classic",
+    playClockTick: false,
     theme: "amber",
     fontScale: 115,
     fontFamily: "system",
@@ -212,6 +220,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
       showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
     },
     display: {
+      clockStyle: "digital", analogFace: "classic", playClockTick: false,
       theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false,
       photoScreensaver: false, guidedAccessReminder: false,
     },
@@ -239,6 +248,7 @@ test("legacy layouts are ignored and dropped on the next save while other settin
 
     settings.update("showSeconds", true);
     assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, {
+      clockStyle: "digital", analogFace: "classic", playClockTick: false,
       theme: "light", fontScale: 115, fontFamily: "dubai", autoDim: true, futureField: 7,
       photoScreensaver: false, guidedAccessReminder: false,
     });
@@ -248,6 +258,61 @@ test("legacy layouts are ignored and dropped on the next save while other settin
     assert.equal(restored.showWeekNumbers, true);
     assert.equal(restored.timeZoneChoice, "Asia/Dubai");
     assert.equal(restored.showSeconds, true);
+  }
+});
+
+test("clock style and analog face persist independently and reset to digital", () => {
+  const storage = storedPreferences(null);
+  const settings = createPreferences(storage);
+  settings.update("clockStyle", "analog");
+  settings.update("analogFace", "railway");
+  assert.equal(createPreferences(storage).preferences.clockStyle, "analog");
+  assert.equal(createPreferences(storage).preferences.analogFace, "railway");
+
+  settings.update("clockStyle", "digital");
+  assert.equal(createPreferences(storage).preferences.analogFace, "railway");
+  settings.update("analogFace", "unsupported");
+  assert.equal(createPreferences(storage).preferences.analogFace, "classic");
+
+  settings.update("clockStyle", "analog");
+  settings.reset();
+  const restored = createPreferences(storage).preferences;
+  assert.equal(restored.clockStyle, "digital");
+  assert.equal(restored.analogFace, "classic");
+});
+
+test("clock ticking defaults to silent and retains its opt-in across display and seconds settings", () => {
+  const storage = storedPreferences(JSON.stringify({ schemaVersion: 1, display: { clockStyle: "analog" } }));
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.playClockTick, false);
+
+  settings.update("showSeconds", true);
+  settings.update("playClockTick", true);
+  settings.update("showSeconds", false);
+  settings.update("clockStyle", "digital");
+  const reopened = createPreferences(storage);
+  assert.equal(reopened.preferences.playClockTick, true);
+  const saved = JSON.parse(storage.getItem(PREFERENCES_KEY));
+  assert.equal(saved.display.playClockTick, true);
+  assert.equal(Object.hasOwn(saved.clock, "playClockTick"), false);
+
+  reopened.update("clockStyle", "analog");
+  reopened.update("showSeconds", true);
+  assert.equal(reopened.preferences.playClockTick, true);
+  reopened.update("playClockTick", "true");
+  assert.equal(reopened.preferences.playClockTick, false);
+  reopened.update("playClockTick", true);
+  reopened.reset();
+  assert.equal(createPreferences(storage).preferences.playClockTick, false);
+});
+
+test("each locale supplies the clock ticking label and seconds hint", () => {
+  const fallback = clockDisplayLabelsFor("en-US");
+  for (const { locale } of LOCALES) {
+    const labels = clockDisplayLabelsFor(locale);
+    if (locale !== "en-US") assert.notEqual(labels, fallback, locale);
+    assert.ok(labels[7]?.trim(), locale);
+    assert.ok(labels[8]?.trim(), locale);
   }
 });
 
@@ -397,7 +462,7 @@ test("adhan recordings persist with calendar preferences independently of playba
   settings.update("prayerCityId", "292968");
   settings.update("timeZoneChoice", "Asia/Dubai");
 
-  for (const adhanRecordingId of ["default", "makkah", "madinah", "azhar", "jerusalem"]) {
+  for (const adhanRecordingId of ["default", "makkah", "madinah", "azhar", "jerusalem", "alafasy"]) {
     settings.update("adhanRecordingId", adhanRecordingId);
     const restored = createPreferences(storage).preferences;
     assert.equal(restored.adhanRecordingId, adhanRecordingId);
@@ -410,7 +475,7 @@ test("adhan recordings persist with calendar preferences independently of playba
   }
 
   settings.update("playAdhan", true);
-  assert.equal(createPreferences(storage).preferences.adhanRecordingId, "jerusalem");
+  assert.equal(createPreferences(storage).preferences.adhanRecordingId, "alafasy");
   settings.update("adhanRecordingId", "unsupported");
   const restored = createPreferences(storage).preferences;
   assert.equal(restored.adhanRecordingId, "default");

@@ -16,6 +16,7 @@ export function createPlatform(host) {
   const alarmHandler = host.webkit?.messageHandlers?.eClockAlarm;
   const adhanHandler = host.webkit?.messageHandlers?.eClockAdhan;
   const appLockHandler = host.webkit?.messageHandlers?.eClockAppLock;
+  const clockTickHandler = host.webkit?.messageHandlers?.eClockClockTick;
 
   return {
     native: true,
@@ -28,6 +29,7 @@ export function createPlatform(host) {
     adhan: adhanHandler && ((message) => adhanHandler.postMessage(message)),
     bundledAdhanScheduler: metadata.bundledAdhanScheduler === true,
     appLock: appLockHandler && ((message) => appLockHandler.postMessage(message)),
+    clockTick: clockTickHandler && (() => clockTickHandler.postMessage(null)),
     geolocation: handler && {
       getCurrentPosition(success, failure, { allowPrompt = true } = {}) {
         Promise.resolve(sendLocationRequest(allowPrompt ? "request" : "restore")).then(

@@ -1,0 +1,43 @@
+// Style, digital, analog, face, classic, instrument, railway, ticking sound, seconds requirement.
+const labels = {
+  "ar-AE": ["نوع عرض الساعة", "رقمية", "تناظرية", "وجه الساعة", "كلاسيكي", "عداد", "محطة القطار", "صوت دقات الساعة", "يتطلّب إظهار الثواني."],
+  "en-US": ["Clock display", "Digital", "Analog", "Clock face", "Classic", "Instrument", "Railway", "Clock ticking sound", "Available when seconds are shown."],
+  "es-ES": ["Visualización del reloj", "Digital", "Analógica", "Esfera del reloj", "Clásica", "Instrumento", "Estación", "Tictac del reloj", "Disponible al mostrar los segundos."],
+  "fr-FR": ["Affichage de l’heure", "Numérique", "Analogique", "Cadran", "Classique", "Instrument", "Gare", "Tic-tac de l’horloge", "Disponible lorsque les secondes sont affichées."],
+  "ru-RU": ["Вид часов", "Цифровые", "Стрелочные", "Циферблат", "Классический", "Приборный", "Вокзальный", "Тиканье часов", "Доступно при отображении секунд."],
+  "zh-CN": ["时钟显示", "数字时钟", "指针时钟", "表盘", "经典", "仪表", "车站", "时钟滴答声", "显示秒针时可用。"],
+  "am-ET": ["የሰዓት ማሳያ", "ዲጂታል", "በጠቋሚ", "የሰዓት ገጽ", "ክላሲክ", "መለኪያ", "የባቡር ጣቢያ", "የሰዓት ቲክ ታክ ድምፅ", "ሰከንዶች ሲታዩ ይገኛል።"],
+  "az-AZ": ["Saat görünüşü", "Rəqəmsal", "Analoq", "Siferblat", "Klassik", "Cihaz", "Vağzal", "Saatın tıqqıltısı", "Saniyələr göstəriləndə əlçatandır."],
+  "bn-BD": ["ঘড়ির প্রদর্শন", "ডিজিটাল", "অ্যানালগ", "ঘড়ির ডায়াল", "ক্লাসিক", "যন্ত্র", "রেলস্টেশন", "ঘড়ির টিকটিক শব্দ", "সেকেন্ড দেখানো হলে চালু করা যায়।"],
+  "cs-CZ": ["Zobrazení hodin", "Digitální", "Ručičkové", "Ciferník", "Klasický", "Přístrojový", "Nádražní", "Tikání hodin", "Dostupné při zobrazení sekund."],
+  "de-DE": ["Uhranzeige", "Digital", "Analog", "Zifferblatt", "Klassisch", "Instrument", "Bahnhof", "Ticken der Uhr", "Verfügbar, wenn Sekunden angezeigt werden."],
+  "el-GR": ["Εμφάνιση ρολογιού", "Ψηφιακό", "Αναλογικό", "Καντράν", "Κλασικό", "Όργανο", "Σιδηροδρομικός σταθμός", "Ήχος του ρολογιού (τικ-τακ)", "Διατίθεται όταν εμφανίζονται τα δευτερόλεπτα."],
+  "fa-IR": ["نمایش ساعت", "دیجیتال", "عقربه‌ای", "صفحهٔ ساعت", "کلاسیک", "ابزاری", "ایستگاه راه‌آهن", "صدای تیک‌تاک ساعت", "با نمایش ثانیه‌ها در دسترس است."],
+  "fil-PH": ["Hitsura ng orasan", "Digital", "Analog", "Mukha ng orasan", "Klasiko", "Instrumento", "Estasyon ng tren", "Tunog ng tik-tak ng orasan", "Magagamit kapag ipinapakita ang mga segundo."],
+  "he-IL": ["תצוגת השעון", "דיגיטלי", "אנלוגי", "לוח השעון", "קלאסי", "מכשיר מדידה", "תחנת רכבת", "תקתוק השעון", "זמין כשהשניות מוצגות."],
+  "hi-IN": ["घड़ी का प्रदर्शन", "डिजिटल", "एनालॉग", "घड़ी का डायल", "क्लासिक", "यंत्र", "रेलवे स्टेशन", "घड़ी की टिक-टिक", "सेकंड दिखने पर उपलब्ध है।"],
+  "hu-HU": ["Óra megjelenése", "Digitális", "Analóg", "Számlap", "Klasszikus", "Műszer", "Vasútállomás", "Az óra ketyegése", "A másodpercek megjelenítésekor érhető el."],
+  "id-ID": ["Tampilan jam", "Digital", "Analog", "Muka jam", "Klasik", "Instrumen", "Stasiun kereta", "Bunyi detak jam", "Tersedia saat detik ditampilkan."],
+  "it-IT": ["Visualizzazione dell’orologio", "Digitale", "Analogico", "Quadrante", "Classico", "Strumento", "Stazione", "Ticchettio dell’orologio", "Disponibile quando sono visibili i secondi."],
+  "ja-JP": ["時計の表示", "デジタル", "アナログ", "文字盤", "クラシック", "計器", "駅時計", "時計の刻む音", "秒針を表示しているときに使えます。"],
+  "ko-KR": ["시계 표시", "디지털", "아날로그", "시계 문자판", "클래식", "계기판", "기차역", "시계 초침 소리", "초침을 표시할 때 사용할 수 있습니다."],
+  "ms-MY": ["Paparan jam", "Digital", "Analog", "Muka jam", "Klasik", "Instrumen", "Stesen kereta api", "Bunyi detik jam", "Tersedia apabila saat dipaparkan."],
+  "my-MM": ["နာရီပြသပုံ", "ဒစ်ဂျစ်တယ်", "လက်တံပါ", "နာရီမျက်နှာ", "ရိုးရာ", "တိုင်းတာကိရိယာ", "ရထားဘူတာ", "နာရီ တစ်ချက်ချင်းမြည်သံ", "စက္ကန့်များကို ပြသထားလျှင် သုံးနိုင်သည်။"],
+  "nl-NL": ["Klokweergave", "Digitaal", "Analoog", "Wijzerplaat", "Klassiek", "Instrument", "Station", "Getik van de klok", "Beschikbaar als seconden worden weergegeven."],
+  "pa-Guru-IN": ["ਘੜੀ ਦਾ ਡਿਸਪਲੇ", "ਡਿਜੀਟਲ", "ਐਨਾਲਾਗ", "ਘੜੀ ਦਾ ਡਾਇਲ", "ਕਲਾਸਿਕ", "ਯੰਤਰ", "ਰੇਲਵੇ ਸਟੇਸ਼ਨ", "ਘੜੀ ਦੀ ਟਿਕ-ਟਿਕ", "ਸਕਿੰਟ ਦਿਖਾਉਣ ਵੇਲੇ ਉਪਲਬਧ ਹੈ।"],
+  "pl-PL": ["Wyświetlanie zegara", "Cyfrowy", "Wskazówkowy", "Tarcza", "Klasyczna", "Przyrząd", "Dworcowa", "Tykanie zegara", "Dostępne, gdy wyświetlane są sekundy."],
+  "pt-BR": ["Exibição do relógio", "Digital", "Analógica", "Mostrador", "Clássico", "Instrumento", "Estação", "Tique-taque do relógio", "Disponível quando os segundos são exibidos."],
+  "ro-RO": ["Afișarea ceasului", "Digital", "Analogic", "Cadran", "Clasic", "Instrument", "Gară", "Ticăitul ceasului", "Disponibil când sunt afișate secundele."],
+  "sv-SE": ["Klockvisning", "Digital", "Analog", "Urtavla", "Klassisk", "Instrument", "Station", "Klockans tickande", "Tillgängligt när sekunder visas."],
+  "sw-KE": ["Mwonekano wa saa", "Dijitali", "Ya mishale", "Uso wa saa", "Klasiki", "Kifaa cha kupimia", "Stesheni ya gari moshi", "Sauti ya tiki-taka ya saa", "Inapatikana sekunde zinapoonyeshwa."],
+  "ta-IN": ["கடிகாரக் காட்சி", "டிஜிட்டல்", "அனலாக்", "கடிகார முகப்பு", "பாரம்பரியம்", "கருவி", "ரயில் நிலையம்", "கடிகார டிக்-டிக் ஒலி", "விநாடிகள் காட்டப்படும்போது கிடைக்கும்."],
+  "th-TH": ["การแสดงนาฬิกา", "ดิจิทัล", "แอนะล็อก", "หน้าปัดนาฬิกา", "คลาสสิก", "มาตรวัด", "สถานีรถไฟ", "เสียงเดินของนาฬิกา", "ใช้ได้เมื่อแสดงเข็มวินาที"],
+  "tr-TR": ["Saat görünümü", "Dijital", "Analog", "Saat kadranı", "Klasik", "Gösterge", "Tren istasyonu", "Saatin tik tak sesi", "Saniyeler gösterildiğinde kullanılabilir."],
+  "uk-UA": ["Вигляд годинника", "Цифровий", "Стрілковий", "Циферблат", "Класичний", "Приладовий", "Вокзальний", "Цокання годинника", "Доступно, коли відображаються секунди."],
+  "ur-PK": ["گھڑی کی نمائش", "ڈیجیٹل", "سوئیوں والی", "گھڑی کا ڈائل", "کلاسیکی", "پیمائشی آلہ", "ریلوے اسٹیشن", "گھڑی کی ٹک ٹک", "سیکنڈ دکھانے پر دستیاب ہے۔"],
+  "vi-VN": ["Hiển thị đồng hồ", "Kỹ thuật số", "Kim", "Mặt đồng hồ", "Cổ điển", "Đồng hồ đo", "Ga tàu", "Tiếng tích tắc của đồng hồ", "Có thể bật khi hiển thị giây."],
+};
+
+export function clockDisplayLabelsFor(locale) {
+  return Object.hasOwn(labels, locale) ? labels[locale] : labels["en-US"];
+}

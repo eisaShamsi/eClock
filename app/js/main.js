@@ -3,6 +3,7 @@ import { CALENDAR_MODES } from "./calendar/modes.js";
 import { createCalendarState } from "./calendar/state.js";
 import { createClockController } from "./clock/controller.js";
 import { createCivilDateFormatter, createClockProjector } from "./clock/format.js";
+import { createQuartzTick } from "./clock/quartz-tick.js";
 import { getSelectableTimeZones } from "./clock/time-zones.js";
 import { getLocale, resolveNumberingSystem } from "./i18n/locales.js";
 import { convertDigits } from "./i18n/numerals.js";
@@ -20,6 +21,7 @@ import {
   createPreferences,
 } from "./settings/preferences.js";
 import { createAlarmController } from "./ui/alarm-controller.js";
+import { createAnalogClockView } from "./ui/analog-clock-view.js";
 import { createAppLockView } from "./ui/app-lock-view.js";
 import { createApplicationView } from "./ui/application-view.js";
 import { createCalendarSettings } from "./ui/calendar-settings.js";
@@ -46,12 +48,26 @@ const localStorage = browserStorage("localStorage");
 const settings = createPreferences(localStorage);
 const platform = createPlatform(window);
 const alarm = createAlarmController(document, window, platform, localStorage, updateAlarmRecords);
+const quartzTick = createQuartzTick({
+  playNative: platform.clockTick,
+  AudioContext: window.AudioContext ?? window.webkitAudioContext,
+});
+const dashboard = document.getElementById("display");
+const alarmEditor = document.getElementById("alarm-dialog");
 const photoScreensaver = createPhotoScreensaver(document, window);
 const appLock = createAppLockView(document, platform);
 if (platform.native) {
   document.documentElement.dataset.platform = "ipad";
   document.getElementById("ipad-display-settings").hidden = false;
   enableHeaderControls(document, window);
+  const landscape = window.matchMedia("(orientation: landscape)");
+  const updateOrientation = () => {
+    document.documentElement.dataset.ipadOrientation = window.eClockViewportOrientation
+      ?? (landscape.matches ? "landscape" : "portrait");
+  };
+  landscape.addEventListener("change", updateOrientation);
+  window.addEventListener("eclockviewportorientation", updateOrientation);
+  updateOrientation();
 }
 const applyDisplayPreferences = createDisplayView(document);
 const applyRoomDimming = createRoomDimming(document.documentElement, window, platform, (useDarkTheme) => {
@@ -81,6 +97,7 @@ let messages;
 let selectTimeZone;
 let renderCalendar;
 let renderClock;
+let analogClock;
 let prayerCity = null;
 let countryNames;
 let previousPrayerPosition;
@@ -129,6 +146,14 @@ function effectivePreferences() {
     numberingSystem: resolveNumberingSystem(numberingSystem, messages),
     dayPeriods: messages.dayPeriods,
   };
+}
+
+function hasAudibleQuartz({ clockStyle, showSeconds, playClockTick }) {
+  return clockStyle === "analog" && showSeconds && playClockTick;
+}
+
+function activateQuartz(event) {
+  if (event.isTrusted && hasAudibleQuartz(settings.preferences)) void quartzTick.activate();
 }
 
 function synchronizeControls(requestAlarmPermission = false) {
@@ -264,6 +289,7 @@ const controller = createClockController({
     preferences.calendarSystem = calendarSettings.displayMode(preferences.calendarSystem);
     const {
       calendarSystem, firstWeekday, numberingSystem, timeZoneChoice, hourCycle, hijriAdjustment,
+      clockStyle, showSeconds,
     } = preferences;
     const { primary, secondary } = CALENDAR_MODES[calendarSystem];
     const { gregorianDate } = snapshot;
@@ -290,10 +316,18 @@ const controller = createClockController({
       : (showSharedWeekday ? dateOnlyText : gregorianText.dateText);
     const weekdayText = showSharedWeekday ? gregorianText.weekdayText : null;
     renderClock({ ...snapshot, displayDate, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
+    if (clockStyle === "analog") {
+      analogClock ??= createAnalogClockView(document, numberingSystem);
+      analogClock.setNumberingSystem(numberingSystem);
+      analogClock.render(snapshot, showSeconds);
+    }
     renderCalendar(calendar.getView(firstWeekday), preferences, calendar.selectedOrdinal);
     durorPage.render(gregorianDate, preferences, messages);
     alarm.tick(snapshot);
     photoScreensaver.render(snapshot, hourCycle);
+    quartzTick.sample(snapshot.instantMs, hasAudibleQuartz(preferences) && !document.hidden
+      && !dashboard.hidden && !dashboard.inert && !alarmEditor.open && !alarm.ringing
+      && !adhanAudio.playing && !bundledAdhan?.playing);
   },
 });
 
@@ -321,10 +355,14 @@ form.addEventListener("change", (event) => {
   const value = target.type === "checkbox" ? target.checked
     : numericPreference ? Number(target.value) : target.value;
   updatePreference(target.name, value);
+  if (["playClockTick", "clockStyle", "showSeconds"].includes(target.name)) activateQuartz(event);
   if (target.name === "playAdhan" && value && settings.preferences.showPrayerTimes && event.isTrusted) {
     adhanAudio.activate();
   }
 });
+
+window.addEventListener("pointerdown", activateQuartz);
+window.addEventListener("keydown", activateQuartz);
 
 document.getElementById("prayer-refresh-location").addEventListener("click", prayerLocation.request);
 adhanAudioButton.addEventListener("click", (event) => {
@@ -375,6 +413,7 @@ function updateVisibility() {
   if (document.hidden) {
     adhanEntryMinute = null;
     controller.pause();
+    quartzTick.reset();
     adhanAudio.stop();
     alarm.suspend();
     photoScreensaver.suspend();
@@ -393,6 +432,7 @@ window.addEventListener("pageshow", updateVisibility);
 window.addEventListener("pagehide", () => {
   adhanEntryMinute = null;
   controller.pause();
+  quartzTick.reset();
   adhanAudio.stop();
   alarm.suspend();
   photoScreensaver.suspend();

@@ -189,14 +189,16 @@ export function createClockProjector({ resolveDeviceZone = readDeviceZone } = {}
       month: Number(numeric.month),
       day: Number(numeric.day),
     };
+    const localHour = Number(numeric.hour) % 24;
+    const localMinute = Number(numeric.minute);
     const localSecond = Number(numeric.second);
 
     const localizedParts = time?.formatToParts(displayInstant) ?? [];
     let timeParts;
     if (timeOptions?.hourCycle !== hourCycle) {
       timeParts = formatNumericTime({
-        hour: Number(numeric.hour) % 24,
-        minute: Number(numeric.minute),
+        hour: localHour,
+        minute: localMinute,
         second: localSecond,
       }, preferences, localizedParts);
     } else {
@@ -208,7 +210,7 @@ export function createClockProjector({ resolveDeviceZone = readDeviceZone } = {}
 
     return {
       instantMs, effectiveTimeZone, gregorianDate, timeParts,
-      ...formatDate(displayInstant, formatters, numberingSystem), localSecond, timeZoneFallback,
+      ...formatDate(displayInstant, formatters, numberingSystem), localHour, localMinute, localSecond, timeZoneFallback,
     };
   };
 }

@@ -617,6 +617,20 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   }
 }
 
+@container (max-height: 19rem) {
+  /* Keep the date and alarm roster in the shortened portrait clock pane. */
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="digital"]
+    .clock-face:has(.alarm-summary:nth-child(3)) {
+    .clock-zone {
+      line-height: 1;
+    }
+
+    :is(.clock-weekday, .clock-date) {
+      line-height: 1.02;
+    }
+  }
+}
+
 @media (min-width: 36rem) {
   /* With extra details, use portrait width to give the dial more room. */
   :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="analog"]

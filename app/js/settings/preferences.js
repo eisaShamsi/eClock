@@ -11,6 +11,7 @@ const SCHEMA_VERSION = 1;
 export { CLOCK_TIME_ZONES };
 
 const THEMES = ["dark", "light", "amber"];
+const ANALOG_FACES = ["classic", "instrument", "railway"];
 const FONT_SCALES = [90, 100, 115, 130];
 const FONT_FAMILIES = ["system", "dubai", "calibri", "arial", "noto-sans-arabic", "noto-naskh-arabic"];
 
@@ -29,6 +30,9 @@ const DEFAULTS = Object.freeze({
   playAdhan: false,
   adhanRecordingId: getAdhanRecording().id,
   prayerCityId: null,
+  clockStyle: "digital",
+  analogFace: "classic",
+  playClockTick: false,
   theme: "dark",
   fontScale: 100,
   fontFamily: "system",
@@ -64,6 +68,9 @@ function normalize(values) {
     playAdhan: values.playAdhan === true,
     adhanRecordingId: getAdhanRecording(values.adhanRecordingId).id,
     prayerCityId: getCity(values.prayerCityId)?.id ?? DEFAULTS.prayerCityId,
+    clockStyle: values.clockStyle === "analog" ? "analog" : DEFAULTS.clockStyle,
+    analogFace: ANALOG_FACES.includes(values.analogFace) ? values.analogFace : DEFAULTS.analogFace,
+    playClockTick: values.playClockTick === true,
     theme: THEMES.includes(values.theme) ? values.theme : DEFAULTS.theme,
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
     fontFamily: FONT_FAMILIES.includes(values.fontFamily) ? values.fontFamily : DEFAULTS.fontFamily,
@@ -116,6 +123,9 @@ export function createPreferences(storage) {
       playAdhan: saved?.calendar?.playAdhan,
       adhanRecordingId: saved?.calendar?.adhanRecordingId,
       prayerCityId: saved?.calendar?.prayerCityId,
+      clockStyle: saved?.display?.clockStyle,
+      analogFace: saved?.display?.analogFace,
+      playClockTick: saved?.display?.playClockTick,
       theme: saved?.display?.theme,
       fontScale: saved?.display?.fontScale,
       fontFamily: saved?.display?.fontFamily,
@@ -138,9 +148,13 @@ export function createPreferences(storage) {
       const {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
         showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-        theme, fontScale, fontFamily, autoDim, photoScreensaver, guidedAccessReminder, alarms, ...clock
+        clockStyle, analogFace, playClockTick, theme, fontScale, fontFamily, autoDim,
+        photoScreensaver, guidedAccessReminder, alarms, ...clock
       } = preferences;
-      const display = { ...record.display, theme, fontScale, fontFamily, autoDim, photoScreensaver, guidedAccessReminder };
+      const display = {
+        ...record.display, clockStyle, analogFace, playClockTick, theme, fontScale, fontFamily, autoDim,
+        photoScreensaver, guidedAccessReminder,
+      };
       delete display.layout;
       delete display.keepAwake;
       delete record.alarm;

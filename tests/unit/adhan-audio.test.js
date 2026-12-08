@@ -3,11 +3,11 @@ import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { createAdhanAudio } from "../../app/js/prayer/adhan-audio.js";
 
-function createHarness(send = async () => ({ ok: true })) {
+function createHarness(send = async () => ({ ok: true }), fileStore = { read: async () => ({ regular: null, fajr: null }) }) {
   const requests = [];
   const eventTarget = new EventTarget();
   const audio = createAdhanAudio({
-    fileStore: { read: async () => ({ regular: null, fajr: null }) },
+    fileStore,
     nativePlayback(request) {
       requests.push(request);
       return send(request);
@@ -17,6 +17,65 @@ function createHarness(send = async () => ({ ok: true })) {
   });
   return { audio, eventTarget, requests };
 }
+
+test("Alafasy uses only the separate imported recordings and leaves missing prayer types silent", async (t) => {
+  const saved = {};
+  const fileStore = {
+    async read(id) {
+      assert.equal(id, "alafasy");
+      return { regular: null, fajr: null, ...saved };
+    },
+    async write(id, kind, file) {
+      assert.equal(id, "alafasy");
+      saved[kind] = file;
+    },
+  };
+  globalThis.FileReader = class extends EventTarget {
+    async readAsDataURL(blob) {
+      const bytes = Buffer.from(await blob.arrayBuffer());
+      this.result = `data:${blob.type};base64,${bytes.toString("base64")}`;
+      this.dispatchEvent(new Event("load"));
+    }
+  };
+  t.after(() => { delete globalThis.FileReader; });
+  const { audio, requests } = createHarness(undefined, fileStore);
+  audio.select("alafasy");
+  await setImmediate();
+  assert.equal(audio.status, "adhanRecordingUnavailable");
+  assert.deepEqual(audio.preview, { regular: false, fajr: false });
+  assert.equal(audio.files.fajr.usesDefault, false);
+  audio.play("fajr");
+  assert.equal(requests.length, 0);
+
+  audio.setFile("regular", new Blob(["regular fixture"], { type: "audio/mpeg" }));
+  await setImmediate();
+  assert.deepEqual(audio.preview, { regular: true, fajr: false });
+  assert.equal(audio.bundledRecording("dhuhr"), null);
+  audio.play("fajr");
+  assert.equal(requests.at(-1).action, "validate");
+  audio.play("dhuhr");
+  await setImmediate();
+  assert.deepEqual(requests.at(-1), {
+    action: "play", token: 1, audio: Buffer.from("regular fixture").toString("base64"),
+  });
+
+  audio.setFile("fajr", new Blob(["dawn fixture"], { type: "audio/mpeg" }));
+  await setImmediate();
+  const reloaded = createHarness(undefined, fileStore);
+  reloaded.audio.select("alafasy");
+  await setImmediate();
+  assert.deepEqual(reloaded.audio.preview, { regular: true, fajr: true });
+  assert.equal(reloaded.audio.bundledRecording("fajr"), null);
+  reloaded.audio.play("fajr");
+  await setImmediate();
+  assert.deepEqual(reloaded.requests.at(-1), {
+    action: "play", token: 1, audio: Buffer.from("dawn fixture").toString("base64"),
+  });
+
+  reloaded.audio.setFile("fajr", null);
+  await setImmediate();
+  assert.deepEqual(reloaded.audio.preview, { regular: true, fajr: false });
+});
 
 test("native adhan can play Fajr or a different regular recording after launch without Web Audio", async () => {
   const { audio, eventTarget, requests } = createHarness();

@@ -137,6 +137,7 @@ export function createAlarmController(document, host, platform, storage, updateA
   }
 
   return {
+    get ringing() { return ringing !== null; },
     applySettings(preferences, requestPermission = false) {
       const { timeZoneChoice } = preferences;
       const { locale: nextLocale, hourCycle, numberingSystem, dayPeriods } = preferences;

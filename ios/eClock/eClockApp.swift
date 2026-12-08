@@ -44,6 +44,7 @@ private struct NativeClockView: UIViewRepresentable {
         scripts.addScriptMessageHandler(AlarmBridge.shared, contentWorld: .page, name: AlarmBridge.name)
         scripts.addScriptMessageHandler(AdhanBridge.shared, contentWorld: .page, name: AdhanBridge.name)
         scripts.addScriptMessageHandler(coordinator.appLock, contentWorld: .page, name: AppLockBridge.name)
+        scripts.add(coordinator.clockTick, contentWorld: .page, name: ClockTickBridge.name)
 
         let webView = ClockWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = coordinator
@@ -70,6 +71,7 @@ private struct NativeClockView: UIViewRepresentable {
         coordinator.stopObservingBrightness()
         coordinator.stopObservingGuidedAccess()
         coordinator.appLock.detach()
+        coordinator.clockTick.releaseSound()
         (webView as? ClockWebView)?.onWindowChange = nil
         webView.stopLoading()
         coordinator.location.cancel()
@@ -87,6 +89,9 @@ private struct NativeClockView: UIViewRepresentable {
         )
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: AppLockBridge.name, contentWorld: .page
+        )
+        webView.configuration.userContentController.removeScriptMessageHandler(
+            forName: ClockTickBridge.name, contentWorld: .page
         )
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
@@ -174,10 +179,27 @@ private enum IdleTimerPolicy {
 @MainActor
 private final class ClockWebView: WKWebView {
     var onWindowChange: ((WKWebView) -> Void)?
+    private var lastPublishedOrientation: String?
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
         onWindowChange?(self)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        publishDisplayOrientation()
+    }
+
+    func publishDisplayOrientation(force: Bool = false) {
+        guard bounds.width > 0, bounds.height > 0, BundledWebHandler.owns(url) else { return }
+        let orientation = bounds.width > bounds.height ? "landscape" : "portrait"
+        guard force || orientation != lastPublishedOrientation else { return }
+        lastPublishedOrientation = orientation
+        evaluateJavaScript("""
+        window.eClockViewportOrientation = '\(orientation)';
+        window.dispatchEvent(new Event('eclockviewportorientation'));
+        """)
     }
 }
 
@@ -185,6 +207,7 @@ private final class ClockWebView: WKWebView {
 private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
     let location = LocationBridge()
     let appLock = AppLockBridge()
+    let clockTick = ClockTickBridge()
     let foregroundDisplay = ForegroundDisplay()
     let webResources = BundledWebHandler(root: Bundle.main.bundleURL.appendingPathComponent("app", isDirectory: true))
     private var needsReload = false
@@ -247,6 +270,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         let wasActive = sceneIsActive
         sceneIsActive = phase == .active
         appLock.sceneChanged(active: sceneIsActive, background: phase == .background)
+        if !sceneIsActive { clockTick.releaseSound() }
         foregroundDisplay.attach(to: webView.window?.windowScene)
         AdhanBridge.shared.updateScheduledScene(in: webView, foreground: phase != .background)
         if phase == .background {
@@ -381,6 +405,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         appLock.endDocument()
+        clockTick.releaseSound()
         brightnessDocumentReady = false
         AlarmBridge.shared.stopPlayback(in: webView)
         AdhanBridge.shared.stopPlayback(in: webView)
@@ -400,6 +425,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         appLock.endDocument()
+        clockTick.releaseSound()
         brightnessDocumentReady = false
         AdhanBridge.shared.stopPlayback(in: webView)
     }
@@ -410,6 +436,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         brightnessDocumentReady = BundledWebHandler.owns(webView.url)
         publishBrightness(in: webView, force: true)
         publishGuidedAccess(in: webView)
+        (webView as? ClockWebView)?.publishDisplayOrientation(force: true)
         #if DEBUG
         runSmoke(in: webView, isBundled: brightnessDocumentReady)
         #endif
@@ -636,6 +663,78 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           throw new Error("The native foreground idle policy still depends on a web setting");
         }
       } finally {
+        if (savedSettings === null) localStorage.removeItem(settingsKey);
+        else localStorage.setItem(settingsKey, savedSettings);
+        reloadSettings();
+      }
+
+      phase = "clock-display";
+      const nativeOrientation = window.eClockViewportOrientation;
+      const clockPane = document.getElementById("clock-face");
+      const calendarPane = document.getElementById("calendar");
+      const dial = document.getElementById("analog-dial");
+      const styleSelect = document.getElementById("clock-style");
+      const faceSelect = document.getElementById("analog-face");
+      const faceSetting = document.getElementById("analog-face-setting");
+      const secondsOption = document.getElementById("show-seconds");
+      const tickOption = document.getElementById("play-clock-tick");
+      const change = (element, value) => {
+        element.value = value;
+        element.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      if (!["portrait", "landscape"].includes(nativeOrientation) || root.dataset.ipadOrientation !== nativeOrientation) {
+        throw new Error("The native view did not publish its orientation");
+      }
+      try {
+        change(styleSelect, "analog");
+        if (faceSelect.value !== "classic" || tickOption.checked || !tickOption.disabled) {
+          throw new Error("The analog defaults did not use Classic with sound off");
+        }
+        change(faceSelect, "instrument");
+        const dialBounds = dial.getBoundingClientRect();
+        const visibleNumbers = [...dial.querySelectorAll(".analog-number")]
+          .filter(number => getComputedStyle(number).display !== "none");
+        const date = document.getElementById("clock-date").getBoundingClientRect();
+        const launcher = document.getElementById("alarm-open").getBoundingClientRect();
+        if (dial.hidden || faceSetting.hidden || !fitsViewport(dial) || dialBounds.width < 80
+            || Math.abs(dialBounds.width - dialBounds.height) > 1 || visibleNumbers.length !== 4
+            || root.dataset.analogFace !== "instrument" || dial.getAttribute("aria-hidden") !== "true"
+            || !dial.querySelector(".analog-hand-second").hidden || Math.abs(launcher.top - date.bottom - 17) > 1) {
+          throw new Error("The analog dial, date or alarm did not render in the dashboard");
+        }
+        reloadSettings();
+        if (styleSelect.value !== "analog" || faceSelect.value !== "instrument") {
+          throw new Error("The clock style and face were not restored");
+        }
+        window.eClockViewportOrientation = "portrait";
+        dispatchEvent(new Event("eclockviewportorientation"));
+        if (calendarPane.getBoundingClientRect().top - clockPane.getBoundingClientRect().bottom < 3) {
+          throw new Error("Portrait did not place the clock above the calendar");
+        }
+        secondsOption.checked = true;
+        secondsOption.dispatchEvent(new Event("change", { bubbles: true }));
+        tickOption.checked = true;
+        tickOption.dispatchEvent(new Event("change", { bubbles: true }));
+        const tickCount = () => window.__eClockClockTickReceipts ?? 0;
+        const secondHand = dial.querySelector(".analog-hand-second");
+        const angle = () => parseFloat(secondHand.style.getPropertyValue("--analog-angle"));
+        const before = tickCount();
+        const startingAngle = angle();
+        for (let attempt = 0; attempt < 25 && tickCount() === before; attempt++) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (secondHand.hidden || angle() === startingAngle || tickCount() <= before
+            || getComputedStyle(secondHand).transitionDuration !== "0s") {
+          throw new Error("The quartz hand did not step or trigger the native sound");
+        }
+        change(styleSelect, "digital");
+        if (!dial.hidden || !faceSetting.hidden) throw new Error("Digital mode still showed the analog controls");
+        const quiet = tickCount();
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        if (tickCount() !== quiet) throw new Error("Digital mode still played quartz ticks");
+      } finally {
+        window.eClockViewportOrientation = nativeOrientation;
+        dispatchEvent(new Event("eclockviewportorientation"));
         if (savedSettings === null) localStorage.removeItem(settingsKey);
         else localStorage.setItem(settingsKey, savedSettings);
         reloadSettings();
@@ -879,7 +978,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         locale: document.documentElement.lang, localStorage: true, indexedDB: true,
         nativeDisplayFit: true, nativeHeaderControls: true, nativeAlarm: true, nativeAdhan: true,
         nativeGuidedAccessStatus: true, nativePhotoScreensaver: true, nativeAppControlsProtection: true,
-        nativeScheduledAdhan: true
+        nativeScheduledAdhan: true, nativeAnalogClock: true, nativeDisplayOrientation: true, nativeQuartzTick: true
       };
     } catch (error) {
       return { ok: false, phase, origin, webKitOrigin, error: String(error) };

@@ -8,6 +8,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- Build `0.5.0 (10)` adds an analog clock alongside digital time. The three locally rendered faces are Classic, Instrument, and Railway. Classic is the default analog face. The optional seconds hand advances in one-second steps, with a separate audible tick setting that defaults to off.
+- A local import profile for Mishary Rashid Alafasy accepts separate regular and Fajr adhan recordings. Each prayer type uses its matching file from the device.
 - An Alarms button below the clock date opens an editor for up to four separately named and enabled alarms. A new alarm starts disabled at 07:00 with daily repeat in the clock's chosen zone. Six original tones are available offline, including three new tones. Foreground alarms due in the same minute ring in saved order, with Stop advancing the queue. [Tone sources](app/assets/audio/alarms/SOURCES.md)
 - One-time, daily, and selected-weekday schedules. A one-time alarm saves its next valid date when enabled and switches off after playback or a missed occurrence. With permission, iPadOS schedules a notification for the one-time or daily alarm, or one repeating notification per selected weekday.
 - Optional iPad authentication for eClock controls with a manual lock and relock on backgrounding or display reload. The clock, photo display, and audio Stop remain accessible. Authentication uses the operating system's configured biometrics or passcode.
@@ -40,6 +42,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Build `0.5.0 (10)` uses the native iPad viewport to place the clock above the calendar in portrait. Increase the date-to-Alarm gap by 10 CSS pixels.
 - The clock uses a singular Alarm button with 3 extra CSS pixels of space below the date. The main clock digits, weekday, and dates grow by 5 CSS pixels. The 12-hour clock with seconds can use a smaller increase when Noto Sans Arabic reaches the available width.
 - Candidate `0.5.0 (9)` schedules bundled adhan in native Swift on iPad using prayer instants for up to three civil days. Playback follows live time in the foreground, stops on backgrounding, and skips missed calls. Fajr keeps its distinct recording. Imported recordings retain the JavaScript due-minute trigger. [Adhan design](docs/SDD.md#prayer-times) · [Recording credits](app/assets/audio/credits.html)
 - Sync the calculated Hijri date cycle and prayer-time model to Hijri Calendar `a35b13f`. Verify the Dirat Al-Duror seasonal tables and Suhail model against the same source, and render the Hijri ring from the revised tabular dates. [Calculation source status](docs/APP-STORE-RELEASE.md#release-status)

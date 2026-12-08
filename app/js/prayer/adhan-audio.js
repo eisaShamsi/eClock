@@ -11,6 +11,10 @@ function track({ profile, files }, kind) {
   return profile[kind] ?? files[kind];
 }
 
+function fajrTrack(selection) {
+  return track(selection, "fajr") ?? (selection.profile.useDefaultFajr === false ? null : DEFAULT_RECORDING.fajr);
+}
+
 function hasRecording(selection) {
   return Boolean(track(selection, "regular") || track(selection, "fajr"));
 }
@@ -58,7 +62,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
         || selection.decoding || selection.decoded || selection.decodeFailed || !hasRecording(selection)) return;
 
     const regular = track(selection, "regular");
-    const fajr = track(selection, "fajr") ?? DEFAULT_RECORDING.fajr;
+    const fajr = fajrTrack(selection);
     const request = Promise.all([decode(regular), decode(fajr)]);
     selection.decoding = request;
     request.then(([regular, fajr]) => {
@@ -73,11 +77,11 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
   }
 
   function recordingFor(name) {
-    return name === "fajr" ? track(selected, "fajr") ?? DEFAULT_RECORDING.fajr : track(selected, "regular");
+    return name === "fajr" ? fajrTrack(selected) : track(selected, "regular");
   }
 
   function canPlay(name) {
-    if (!native) return status() === "adhanReady";
+    if (!native) return status() === "adhanReady" && Boolean(recordingFor(name));
     return !selected.reading && !selected.saving && hasRecording(selected) && Boolean(recordingFor(name));
   }
 
@@ -104,7 +108,11 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
     get files() {
       return {
         regular: { editable: !selected.reading && !selected.profile.regular, present: Boolean(selected.files.regular) },
-        fajr: { editable: !selected.reading && !selected.profile.fajr, present: Boolean(selected.files.fajr) },
+        fajr: {
+          editable: !selected.reading && !selected.profile.fajr,
+          present: Boolean(selected.files.fajr),
+          usesDefault: selected.profile.useDefaultFajr !== false,
+        },
       };
     },
     select(id) {

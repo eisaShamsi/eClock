@@ -4,6 +4,7 @@ const RECORDINGS = {
   madinah: { regular: "adhan-madinah.mp3", fajr: null },
   azhar: { regular: null, fajr: null },
   jerusalem: { regular: null, fajr: null },
+  alafasy: { regular: null, fajr: null, useDefaultFajr: false },
 };
 
 export function getAdhanRecording(id) {

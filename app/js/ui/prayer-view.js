@@ -18,6 +18,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const adhanStop = document.getElementById("adhan-stop");
   const adhanFileStatus = document.getElementById("adhan-file-status");
   const adhanFajrFallback = document.getElementById("adhan-fajr-fallback");
+  const adhanLocalNote = document.getElementById("adhan-local-note");
   const settingsSummary = document.querySelector(".settings-toggle");
   const durorBack = document.getElementById("duror-back");
   const refresh = document.getElementById("prayer-refresh-location");
@@ -27,7 +28,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const citySearchStatus = document.getElementById("prayer-city-search-status");
   const recordingLabels = {
     default: "adhanDefaultRecording", makkah: "adhanMakkah", madinah: "adhanMadinah",
-    azhar: "adhanAzhar", jerusalem: "adhanJerusalem",
+    azhar: "adhanAzhar", jerusalem: "adhanJerusalem", alafasy: "adhanAlafasy",
   };
   const fileControls = [
     ["regular", "adhanRegularFile"], ["fajr", "adhanFajrFile"],
@@ -60,6 +61,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     [document.getElementById("adhan-recording-label"), "adhanRecording"],
     [adhanStop, "adhanStop"],
     [adhanFajrFallback, "adhanFajrFallback"],
+    [adhanLocalNote, "adhanLocalRecording"],
     ...Array.from(adhanRecording.options, (entry) => [entry, recordingLabels[entry.value]]),
     ...fileControls.flatMap(({ label, choose, remove, labelKey }) => (
       [[label, labelKey], [choose, "adhanChooseFile"], [remove, "adhanRemoveFile"]]
@@ -262,7 +264,8 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
       }
       remove.hidden = !present;
     }
-    adhanFajrFallback.hidden = !adhanFiles?.fajr?.editable || adhanFiles.fajr.present;
+    adhanFajrFallback.hidden = !adhanFiles?.fajr?.editable || adhanFiles.fajr.present || !adhanFiles.fajr.usesDefault;
+    adhanLocalNote.hidden = adhanRecordingId !== "alafasy";
     updateText(adhanFileStatus, adhanEnabled && adhanFileFailed ? messages.adhanFileError : "");
     if (!adhanPlaying && document.activeElement === adhanStop) {
       const focusTarget = settingsSummary.getClientRects().length ? settingsSummary : durorBack;

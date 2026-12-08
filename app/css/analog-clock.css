@@ -1,0 +1,235 @@
+.analog-dial {
+  --analog-bezel: linear-gradient(145deg, #c8bb9c, #746548 49%, #332d22 72%, #ae9b75);
+  --analog-surface: radial-gradient(circle at 40% 25%, #fdf7e6, #e5d7b4 97%);
+  --analog-ring: #8b7b58;
+  --analog-ink: #26372e;
+  --analog-minor: #605942;
+  --analog-lume: #dbe9b9;
+  --analog-lume-glow: transparent;
+  --analog-seconds: #a04c31;
+  --analog-face-inset: 4.5%;
+  --analog-track-start: 4.3%;
+  --analog-index-width: 1.25%;
+  --analog-index-length: 5.5%;
+  --analog-number-size: 9.1cqi;
+  --analog-hour-width: 5%;
+  --analog-minute-width: 3.1%;
+  --analog-hand-roundness: 1.2cqi;
+
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border: 1px solid #322e25;
+  border-radius: 50%;
+  background: var(--analog-bezel);
+  box-shadow: 0 0.4rem 1rem #0005, inset 0 0 0 1px #fff5;
+  direction: ltr;
+  pointer-events: none;
+}
+
+.analog-dial[hidden],
+.analog-hand[hidden] {
+  display: none;
+}
+
+.analog-dial-surface {
+  position: absolute;
+  inset: var(--analog-face-inset);
+  border: 1px solid var(--analog-ring);
+  border-radius: 50%;
+  background: var(--analog-surface);
+  box-shadow: inset 0 0 0.9rem #28271b4d, 0 0 0 1px #26231cc4;
+}
+
+.analog-dial-surface::before {
+  position: absolute;
+  inset: 2.2%;
+  border: 1px solid var(--analog-ring);
+  border-radius: 50%;
+  content: "";
+}
+
+.analog-mark,
+.analog-hand {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--analog-angle, 0deg));
+}
+
+.analog-hand {
+  transition: none;
+}
+
+.analog-mark::before,
+.analog-hand::before {
+  position: absolute;
+  left: 50%;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.analog-mark::before {
+  inset-block-start: var(--analog-track-start);
+  inline-size: max(1px, 0.45%);
+  block-size: 2.8%;
+  border-radius: 1px;
+  background: var(--analog-minor);
+}
+
+.analog-mark-hour::before {
+  inline-size: max(1px, var(--analog-index-width));
+  block-size: var(--analog-index-length);
+  background: var(--analog-ink);
+}
+
+.analog-mark-cardinal::before {
+  inline-size: max(2px, calc(var(--analog-index-width) * 1.5));
+}
+
+.analog-numbers {
+  position: absolute;
+  inset: var(--analog-number-inset, 0);
+}
+
+.analog-number {
+  position: absolute;
+  color: var(--analog-ink);
+  font-size: var(--analog-number-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.analog-hand-hour {
+  --analog-hand-width: var(--analog-hour-width);
+  --analog-hand-length: 24%;
+  --analog-hand-tail: 6%;
+}
+
+.analog-hand-minute {
+  --analog-hand-width: var(--analog-minute-width);
+  --analog-hand-length: 34%;
+  --analog-hand-tail: 7%;
+}
+
+.analog-hand::before {
+  inset-block-start: calc(50% - var(--analog-hand-length));
+  inline-size: var(--analog-hand-width);
+  block-size: calc(var(--analog-hand-length) + var(--analog-hand-tail));
+  border: max(1px, 0.6cqi) solid var(--analog-ink);
+  border-radius: var(--analog-hand-roundness);
+  background: var(--analog-lume);
+  box-shadow: 0 0.15cqi 0.7cqi #0005, 0 0 1.05cqi var(--analog-lume-glow);
+}
+
+.analog-hand-second {
+  --analog-hand-width: max(1px, 0.7%);
+  --analog-hand-length: 41%;
+  --analog-hand-tail: 12%;
+}
+
+.analog-hand-second::before {
+  border: 0;
+  background: var(--analog-seconds);
+  box-shadow: none;
+}
+
+.analog-pivot {
+  position: absolute;
+  inset: 47%;
+  border: max(1px, 0.5cqi) solid var(--analog-ink);
+  border-radius: 50%;
+  background: var(--analog-seconds);
+  box-shadow: 0 0.15cqi 0.6cqi #0006;
+}
+
+:root[data-theme="dark"] .analog-dial {
+  --analog-lume: #bbf48e;
+  --analog-lume-glow: #87d34fbb;
+}
+
+:root[data-theme="amber"] .analog-dial {
+  --analog-lume: #ffd182;
+  --analog-lume-glow: #ffb74d9c;
+}
+
+:root[data-analog-face="instrument"] .analog-dial {
+  --analog-bezel: linear-gradient(145deg, #606a62, #292f2c 46%, #0c100e 70%, #424c46);
+  --analog-surface: radial-gradient(circle at 45% 35%, #272e28, #121713 94%);
+  --analog-ring: #515e50;
+  --analog-ink: #d4e7bf;
+  --analog-minor: #8f9d86;
+  --analog-seconds: #de9b56;
+  --analog-face-inset: 5.3%;
+  --analog-index-width: 2.1%;
+  --analog-index-length: 6.3%;
+  --analog-number-inset: 6%;
+  --analog-number-size: 10.3cqi;
+  --analog-hour-width: 5.7%;
+  --analog-minute-width: 4.1%;
+  --analog-hand-roundness: 0.65cqi;
+}
+
+:root[data-analog-face="instrument"] .analog-number:not(.analog-number-cardinal) {
+  display: none;
+}
+
+:root[data-analog-face="instrument"] .analog-mark-cardinal::before {
+  block-size: 8.9%;
+}
+
+:root[data-analog-face="instrument"] .analog-hand::before,
+:root[data-analog-face="instrument"] .analog-pivot {
+  border-color: #354836;
+}
+
+:root[data-analog-face="railway"] .analog-dial {
+  --analog-bezel: linear-gradient(145deg, #7c877f, #384742 42%, #26332f 65%, #63706a);
+  --analog-surface: radial-gradient(circle at 45% 34%, #fffdf1, #e6e6d7 99%);
+  --analog-ring: #59625a;
+  --analog-ink: #18241f;
+  --analog-minor: #424d44;
+  --analog-seconds: #9c4b1c;
+  --analog-face-inset: 3.8%;
+  --analog-track-start: 3.9%;
+  --analog-index-length: 6.4%;
+  --analog-number-size: 9.7cqi;
+  --analog-hour-width: 5.7%;
+  --analog-minute-width: 3.6%;
+  --analog-hand-roundness: 0;
+}
+
+:root[data-analog-face="railway"] .analog-mark::before {
+  border-radius: 0;
+}
+
+:root[data-analog-face="railway"] .analog-dial-surface::before {
+  inset: 3.9%;
+  outline: 1px solid var(--analog-ring);
+  outline-offset: -5.5cqi;
+}
+
+:root[data-analog-face="railway"] .analog-number {
+  font-weight: 825;
+}
+
+:root[data-analog-face="railway"][data-theme="dark"] .analog-dial {
+  --analog-lume: #f0bf6e;
+  --analog-lume-glow: #cb974d99;
+}
+
+:root[data-analog-face="railway"] .analog-hand-second::after {
+  position: absolute;
+  inset-block-start: 12%;
+  left: 50%;
+  inline-size: 3.8%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--analog-seconds);
+  content: "";
+  transform: translateX(-50%);
+}

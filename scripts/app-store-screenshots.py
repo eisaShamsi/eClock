@@ -125,9 +125,9 @@ def prepare(destination):
     swift.write_text(source.replace(anchor, anchor + install, 1) + SWIFT_FIXTURE)
 
 
-def simctl(*args, output=False, env=None, timeout=60, check=True):
+def simctl(*args, output=False, env=None, timeout=60):
     result = subprocess.run(
-        ["xcrun", "simctl", *args], check=check, env=env, timeout=timeout,
+        ["xcrun", "simctl", *args], check=True, env=env, timeout=timeout,
         text=True, stdout=subprocess.PIPE if output else None,
     )
     return result.stdout.strip() if output else None
@@ -205,29 +205,24 @@ def capture(bundle, destination):
     destination.mkdir(parents=True)
     images = []
     simctl("bootstatus", udid, "-b", timeout=240)
-    try:
-        simctl("status_bar", udid, "override", "--time", "9:41", "--dataNetwork", "wifi",
-               "--wifiMode", "active", "--wifiBars", "3", "--batteryState", "unplugged", "--batteryLevel", "100")
-        simctl("install", udid, str(bundle), timeout=150)
-        container = Path(simctl("get_app_container", udid, bundle_id, "data", output=True))
-        report_path = container / "Documents" / REPORT_NAME
-        for locale in ("ar-AE", "en-US"):
-            (destination / locale).mkdir()
-            for name, style, face in SCENES:
-                report_path.unlink(missing_ok=True)
-                settings = json.dumps(preferences(locale, style, face))
-                env = {**os.environ, "SIMCTL_CHILD_ECLOCK_CAPTURE_PREFERENCES": settings}
-                simctl("launch", "--terminate-running-process", udid, bundle_id, env=env, timeout=270)
-                wait_for_dashboard(report_path, locale, style, face)
-                filename = f"{locale}/{name}.png"
-                image = destination / filename
-                simctl("io", udid, "screenshot", "--type=png", str(image))
-                data = image.read_bytes()
-                width, height = png_size(data)
-                images.append({"file": filename, "width": width, "height": height, "sha256": hashlib.sha256(data).hexdigest()})
-                print(f"Verified {filename} at {width} × {height}", flush=True)
-    finally:
-        simctl("status_bar", udid, "clear", check=False)
+    simctl("install", udid, str(bundle), timeout=150)
+    container = Path(simctl("get_app_container", udid, bundle_id, "data", output=True))
+    report_path = container / "Documents" / REPORT_NAME
+    for locale in ("ar-AE", "en-US"):
+        (destination / locale).mkdir()
+        for name, style, face in SCENES:
+            report_path.unlink(missing_ok=True)
+            settings = json.dumps(preferences(locale, style, face))
+            env = {**os.environ, "SIMCTL_CHILD_ECLOCK_CAPTURE_PREFERENCES": settings}
+            simctl("launch", "--terminate-running-process", udid, bundle_id, env=env, timeout=270)
+            wait_for_dashboard(report_path, locale, style, face)
+            filename = f"{locale}/{name}.png"
+            image = destination / filename
+            simctl("io", udid, "screenshot", "--type=png", str(image))
+            data = image.read_bytes()
+            width, height = png_size(data)
+            images.append({"file": filename, "width": width, "height": height, "sha256": hashlib.sha256(data).hexdigest()})
+            print(f"Verified {filename} at {width} × {height}", flush=True)
     metadata = {
         "sourceCommit": os.environ.get("GITHUB_SHA"),
         "version": info["CFBundleShortVersionString"], "build": info["CFBundleVersion"],

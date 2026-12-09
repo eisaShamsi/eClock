@@ -153,6 +153,12 @@
   white-space: nowrap;
 }
 
+@container (max-width: 16.5rem) {
+  .analog-dial #astronomy-phase-name {
+    transform: translateY(clamp(0px, calc(7px - 2.75cqi), 2.5px));
+  }
+}
+
 .analog-dial .astronomy-solar-event {
   display: grid;
   grid-area: 1 / 1;

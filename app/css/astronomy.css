@@ -9,10 +9,12 @@
 }
 
 .clock-details > .astronomy-display:not([hidden]) {
+  --lunar-solar-gap: 10px;
+
   display: grid;
   flex: none;
   justify-items: center;
-  gap: 5px;
+  gap: var(--lunar-solar-gap);
   margin-block-start: 0.25rem;
   font-size: clamp(0.75rem, calc(0.86rem * var(--font-scale)), 1.125rem);
 }
@@ -215,7 +217,7 @@
     .clock-details > .astronomy-display[data-solar="available"]:not([hidden]) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
     align-items: center;
-    gap: 0 5px;
+    gap: 0 var(--lunar-solar-gap);
 
     .astronomy-phase {
       grid-area: 1 / 2;

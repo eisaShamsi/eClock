@@ -9,7 +9,7 @@
 }
 
 .clock-details > .astronomy-display:not([hidden]) {
-  --lunar-solar-gap: 10px;
+  --lunar-solar-gap: 30px;
 
   display: grid;
   flex: none;

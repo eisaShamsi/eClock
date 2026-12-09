@@ -752,7 +752,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         const compactSolar = getComputedStyle(sunrise.closest(".astronomy-solar-times")).display === "contents";
         const solarGap = compactSolar ? astroLayout.columnGap : astroLayout.rowGap;
         const arabicPhases = ["محاق", "هلال متزايد", "تربيع أول", "أحدب متزايد", "بدر", "أحدب متناقص", "تربيع أخير", "هلال متناقص"];
-        if (Math.abs(dateSize - phaseSize - 5) > 0.01 || moon.getBoundingClientRect().width <= 24 || solarGap !== "10px"
+        if (Math.abs(dateSize - phaseSize - 5) > 0.01 || moon.getBoundingClientRect().width <= 24 || solarGap !== "30px"
             || !arabicPhases.includes(phaseName.textContent)) {
           throw new Error("Digital lunar text or artwork did not render at the enlarged size with the approved Arabic names");
         }

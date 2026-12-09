@@ -777,11 +777,16 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         const moonBounds = moon.getBoundingClientRect();
         const pivotX = pivot.left + pivot.width / 2;
         const sameAxis = Math.abs(moonBounds.left + moonBounds.width / 2 - pivotX) <= 1;
+        const moonTrack = parseFloat(getComputedStyle(astronomy).gridTemplateRows);
+        const moonCenterY = moonBounds.top + moonBounds.height / 2;
+        const expectedMoonCenterY = astronomy.getBoundingClientRect().top + moonTrack / 2 + 10;
+        const adjustedMoon = Math.abs(moonBounds.width - moonTrack * 2 / 3) <= 1
+          && Math.abs(moonBounds.height - moonBounds.width) <= 1 && Math.abs(moonCenterY - expectedMoonCenterY) <= 1;
         const rtlSunrise = sunrise.getBoundingClientRect().left > pivotX && sunset.getBoundingClientRect().right < pivotX;
         if (!dial.contains(astronomy) || moonBounds.top < pivot.bottom - 1 || !sameAxis
-            || !rtlSunrise || moonBounds.width <= dialBounds.width * 0.1
+            || !rtlSunrise || !adjustedMoon
             || document.getElementById("astronomy-analog-summary").hidden) {
-          throw new Error("Analog astronomy did not enlarge the Moon below the hands or expose an accessible summary");
+          throw new Error("Analog astronomy did not place the smaller, lowered Moon below the hands");
         }
         reloadSettings();
         if (styleSelect.value !== "analog" || faceSelect.value !== "instrument") {

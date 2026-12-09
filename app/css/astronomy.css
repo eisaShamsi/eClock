@@ -106,15 +106,17 @@
 }
 
 .analog-dial-surface > .astronomy-display:not([hidden]) {
-  --analog-moon-size: 12.6cqi;
+  --analog-moon-track: 12.6cqi;
+  --analog-moon-offset: 10px;
 
   position: absolute;
   inset-block-start: 53.5%;
   left: 50%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--analog-moon-size) minmax(0, 1fr);
-  grid-template-rows: var(--analog-moon-size) minmax(0, 1fr);
-  row-gap: 0.18cqi;
+  grid-template-columns: minmax(0, 1fr) var(--analog-moon-track) minmax(0, 1fr);
+  grid-template-rows: var(--analog-moon-track) minmax(0, 1fr);
+  /* Keep the phase name clear of the lowered Moon on compact dials. */
+  row-gap: calc(0.18cqi + clamp(0px, calc(var(--analog-moon-offset) - 3.8cqi), 4px));
   inline-size: 68%;
   block-size: 20%;
   color: var(--analog-ink);
@@ -132,8 +134,10 @@
 
 .analog-dial .astronomy-moon {
   grid-area: 1 / 2;
-  inline-size: var(--analog-moon-size);
-  block-size: var(--analog-moon-size);
+  place-self: center;
+  inline-size: calc(var(--analog-moon-track) * 2 / 3);
+  block-size: calc(var(--analog-moon-track) * 2 / 3);
+  transform: translateY(var(--analog-moon-offset));
 }
 
 .analog-dial #astronomy-phase-name {

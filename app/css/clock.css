@@ -314,6 +314,7 @@ body {
 .clock-face {
   --clock-text-growth: 5px;
   --clock-date-growth: calc(var(--clock-text-growth) + 10px);
+  --clock-date-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale) + var(--clock-date-growth));
   --clock-size: clamp(2rem, min(22cqi, 25vh), 12.5rem);
   --clock-with-seconds-size: clamp(1.75rem, min(15cqi, 23vh), 11rem);
   container-type: inline-size;
@@ -416,7 +417,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 .clock-weekday,
 .clock-date {
-  font-size: var(--clock-date-fit, calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale) + var(--clock-date-growth)));
+  font-size: var(--clock-date-fit, var(--clock-date-size));
   overflow-wrap: normal;
   white-space: nowrap;
 }
@@ -504,6 +505,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   --clock-width-limit: 34cqi;
   --clock-seconds-width-limit: var(--ipad-clock-seconds-width, 21.5cqi);
   --clock-size-limit: 54cqh;
+  --clock-date-size: calc(min(calc(2rem * var(--font-scale)), var(--clock-date-width-limit, 4.9cqi), 9cqh) + var(--clock-date-growth));
   container-type: size;
   display: flex;
   flex-direction: column;
@@ -577,10 +579,6 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 :root[data-platform="ipad"] #clock-value {
   display: block;
-}
-
-:root[data-platform="ipad"] :is(.clock-weekday, .clock-date) {
-  font-size: var(--clock-date-fit, calc(min(calc(2rem * var(--font-scale)), var(--clock-date-width-limit, 4.9cqi), 9cqh) + var(--clock-date-growth)));
 }
 
 :root[data-platform="ipad"] .clock-secondary-date {

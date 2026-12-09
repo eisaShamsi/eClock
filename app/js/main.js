@@ -23,6 +23,7 @@ import {
   createPreferences,
 } from "./settings/preferences.js";
 import { createAlarmController } from "./ui/alarm-controller.js";
+import { createAnalogAstronomyFit } from "./ui/analog-astronomy-fit.js";
 import { createAnalogClockView } from "./ui/analog-clock-view.js";
 import { createAppLockView } from "./ui/app-lock-view.js";
 import { createApplicationView } from "./ui/application-view.js";
@@ -102,6 +103,7 @@ const applyLanguage = createLanguageView(document, form.elements.namedItem("loca
 const applicationView = createApplicationView(document, platform);
 const durorPage = createDurorPage(document, platform.geolocation, () => controller.refresh());
 const renderAstronomy = createAstronomyView(document);
+createAnalogAstronomyFit(document);
 const projectAstronomy = createAstronomyProjection();
 const fitClockDates = createClockDateFit(document);
 let messages;

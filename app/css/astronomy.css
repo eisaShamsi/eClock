@@ -9,14 +9,35 @@
 }
 
 .clock-details > .astronomy-display:not([hidden]) {
-  display: flex;
+  display: grid;
   flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15em 0.65em;
+  justify-items: center;
+  gap: 5px;
   margin-block-start: 0.25rem;
   font-size: clamp(0.75rem, calc(0.86rem * var(--font-scale)), 1.125rem);
+}
+
+.clock-details > .astronomy-display .astronomy-phase {
+  --lunar-phase-reduction: 5px;
+
+  justify-content: center;
+  inline-size: 100%;
+  font-size: calc(var(--clock-date-fit, var(--clock-date-size)) - var(--lunar-phase-reduction));
+  line-height: 1.2;
+  padding-block-end: 0.08em;
+  white-space: nowrap;
+}
+
+.clock-details > .astronomy-display .astronomy-moon {
+  --moon-diameter: calc(max(1.5rem, calc((1em + var(--lunar-phase-reduction)) * 1.12)) - var(--lunar-phase-reduction));
+
+  inline-size: var(--moon-diameter);
+  block-size: var(--moon-diameter);
+}
+
+.clock-details > .astronomy-display .astronomy-solar-times {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
 }
 
 .astronomy-phase,
@@ -83,47 +104,80 @@
 }
 
 .analog-dial-surface > .astronomy-display:not([hidden]) {
+  --analog-moon-size: 12.6cqi;
+
   position: absolute;
-  inset-block-start: 55%;
+  inset-block-start: 53.5%;
   left: 50%;
   display: grid;
-  justify-items: center;
-  gap: 0.18em;
-  inline-size: 71%;
+  grid-template-columns: minmax(0, 1fr) var(--analog-moon-size) minmax(0, 1fr);
+  grid-template-rows: var(--analog-moon-size) minmax(0, 1fr);
+  row-gap: 0.18cqi;
+  inline-size: 68%;
+  block-size: 20%;
   color: var(--analog-ink);
-  font-size: clamp(0.5rem, calc(3.5cqi * var(--font-scale)), 1rem);
   line-height: 1.05;
   transform: translateX(-50%);
 }
 
-.analog-dial .astronomy-phase {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  inline-size: 72%;
+:root[dir="rtl"] .analog-dial-surface > .astronomy-display {
+  direction: rtl;
+}
+
+.analog-dial :is(.astronomy-phase, .astronomy-solar-times) {
+  display: contents;
 }
 
 .analog-dial .astronomy-moon {
-  grid-column: 2;
-  inline-size: 9.5cqi;
-  block-size: 9.5cqi;
+  grid-area: 1 / 2;
+  inline-size: var(--analog-moon-size);
+  block-size: var(--analog-moon-size);
 }
 
 .analog-dial #astronomy-phase-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  text-align: start;
-  font-size: max(0.5rem, 0.9em);
-}
-
-.analog-dial .astronomy-solar-times {
-  gap: 0.34em;
-  font-size: max(0.5rem, 0.87em);
+  display: grid;
+  grid-area: 2 / 1 / 3 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-self: center;
+  inline-size: 76%;
+  min-inline-size: 0;
+  text-align: center;
+  font-size: var(--analog-astronomy-fit, min(calc(5.25cqi * var(--font-scale)), 1.875rem));
+  white-space: nowrap;
 }
 
 .analog-dial .astronomy-solar-event {
-  gap: 0.18em;
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-self: center;
+  justify-self: end;
+  gap: 0.1cqi;
+  inline-size: calc(100% - 7cqi);
+  font-size: min(calc(3.55cqi * var(--font-scale)), 1rem);
+  transform: translateY(-0.65cqi);
+}
+
+.analog-dial .astronomy-solar-event + .astronomy-solar-event {
+  grid-column: 3;
+  justify-self: start;
+}
+
+:root[data-analog-face="instrument"]:lang(my)
+  .analog-dial-surface:has(> .astronomy-display:not([hidden])) .analog-number:nth-child(6) {
+  margin-block-start: 0.65cqi;
+}
+
+.analog-dial .astronomy-solar-event time {
+  display: block;
+  inline-size: 100%;
+  text-align: center;
+}
+
+.analog-dial .astronomy-solar-event bdi {
+  font-size: var(--analog-astronomy-fit, 1em);
 }
 
 .analog-dial .astronomy-solar-icon {
@@ -141,31 +195,59 @@
 }
 
 .analog-dial .astronomy-status {
-  max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@container (max-width: 13rem) {
-  :root:not([data-analog-face="instrument"]) .analog-dial .astronomy-display[data-solar="available"] .astronomy-solar-times {
-    display: grid;
-    justify-items: center;
-    gap: 0;
-  }
+  grid-area: 1 / 3;
+  align-self: center;
+  justify-self: start;
+  inline-size: calc(100% - 7cqi);
+  font-size: min(calc(2.9cqi * var(--font-scale)), 0.875rem);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 46rem) and (min-height: 46rem) {
   :root[data-platform="ipad"][data-clock-style="digital"] .clock-face:has(#astronomy-display:not([hidden])) {
-    --clock-astronomy-space: 1.7rem;
+    --clock-astronomy-space: 2.4rem;
   }
 }
 
 @container (max-height: 21rem) {
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"]
+    .clock-details > .astronomy-display[data-solar="available"]:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 5px;
+
+    .astronomy-phase {
+      grid-area: 1 / 2;
+    }
+
+    .astronomy-solar-times {
+      display: contents;
+    }
+
+    .astronomy-solar-event {
+      grid-area: 1 / 1;
+      flex-wrap: wrap;
+      justify-content: center;
+      white-space: normal;
+    }
+
+    .astronomy-solar-event + .astronomy-solar-event {
+      grid-column: 3;
+    }
+
+    .astronomy-solar-event time {
+      white-space: nowrap;
+    }
+  }
+
   :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="digital"]
     .clock-face:has(#astronomy-display:not([hidden])):has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) {
+    :is(.clock-weekday, .clock-date, .astronomy-phase) {
+      --clock-date-size: calc(min(calc(2rem * var(--font-scale)), 4.9cqi, 8cqh) + 12px);
+    }
+
     :is(.clock-weekday, .clock-date) {
-      font-size: var(--clock-date-fit, calc(min(calc(2rem * var(--font-scale)), 4.9cqi, 8cqh) + 12px));
       line-height: 1.05;
     }
 

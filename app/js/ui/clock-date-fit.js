@@ -4,6 +4,9 @@ export function createClockDateFit(document) {
   const face = document.getElementById("clock-face");
   const details = face.querySelector(".clock-details");
   const astronomy = document.getElementById("astronomy-display");
+  const phase = astronomy.querySelector(".astronomy-phase");
+  const phaseName = document.getElementById("astronomy-phase-name");
+  const moon = document.getElementById("astronomy-moon");
   const roster = document.getElementById("alarm-roster");
   const digital = document.getElementById("clock-time");
   const dial = document.getElementById("analog-dial");
@@ -17,9 +20,33 @@ export function createClockDateFit(document) {
     line.style.setProperty("--clock-date-fit", `${Math.floor(size * 100) / 100}px`);
   }
 
+  function baseFontSize(line) {
+    const style = host.getComputedStyle(line);
+    const size = parseFloat(style.fontSize);
+    return line === phase ? size + parseFloat(style.getPropertyValue("--lunar-phase-reduction")) : size;
+  }
+
   function measure(line) {
-    range.selectNodeContents(line);
-    return range.getBoundingClientRect().width;
+    range.selectNodeContents(line === phase ? phaseName : line);
+    const width = range.getBoundingClientRect().width;
+    if (line !== phase) return width;
+    return width + moon.getBoundingClientRect().width + parseFloat(host.getComputedStyle(phase).columnGap);
+  }
+
+  function fitWidth(group) {
+    if (!group.length) return;
+    const available = group.map((line) => line.getBoundingClientRect().width - 1);
+    const widthScale = () => Math.min(1, ...group.map((line, index) => available[index] / measure(line)));
+    const scale = widthScale();
+    if (scale >= 1) return;
+
+    const preferred = baseFontSize(group[0]);
+    for (const line of group) setFittedSize(line, preferred * scale);
+    // Font axes and the moon's minimum diameter can make width slightly nonlinear.
+    const correction = widthScale();
+    if (correction < 1) {
+      for (const line of group) setFittedSize(line, preferred * scale * correction);
+    }
   }
 
   function fitHeight(visible) {
@@ -37,30 +64,23 @@ export function createClockDateFit(document) {
     const dateHeight = dates.reduce((height, { bounds }) => height + bounds.height, 0);
     if (excess + 1 >= dateHeight) return;
     const scale = (dateHeight - excess - 1) / dateHeight;
-    const sizes = visible.map((line) => ({ line, size: parseFloat(host.getComputedStyle(line).fontSize) }));
-    for (const { line, size } of sizes) setFittedSize(line, size * scale);
+    const sizes = visible.map((line) => ({ line, size: baseFontSize(line) }));
+    for (const { line, size } of sizes) setFittedSize(line, Math.max(Math.min(size, 16), size * scale));
   }
 
   function fit() {
     frame = undefined;
-    for (const line of lines) line.style.removeProperty("--clock-date-fit");
+    const hasDigitalPhase = root.dataset.clockStyle === "digital" && !astronomy.hidden;
+    const candidates = hasDigitalPhase ? [...lines, phase] : lines;
+    for (const line of [...lines, phase]) line.style.removeProperty("--clock-date-fit");
 
-    const visible = lines.filter((line) => !line.hidden && line.getBoundingClientRect().width > 1);
-    const fitted = [];
-    for (const line of visible) {
-      const available = line.getBoundingClientRect().width - 1;
-      const width = measure(line);
-      if (width > available) {
-        const preferred = parseFloat(host.getComputedStyle(line).fontSize);
-        fitted.push({ line, available, size: preferred * available / width });
-      }
-    }
-
-    for (const { line, size } of fitted) setFittedSize(line, size);
-    // Variable font axes and pixel rounding can make width slightly nonlinear.
-    const corrections = fitted.map(({ line, available, size }) => ({ line, available, size, width: measure(line) }));
-    for (const { line, available, size, width } of corrections) {
-      if (width > available) setFittedSize(line, size * available / width);
+    const visible = candidates.filter((line) => !line.hidden && line.getBoundingClientRect().width > 1);
+    if (hasDigitalPhase) {
+      const shared = visible.filter((line) => !line.classList.contains("clock-secondary-date"));
+      fitWidth(shared);
+      for (const line of visible) if (!shared.includes(line)) fitWidth([line]);
+    } else {
+      for (const line of visible) fitWidth([line]);
     }
     fitHeight(visible);
   }
@@ -78,6 +98,7 @@ export function createClockDateFit(document) {
     const context = [
       root.lang, root.dir, root.dataset.clockStyle, root.dataset.fontFamily, root.dataset.ipadOrientation,
       root.style.getPropertyValue("--font-scale"), astronomy.hidden, roster.childElementCount,
+      root.dataset.clockStyle === "digital" && !astronomy.hidden ? phaseName.textContent : "",
       ...lines.map((line) => line.hidden ? null : line.textContent),
     ].join("\u0000");
     if (context === previousContext) return;

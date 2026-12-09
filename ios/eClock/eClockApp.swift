@@ -712,6 +712,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       const astronomyOption = document.getElementById("show-astronomy");
       const astronomy = document.getElementById("astronomy-display");
       const moon = document.getElementById("astronomy-moon");
+      const phaseName = document.getElementById("astronomy-phase-name");
       const sunrise = document.getElementById("astronomy-sunrise");
       const sunset = document.getElementById("astronomy-sunset");
       const change = (element, value) => {
@@ -738,17 +739,28 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           astronomyOption.dispatchEvent(new Event("change", { bubbles: true }));
         }
         showAstronomy(true);
+        await bounded(new Promise(resolve => requestAnimationFrame(resolve)));
         const alarmLauncher = document.getElementById("alarm-open");
         if (astronomy.hidden || astronomy.getBoundingClientRect().top < alarmLauncher.getBoundingClientRect().bottom - 1
             || !sunrise.dateTime || !sunset.dateTime || !document.getElementById("prayer-times").hidden
             || JSON.parse(localStorage.getItem(settingsKey)).display.showAstronomy !== true) {
           throw new Error("Digital astronomy did not show local solar times below the alarm independently of prayer times");
         }
+        const phaseSize = parseFloat(getComputedStyle(phaseName).fontSize);
+        const dateSize = parseFloat(getComputedStyle(document.getElementById("clock-date")).fontSize);
+        const astroLayout = getComputedStyle(astronomy);
+        const arabicPhases = ["محاق", "هلال متزايد", "تربيع أول", "أحدب متزايد", "بدر", "أحدب متناقص", "تربيع أخير", "هلال متناقص"];
+        if (Math.abs(dateSize - phaseSize - 5) > 0.01 || moon.getBoundingClientRect().width <= 24
+            || (astroLayout.rowGap !== "5px" && astroLayout.columnGap !== "5px")
+            || !arabicPhases.includes(phaseName.textContent)) {
+          throw new Error("Digital lunar text or artwork did not render at the enlarged size with the approved Arabic names");
+        }
         change(styleSelect, "analog");
         if (faceSelect.value !== "classic" || tickOption.checked || tickOption.disabled || !secondsSetting.hidden) {
           throw new Error("Classic did not expose its optional tick independently of digital seconds");
         }
         change(faceSelect, "instrument");
+        await bounded(new Promise(resolve => requestAnimationFrame(resolve)));
         const dialBounds = dial.getBoundingClientRect();
         const visibleNumbers = [...dial.querySelectorAll(".analog-number")]
           .filter(number => getComputedStyle(number).display !== "none");
@@ -762,10 +774,13 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         }
         const pivot = dial.querySelector(".analog-pivot").getBoundingClientRect();
         const moonBounds = moon.getBoundingClientRect();
-        const sameAxis = Math.abs(moonBounds.left + moonBounds.width / 2 - pivot.left - pivot.width / 2) <= 1;
+        const pivotX = pivot.left + pivot.width / 2;
+        const sameAxis = Math.abs(moonBounds.left + moonBounds.width / 2 - pivotX) <= 1;
+        const rtlSunrise = sunrise.getBoundingClientRect().left > pivotX && sunset.getBoundingClientRect().right < pivotX;
         if (!dial.contains(astronomy) || moonBounds.top < pivot.bottom - 1 || !sameAxis
+            || !rtlSunrise || moonBounds.width <= dialBounds.width * 0.1
             || document.getElementById("astronomy-analog-summary").hidden) {
-          throw new Error("Analog astronomy did not position the moon below the hands or expose an accessible summary");
+          throw new Error("Analog astronomy did not enlarge the Moon below the hands or expose an accessible summary");
         }
         reloadSettings();
         if (styleSelect.value !== "analog" || faceSelect.value !== "instrument") {

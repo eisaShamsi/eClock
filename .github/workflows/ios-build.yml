@@ -271,6 +271,7 @@ jobs:
           assert smoke["nativeAlarm"] is True, smoke
           assert smoke["nativeAdhan"] is True, smoke
           assert smoke["nativeScheduledAdhan"] is True, smoke
+          assert smoke["nativeAstronomy"] is True, smoke
           assert smoke["nativeGuidedAccessStatus"] is True, smoke
           assert smoke["nativePhotoScreensaver"] is True, smoke
           assert smoke["nativeAppControlsProtection"] is True, smoke

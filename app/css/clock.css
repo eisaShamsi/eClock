@@ -313,6 +313,8 @@ body {
 
 .clock-face {
   --clock-text-growth: 5px;
+  --clock-date-growth: calc(var(--clock-text-growth) + 10px);
+  --clock-date-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale) + var(--clock-date-growth));
   --clock-size: clamp(2rem, min(22cqi, 25vh), 12.5rem);
   --clock-with-seconds-size: clamp(1.75rem, min(15cqi, 23vh), 11rem);
   container-type: inline-size;
@@ -332,17 +334,12 @@ body {
   }
 }
 
-.clock-zone,
 .clock-weekday,
 .clock-date {
   display: block;
   margin: 0;
   color: var(--color-muted);
   overflow-wrap: anywhere;
-}
-
-.clock-zone {
-  font-size: calc(clamp(1rem, min(2.3vw, 4vh), 1.5rem) * var(--font-scale));
 }
 
 .clock-time {
@@ -420,13 +417,15 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 .clock-weekday,
 .clock-date {
-  font-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale) + var(--clock-text-growth));
+  font-size: var(--clock-date-fit, var(--clock-date-size));
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 .clock-secondary-date {
   margin-block-start: 0.125rem;
   color: var(--color-secondary-calendar);
-  font-size: calc(clamp(0.875rem, min(2.25vw, 3.5vh), 1.625rem) * var(--font-scale) + var(--clock-text-growth));
+  font-size: var(--clock-date-fit, calc(clamp(0.875rem, min(2.25vw, 3.5vh), 1.625rem) * var(--font-scale) + var(--clock-date-growth)));
 }
 
 .clock-weekday[hidden],
@@ -506,6 +505,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   --clock-width-limit: 34cqi;
   --clock-seconds-width-limit: var(--ipad-clock-seconds-width, 21.5cqi);
   --clock-size-limit: 54cqh;
+  --clock-date-size: calc(min(calc(2rem * var(--font-scale)), var(--clock-date-width-limit, 4.9cqi), 9cqh) + var(--clock-date-growth));
   container-type: size;
   display: flex;
   flex-direction: column;
@@ -517,10 +517,6 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 
 :root[data-platform="ipad"] .clock-face:has(.clock-secondary-date:not([hidden])) {
   --clock-size-limit: 48cqh;
-}
-
-:root[data-platform="ipad"] .clock-face:has(#zone-status:not(:empty)) {
-  --clock-size-limit: 40cqh;
 }
 
 :root[data-platform="ipad"] .clock-face:lang(my) {
@@ -548,7 +544,6 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   }
 
   :root[data-platform="ipad"][data-ipad-orientation="landscape"] .clock-face {
-    --clock-zone-width-limit: 6cqi;
     --clock-date-width-limit: 6.75cqi;
     --clock-secondary-width-limit: 5.8cqi;
   }
@@ -586,21 +581,8 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   display: block;
 }
 
-:root[data-platform="ipad"] .clock-zone {
-  font-size: min(calc(1.65rem * var(--font-scale)), var(--clock-zone-width-limit, 4.7cqi), 7.5cqh);
-}
-
-:root[data-platform="ipad"] :is(.clock-weekday, .clock-date) {
-  font-size: calc(min(calc(2rem * var(--font-scale)), var(--clock-date-width-limit, 4.9cqi), 9cqh) + var(--clock-text-growth));
-}
-
 :root[data-platform="ipad"] .clock-secondary-date {
-  font-size: calc(min(calc(1.5rem * var(--font-scale)), var(--clock-secondary-width-limit, 4.1cqi), 7cqh) + var(--clock-text-growth));
-}
-
-:root[data-platform="ipad"] #zone-status:not(:empty) {
-  margin-block-start: 0.25rem;
-  font-size: min(calc(1rem * var(--font-scale)), 3.5cqi, 5.75cqh);
+  font-size: var(--clock-date-fit, calc(min(calc(1.5rem * var(--font-scale)), var(--clock-secondary-width-limit, 4.1cqi), 7cqh) + var(--clock-date-growth)));
 }
 
 @media (min-width: 46rem) {
@@ -625,10 +607,6 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   /* Keep the date and alarm roster in the shortened portrait clock pane. */
   :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="digital"]
     .clock-face:has(.alarm-summary:nth-child(3)) {
-    .clock-zone {
-      line-height: 1;
-    }
-
     :is(.clock-weekday, .clock-date) {
       line-height: 1.02;
     }
@@ -642,14 +620,9 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
     flex: var(--analog-content-flex, 1 1 0);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     column-gap: 0.75rem;
     min-block-size: 0;
-
-    .clock-zone {
-      grid-column: 1 / -1;
-      margin-block-end: 0.25rem;
-    }
 
     .clock-details {
       display: flex;

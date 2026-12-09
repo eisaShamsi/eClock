@@ -379,6 +379,15 @@
     block-size: max(1.875rem, 3cqh, calc(1.76em + 4.75px));
   }
 
+  @media (46rem <= width <= 50rem) and (46rem <= height <= 66rem) {
+    :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="digital"]
+      .display:has(#astronomy-display:not([hidden])):has(.alarm-summary:nth-child(3))
+      .calendar-grid:has(.calendar-day-secondary) td {
+      /* Give the clock room for the lunar row and enabled alarms. */
+      block-size: max(1.875rem, 3cqh, min(35px, calc(1.76em + 4.75px)));
+    }
+  }
+
   .calendar-grid td:has(> .calendar-day) {
     padding-block: 0;
   }

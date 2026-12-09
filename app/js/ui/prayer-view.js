@@ -52,7 +52,6 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     [document.getElementById("prayer-settings-heading"), "title"],
     [document.getElementById("prayer-settings-label"), "settingsLabel"],
     [document.getElementById("prayer-heading"), "title"],
-    [document.getElementById("prayer-location-note"), "locationNote"],
     [document.getElementById("prayer-city-label"), "cityLabel"],
     [refresh, "refreshLocation"],
     [document.getElementById("play-adhan-label"), "adhanSetting"],
@@ -217,7 +216,6 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   }) {
     selectedLabel = selectedCity ? cityName : "";
     if (!editing && citySearch.value !== selectedLabel) citySearch.value = selectedLabel;
-    if (!enabled && (editing || !cityResults.hidden)) cancelEdit();
 
     if (messages !== lastMessages) {
       for (const [element, key] of labels) updateText(element, messages[key]);
@@ -278,7 +276,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     refresh.disabled = status === "locating";
     schedule.hidden = !times;
     const statusText = status === "ready" ? cityName : messages[status] ?? "";
-    updateText(statusMessage, enabled ? statusText : "");
+    updateText(statusMessage, statusText);
 
     let activeName;
     for (const { name, value, tile, marker } of entries) {

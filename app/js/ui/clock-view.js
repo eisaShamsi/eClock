@@ -26,12 +26,11 @@ export function createClockView(document, messages) {
   const weekday = document.getElementById("clock-weekday");
   const date = document.getElementById("clock-date");
   const secondaryDate = document.getElementById("clock-secondary-date");
-  const zone = document.getElementById("clock-zone");
   const zoneStatus = document.getElementById("zone-status");
   const unitList = new Intl.ListFormat(messages.locale, { type: "unit" });
   let timeNodes = [];
 
-  return function renderClock(snapshot, timeZoneChoice, hourCycle) {
+  return function renderClock(snapshot, hourCycle) {
     const compact = hourCycle === "h23";
     const timeDirection = compact ? "ltr" : messages.direction;
     if (clockValue.dir !== timeDirection) clockValue.dir = timeDirection;
@@ -80,17 +79,6 @@ export function createClockView(document, messages) {
     secondaryDate.dateTime = civilDate;
     secondaryDate.hidden = !snapshot.secondaryDateText;
     updateText(secondaryDate, snapshot.secondaryDateText ?? "");
-    const deviceZone = timeZoneChoice === "device" || snapshot.timeZoneFallback;
-    const zoneLabel = deviceZone ? messages.deviceZone : messages.zones[timeZoneChoice];
-    if (zoneLabel) {
-      updateText(zone, zoneLabel);
-    } else if (zone.firstElementChild?.textContent !== timeZoneChoice) {
-      const identifier = document.createElement("bdi");
-      identifier.dir = "ltr";
-      identifier.lang = "en";
-      identifier.textContent = timeZoneChoice;
-      zone.replaceChildren(identifier);
-    }
     updateText(zoneStatus, snapshot.timeZoneFallback ? messages.zoneFallback : "");
   };
 }

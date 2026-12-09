@@ -48,18 +48,17 @@
   font-weight: 700;
 }
 
-.alarm-roster-state,
-.alarm-summary-disabled .alarm-roster-time {
+.alarm-roster-state {
   color: var(--color-muted);
 }
 
 @media (min-width: 46rem) and (min-height: 46rem) {
   :root[data-platform="ipad"] .clock-face {
-    --clock-action-space: calc(3rem + var(--alarm-roster-size, 0) * 1rem);
+    --clock-action-space: calc(3rem + var(--alarm-roster-size, 0) * 1rem + var(--clock-astronomy-space, 0px));
   }
 
   :root[data-platform="ipad"][data-ipad-orientation="portrait"] .clock-face {
-    --clock-action-space: calc(3rem + 18px + var(--alarm-roster-size, 0) * 1rem);
+    --clock-action-space: calc(3rem + 18px + var(--alarm-roster-size, 0) * 1rem + var(--clock-astronomy-space, 0px));
   }
 }
 

@@ -151,6 +151,7 @@ export function createAlarmView(document, callbacks) {
     }
 
     let newRow;
+    let enabledCount = 0;
     for (const [index, record] of alarms.entries()) {
       let row = rows.get(record.id);
       if (!row) {
@@ -160,7 +161,6 @@ export function createAlarmView(document, callbacks) {
       }
       row.record = record;
       if (list.children[index] !== row.element) list.insertBefore(row.element, list.children[index] ?? null);
-      if (roster.children[index] !== row.summary) roster.insertBefore(row.summary, roster.children[index] ?? null);
       const { enabled, name, time, tone, repeat } = row.controls;
       if (enabled.checked !== record.enabled) enabled.checked = record.enabled;
       if (name !== document.activeElement && name.value !== record.name) name.value = record.name;
@@ -181,14 +181,21 @@ export function createAlarmView(document, callbacks) {
       }
       writeText(row.caption, record.name || messages.title);
       row.preview.disabled = Boolean(ringing);
+
+      if (!record.enabled) {
+        row.summary.remove();
+        continue;
+      }
+      const nextSummary = roster.children[enabledCount];
+      if (nextSummary !== row.summary) roster.insertBefore(row.summary, nextSummary ?? null);
+      enabledCount += 1;
       writeText(row.summaryName, record.name || messages.title);
       if (row.summaryTime.dateTime !== record.time) row.summaryTime.dateTime = record.time;
       writeText(row.summaryTime, formatTime(record.time));
-      writeText(row.summaryState, record.enabled ? messages.enabled : messages.disabled);
-      row.summary.classList.toggle("alarm-summary-disabled", !record.enabled);
+      writeText(row.summaryState, messages.enabled);
     }
-    roster.hidden = !alarms.length;
-    const rosterSize = String(alarms.length);
+    roster.hidden = enabledCount === 0;
+    const rosterSize = String(enabledCount);
     if (clock.style.getPropertyValue("--alarm-roster-size") !== rosterSize) {
       clock.style.setProperty("--alarm-roster-size", rosterSize);
     }

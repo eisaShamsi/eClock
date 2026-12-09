@@ -8,6 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- A saved, default-off Display option shows the live lunar phase and astronomical sunrise and sunset below the digital clock's Alarm controls and inside the analog dials. Choose a city or device location in the shared Location settings for astronomy and prayer times. [Astronomy design](docs/SDD.md#lunar-phase-and-local-solar-events)
 - Build `0.5.0 (10)` adds an analog clock alongside digital time. The three locally rendered faces are Classic, Instrument, and Railway. Classic is the default analog face. The optional seconds hand advances in one-second steps, with a separate audible tick setting that defaults to off.
 - A local import profile for Mishary Rashid Alafasy accepts separate regular and Fajr adhan recordings. Each prayer type uses its matching file from the device.
 - An Alarms button below the clock date opens an editor for up to four separately named and enabled alarms. A new alarm starts disabled at 07:00 with daily repeat in the clock's chosen zone. Six original tones are available offline, including three new tones. Foreground alarms due in the same minute ring in saved order, with Stop advancing the queue. [Tone sources](app/assets/audio/alarms/SOURCES.md)
@@ -42,6 +43,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- The Alarm launcher and title bar hide together after five seconds of inactivity. Touch brings them back. The dashboard keeps enabled alarm times visible and the Alarm editor lists all saved alarms.
+- Each clock weekday and date fits on one line and can grow by up to 10 CSS px. The time-zone picker and any fallback message sit in Clock settings.
 - Build `1.0.0 (12)` always shows the analog seconds hand, keeps digital seconds optional, and returns automatically after ten seconds of the photo screensaver. The native adhan scheduler recovers failed schedule handoffs and resumes eligible interrupted playback.
 - Build `1.0.0 (11)` links to the bilingual privacy policy from About and declares the local elapsed-time measurement used by the quartz tick in the Apple privacy manifest.
 - Build `0.5.0 (10)` uses the native iPad viewport to place the clock above the calendar in portrait. Increase the date-to-Alarm gap by 10 CSS pixels.

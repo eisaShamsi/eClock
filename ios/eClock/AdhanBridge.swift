@@ -551,12 +551,10 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
               let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
         let options = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
         let shouldResume = AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
-        let wasSuspended = notification.userInfo?[AVAudioSessionInterruptionWasSuspendedKey] as? Bool ?? false
         Task { @MainActor in
             switch type {
             case .began:
-                // Notifications about suspension can arrive after the scene activates again.
-                if !wasSuspended || playback?.player.isPlaying != true { beginAudioInterruption() }
+                beginAudioInterruption()
             case .ended:
                 endAudioInterruption(shouldResume: shouldResume)
             @unknown default:

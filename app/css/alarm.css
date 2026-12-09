@@ -48,8 +48,7 @@
   font-weight: 700;
 }
 
-.alarm-roster-state,
-.alarm-summary-disabled .alarm-roster-time {
+.alarm-roster-state {
   color: var(--color-muted);
 }
 

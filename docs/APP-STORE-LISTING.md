@@ -27,7 +27,7 @@ eClock يحوّل iPad إلى ساعة مكتبية أو حائطية تعرض �
 • اختر ساعة رقمية أو أحد أوجه الساعة التناظرية الثلاثة، الكلاسيكي والعدّاد ومحطة القطار. اعرض الثواني وفعّل صوت الدقات إذا رغبت.
 • اعرض التقويم الميلادي أو الهجري الحسابي، أو اجمعهما في عرض واحد. المس يومًا لمعاينة تاريخه، ثم استخدم زر «اليوم» للعودة إلى التاريخ الحالي. قد يختلف التاريخ الهجري الحسابي عن إعلان الرؤية.
 • أنشئ ما يصل إلى أربعة منبّهات بأسماء ونغمات تختارها. اضبط كل منبّه لمرة واحدة أو يوميًا أو في أيام محددة من الأسبوع.
-• شاهد طور القمر، واختر مدينة أو استخدم موقع جهازك لحساب الشروق والغروب ومواقيت الصلاة محليًا. يمكنك تشغيل الأذان اختياريًا أثناء ظهور التطبيق، ومعاينة التسجيلات المتاحة أو إضافة ملفاتك من الجهاز.
+• فعّل عرض القمر والشمس إذا رغبت، واختر مدينة أو استخدم موقع جهازك لحساب الشروق والغروب ومواقيت الصلاة محليًا. يمكنك تشغيل الأذان اختياريًا أثناء ظهور التطبيق، ومعاينة التسجيلات المتاحة أو إضافة ملفاتك من الجهاز.
 • استكشف ديرة الدرور ومواسمها، أو فعّل حافظة شاشة تعرض صورًا مع الوقت الحالي. خصّص لغة العرض والأرقام والسمة وحجم النص والمنطقة الزمنية.
 
 طُوِّر في دولة الإمارات العربية المتحدة بواسطة: عيسى بن راشد الحصان الشامسي.
@@ -57,7 +57,7 @@ eClock turns your iPad into a desk or wall clock with a clear view of the time a
 • Choose a digital clock or one of three analog faces inspired by classic, instrument, and railway clocks. Show seconds and optionally hear the analog clock tick.
 • View the Gregorian or calculated Hijri calendar, or display them together. Tap a date to preview it and use Today to return to the current date. Calculated Hijri dates can differ from official moon-sighting announcements.
 • Set up to four named alarms with your choice of tone. Schedule each alarm once, daily, or on selected weekdays.
-• See the Moon phase and pick a city or use device location to calculate sunrise, sunset, and prayer times on the iPad. Enable optional adhan playback while the app is visible, preview available recordings, or import your own audio files.
+• Turn on the optional Moon and sun display, then pick a city or use device location to calculate sunrise, sunset, and prayer times on the iPad. Enable optional adhan playback while the app is visible, preview available recordings, or import your own audio files.
 • Explore the Dirat Al-Duror seasonal wheel or show the live time over a photo screensaver. Customize the display language, digits, theme, text size, and time zone.
 
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
@@ -90,7 +90,7 @@ alarm,analog,digital,hijri,gregorian,prayer,adhan,seasonal,offline
 
 eClock is an iPad clock and calendar. It opens without an account. The clock, calendar, settings, selected city calculations, and bundled audio are available offline after installation. Arabic is the default interface language. To switch to English, open «الإعدادات» (Settings) in the header and choose English from the first dropdown. Tap the screen to reveal the header if it has faded.
 
-1. In Settings → Display, choose Analog and try the Classic, Instrument, and Railway faces. The seconds hand is always visible. In Display, enable Clock ticking sound to hear the optional tick.
+1. In Settings → Display, choose Analog and try the Classic, Instrument, and Railway faces. The seconds hand is always visible. In Display, enable Clock ticking sound to hear the optional tick. The Show moon and sun option enables the lunar phase and solar times.
 2. To review calculated prayer times without giving location permission, select a city such as Abu Dhabi in Settings → Location and enable Prayer times. In Prayer times settings, select a bundled recording and preview the regular or Fajr adhan immediately. Scheduled adhan plays in the foreground only. The Mishary Rashid Alafasy option uses files imported into its separate regular and Fajr slots by the user. Those files stay on the device.
 3. The Alarm button below the clock date opens the alarm editor. To review local alarm notifications outside the app, enable an alarm and grant the optional iPadOS notification permission. Device location is also optional. The app requests it when the user selects device location for the lunar, solar, and prayer display or for the Suhail calculation.
 4. The privacy policy and version appear under Settings → About eClock. The prayer settings link to the bundled recording credits. App-control protection is off by default and can be enabled with iPadOS device-owner authentication.

@@ -594,6 +594,14 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         return box.height > 0 && box.top >= -1 && box.bottom <= innerHeight + 1
           && root.scrollHeight <= root.clientHeight + 1;
       }
+      function fitsDateLine(element) {
+        const line = element.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        return !element.hidden && getComputedStyle(element).whiteSpace === "nowrap"
+          && text.width > 0 && text.left >= line.left - 1 && text.right <= line.right + 1;
+      }
       if (root.dataset.platform !== "ipad") throw new Error("The iPad layout did not activate");
       try {
         localStorage.setItem(settingsKey, JSON.stringify({
@@ -606,6 +614,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           display: { ...settings.display, layout: "calendar-first", keepAwake: false, theme: "light", autoDim: true }
         }));
         reloadSettings();
+        await bounded(new Promise(resolve => requestAnimationFrame(resolve)));
         const display = document.getElementById("display");
         const { rowGap, columnGap } = getComputedStyle(display);
         if (getComputedStyle(display).touchAction !== "manipulation") {
@@ -627,6 +636,12 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           throw new Error("The prayer heading, city and horizontal schedule did not fit in order");
         }
         const clockDate = document.getElementById("clock-date");
+        const dualDateLines = [document.getElementById("clock-weekday"), clockDate,
+          document.getElementById("clock-secondary-date")];
+        if (!dualDateLines.every(fitsDateLine) || document.getElementById("clock-zone")
+            || !document.getElementById("clock-settings").contains(document.getElementById("zone-status"))) {
+          throw new Error("The paired clock dates did not fit on separate lines or showed the time zone on the dashboard");
+        }
         const liveDate = clockDate.dateTime;
         const previewButton = document.querySelector('#calendar-days button[data-calendar-ordinal]:not([aria-current="date"])');
         const cellBounds = previewButton.parentElement.getBoundingClientRect();
@@ -694,6 +709,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       const secondsSetting = document.getElementById("digital-seconds-setting");
       const secondsOption = document.getElementById("show-seconds");
       const tickOption = document.getElementById("play-clock-tick");
+      const astronomyOption = document.getElementById("show-astronomy");
       const astronomy = document.getElementById("astronomy-display");
       const moon = document.getElementById("astronomy-moon");
       const sunrise = document.getElementById("astronomy-sunrise");
@@ -709,13 +725,23 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         localStorage.setItem(settingsKey, JSON.stringify({
           ...settings, schemaVersion: 1,
           clock: { ...settings.clock, showSeconds: false },
-          calendar: { ...settings.calendar, prayerCityId: "292968", showPrayerTimes: false },
+          calendar: { ...settings.calendar, prayerCityId: "292968", showPrayerTimes: false, calendarSystem: "gregory" },
           display: { ...settings.display, clockStyle: "digital", analogFace: "classic", playClockTick: false },
         }));
         reloadSettings();
+        await bounded(new Promise(resolve => requestAnimationFrame(resolve)));
+        if (astronomyOption.checked || !astronomy.hidden || !fitsDateLine(document.getElementById("clock-date"))) {
+          throw new Error("Default astronomy or the single-line clock date did not render as expected");
+        }
+        function showAstronomy(enabled) {
+          astronomyOption.checked = enabled;
+          astronomyOption.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        showAstronomy(true);
         const alarmLauncher = document.getElementById("alarm-open");
         if (astronomy.hidden || astronomy.getBoundingClientRect().top < alarmLauncher.getBoundingClientRect().bottom - 1
-            || !sunrise.dateTime || !sunset.dateTime || !document.getElementById("prayer-times").hidden) {
+            || !sunrise.dateTime || !sunset.dateTime || !document.getElementById("prayer-times").hidden
+            || JSON.parse(localStorage.getItem(settingsKey)).display.showAstronomy !== true) {
           throw new Error("Digital astronomy did not show local solar times below the alarm independently of prayer times");
         }
         change(styleSelect, "analog");
@@ -771,6 +797,10 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (dial.contains(astronomy) || !document.getElementById("astronomy-analog-summary").hidden) {
           throw new Error("Digital astronomy did not return to the clock details");
         }
+        showAstronomy(false);
+        if (!astronomy.hidden || JSON.parse(localStorage.getItem(settingsKey)).display.showAstronomy !== false) {
+          throw new Error("Turning off astronomy did not hide and save the display preference");
+        }
         const quiet = tickCount();
         await new Promise(resolve => setTimeout(resolve, 1100));
         if (tickCount() !== quiet) throw new Error("Digital mode still played quartz ticks");
@@ -785,14 +815,34 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       checkpoint("header-controls");
       const header = document.querySelector(".app-header");
       const controlsHidden = () => header.hasAttribute("data-controls-hidden");
-      for (let attempt = 0; attempt < 60 && !controlsHidden(); attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 100));
+      const idleAlarm = document.getElementById("alarm-open");
+      const idleRoster = document.getElementById("alarm-roster");
+      const futureAlarmTime = `${String((new Date().getHours() + 2) % 24).padStart(2, "0")}:09`;
+      try {
+        localStorage.setItem(settingsKey, JSON.stringify({ ...settings, schemaVersion: 1,
+          alarms: [
+            { id: "smoke-active", time: futureAlarmTime, enabled: true, tone: "twin-bell", name: "Active alarm" },
+            { id: "smoke-inactive", time: "07:00", enabled: false, tone: "twin-bell", name: "Inactive alarm" },
+          ],
+        }));
+        reloadSettings();
+        for (let attempt = 0; attempt < 60 && !controlsHidden(); attempt++) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (!controlsHidden() || getComputedStyle(header).opacity !== "0" || getComputedStyle(idleAlarm).opacity !== "0"
+            || getComputedStyle(idleAlarm).pointerEvents !== "none" || idleRoster.hidden || idleRoster.children.length !== 1
+            || idleRoster.querySelector("time").dateTime !== futureAlarmTime || !fitsViewport(idleRoster)) {
+          throw new Error("The inactive iPad controls did not hide while preserving the enabled alarm time");
+        }
+        document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+        if (controlsHidden() || getComputedStyle(idleAlarm).opacity !== "1") {
+          throw new Error("Touch did not reveal the iPad header and alarm launcher");
+        }
+      } finally {
+        if (savedSettings === null) localStorage.removeItem(settingsKey);
+        else localStorage.setItem(settingsKey, savedSettings);
+        reloadSettings();
       }
-      if (!controlsHidden() || getComputedStyle(header).opacity !== "0") {
-        throw new Error("The inactive iPad header did not hide");
-      }
-      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
-      if (controlsHidden()) throw new Error("Touch did not reveal the iPad header");
 
       checkpoint("included-typefaces");
       for (const family of ["eClock Tajawal", "eClock Readex Pro"]) {
@@ -826,17 +876,22 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           throw new Error("The alarm editor did not provide four alarms and the six packaged tones");
         }
         const roster = document.getElementById("alarm-roster");
-        const rosterItems = [...roster.children];
-        if (roster.hidden || rosterItems.length !== 4
+        if (!roster.hidden || roster.children.length !== 0
             || !(openAlarms.compareDocumentPosition(roster) & Node.DOCUMENT_POSITION_FOLLOWING)) {
-          throw new Error("The main clock did not list all four alarms below the launcher");
+          throw new Error("The main clock showed newly created disabled alarms");
         }
         const name = rows[0].querySelector('[data-alarm-field="name"]');
         name.value = "موعد اختبار الحروف العربية";
         name.dispatchEvent(new Event("change", { bubbles: true }));
+        const alarmTime = rows[0].querySelector('[data-alarm-field="time"]');
+        change(alarmTime, futureAlarmTime);
+        const alarmEnabled = rows[0].querySelector('[data-alarm-field="enabled"]');
+        alarmEnabled.checked = true;
+        alarmEnabled.dispatchEvent(new Event("change", { bubbles: true }));
         if (JSON.parse(localStorage.getItem(settingsKey)).alarms[0].name !== name.value
-            || rosterItems[0].querySelector(".alarm-roster-name").textContent !== name.value) {
-          throw new Error("The iPad did not save the alarm name");
+            || roster.hidden || roster.children.length !== 1
+            || roster.querySelector(".alarm-roster-name")?.textContent !== name.value) {
+          throw new Error("The iPad did not show the enabled named alarm below the launcher");
         }
         const repeat = rows[0].querySelector('[data-alarm-field="repeat"]');
         const repeats = Array.from(repeat.options, ({ value }) => value);

@@ -41,10 +41,11 @@
             </label>
             <label class="field">
               <span data-label="timeZone">المنطقة الزمنية</span>
-              <select name="timeZoneChoice">
+              <select name="timeZoneChoice" aria-describedby="zone-status">
                 <option value="device" selected>توقيت الجهاز</option>
               </select>
             </label>
+            <p id="zone-status" class="status" role="status"></p>
             <div id="digital-seconds-setting" class="seconds-option">
               <label class="choice">
                 <input id="show-seconds" name="showSeconds" type="checkbox">
@@ -173,6 +174,10 @@
               </select>
             </label>
             <p id="font-family-note" class="font-family-note" data-label="fontFamilyNote" hidden>يعتمد عرض الخط على إتاحته للمتصفح من خطوط الجهاز. وعند تعذّر استخدامه يختار المتصفح خطًا بديلًا.</p>
+            <label class="choice">
+              <input id="show-astronomy" name="showAstronomy" type="checkbox" aria-controls="astronomy-display astronomy-analog-summary">
+              <span id="astronomy-setting-label">عرض القمر والشمس</span>
+            </label>
             <label class="choice">
               <input id="photo-screensaver-enabled" name="photoScreensaver" type="checkbox">
               <span id="screensaver-label">حافظة الشاشة بالصور</span>
@@ -320,7 +325,6 @@
   <main id="display" class="display">
     <section id="clock-face" class="clock-face" data-aria-label="clock" aria-label="الساعة">
       <div class="clock-content">
-        <p id="clock-zone" class="clock-zone">توقيت الجهاز</p>
         <time id="clock-time" class="clock-time">
           <bdi id="clock-value" dir="rtl">—</bdi>
           <span id="clock-spoken" class="visually-hidden" hidden></span>
@@ -369,7 +373,6 @@
             </span>
           </div>
           <p id="astronomy-analog-summary" class="visually-hidden" hidden></p>
-          <p id="zone-status" class="status" role="status"></p>
         </div>
         <noscript><p class="status">تحتاج الساعة إلى JavaScript لعرض وقت الجهاز.</p></noscript>
       </div>

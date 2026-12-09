@@ -128,7 +128,8 @@
   display: none;
 }
 
-html[data-platform="ipad"] .app-header[data-controls-hidden] {
+html[data-platform="ipad"] .app-header[data-controls-hidden],
+html[data-platform="ipad"] .app-header[data-controls-hidden] ~ #display #alarm-open {
   opacity: 0;
   pointer-events: none;
 }

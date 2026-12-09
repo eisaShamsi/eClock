@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { astronomyMessagesFor } from "../../app/locales/astronomy.js";
 import { clockDisplayLabelsFor } from "../../app/locales/clock-display.js";
 import { getLocale, LOCALES, resolveNumberingSystem } from "../../app/js/i18n/locales.js";
 import {
@@ -44,6 +45,7 @@ test("numeral selection survives a new session independently of zone and time fo
     clockStyle: "digital",
     analogFace: "classic",
     playClockTick: false,
+    showAstronomy: false,
     theme: "dark",
     fontScale: 100,
     fontFamily: "system",
@@ -162,7 +164,7 @@ test("T-UI-003 and T-UI-005 preserve themes and font sizes on reload", () => {
     const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
     assert.equal(record.schemaVersion, 1);
     assert.deepEqual(record.display, {
-      clockStyle: "digital", analogFace: "classic", playClockTick: false,
+      clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
       theme, fontScale, fontFamily: "system", autoDim: false, photoScreensaver: false, guidedAccessReminder: false,
     });
   }
@@ -205,6 +207,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     clockStyle: "digital",
     analogFace: "classic",
     playClockTick: false,
+    showAstronomy: false,
     theme: "amber",
     fontScale: 115,
     fontFamily: "system",
@@ -220,7 +223,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
       showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
     },
     display: {
-      clockStyle: "digital", analogFace: "classic", playClockTick: false,
+      clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
       theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false,
       photoScreensaver: false, guidedAccessReminder: false,
     },
@@ -248,7 +251,7 @@ test("legacy layouts are ignored and dropped on the next save while other settin
 
     settings.update("showSeconds", true);
     assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, {
-      clockStyle: "digital", analogFace: "classic", playClockTick: false,
+      clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
       theme: "light", fontScale: 115, fontFamily: "dubai", autoDim: true, futureField: 7,
       photoScreensaver: false, guidedAccessReminder: false,
     });
@@ -312,6 +315,40 @@ test("each locale supplies the analog clock ticking label", () => {
     const labels = clockDisplayLabelsFor(locale);
     if (locale !== "en-US") assert.notEqual(labels, fallback, locale);
     assert.ok(labels[7]?.trim(), locale);
+  }
+});
+
+test("astronomy defaults off on first launch and upgrade, then persists independently of other displays", () => {
+  assert.equal(createPreferences(storedPreferences(null)).preferences.showAstronomy, false);
+  const legacy = { schemaVersion: 1, calendar: { showPrayerTimes: true }, display: { clockStyle: "analog" } };
+  const storage = storedPreferences(JSON.stringify(legacy));
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.showAstronomy, false);
+  assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), legacy);
+
+  settings.update("showAstronomy", true);
+  settings.update("clockStyle", "digital");
+  settings.update("showPrayerTimes", false);
+  const reopened = createPreferences(storage);
+  assert.equal(reopened.preferences.showAstronomy, true);
+  const saved = JSON.parse(storage.getItem(PREFERENCES_KEY));
+  assert.equal(saved.display.showAstronomy, true);
+  assert.equal(Object.hasOwn(saved.clock, "showAstronomy"), false);
+  assert.equal(Object.hasOwn(saved.calendar, "showAstronomy"), false);
+
+  reopened.update("showAstronomy", "true");
+  assert.equal(createPreferences(storage).preferences.showAstronomy, false);
+  reopened.update("showAstronomy", true);
+  reopened.reset();
+  assert.equal(createPreferences(storage).preferences.showAstronomy, false);
+});
+
+test("each locale supplies the astronomy setting label", () => {
+  const fallback = astronomyMessagesFor("ar-AE");
+  for (const { locale } of LOCALES) {
+    const messages = astronomyMessagesFor(locale);
+    if (locale !== "ar-AE") assert.notEqual(messages, fallback, locale);
+    assert.ok(messages.settingLabel?.trim(), locale);
   }
 });
 

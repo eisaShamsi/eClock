@@ -33,6 +33,7 @@ const DEFAULTS = Object.freeze({
   clockStyle: "digital",
   analogFace: "classic",
   playClockTick: false,
+  showAstronomy: false,
   theme: "dark",
   fontScale: 100,
   fontFamily: "system",
@@ -71,6 +72,7 @@ function normalize(values) {
     clockStyle: values.clockStyle === "analog" ? "analog" : DEFAULTS.clockStyle,
     analogFace: ANALOG_FACES.includes(values.analogFace) ? values.analogFace : DEFAULTS.analogFace,
     playClockTick: values.playClockTick === true,
+    showAstronomy: values.showAstronomy === true,
     theme: THEMES.includes(values.theme) ? values.theme : DEFAULTS.theme,
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
     fontFamily: FONT_FAMILIES.includes(values.fontFamily) ? values.fontFamily : DEFAULTS.fontFamily,
@@ -126,6 +128,7 @@ export function createPreferences(storage) {
       clockStyle: saved?.display?.clockStyle,
       analogFace: saved?.display?.analogFace,
       playClockTick: saved?.display?.playClockTick,
+      showAstronomy: saved?.display?.showAstronomy,
       theme: saved?.display?.theme,
       fontScale: saved?.display?.fontScale,
       fontFamily: saved?.display?.fontFamily,
@@ -148,11 +151,11 @@ export function createPreferences(storage) {
       const {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
         showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
-        clockStyle, analogFace, playClockTick, theme, fontScale, fontFamily, autoDim,
+        clockStyle, analogFace, playClockTick, showAstronomy, theme, fontScale, fontFamily, autoDim,
         photoScreensaver, guidedAccessReminder, alarms, ...clock
       } = preferences;
       const display = {
-        ...record.display, clockStyle, analogFace, playClockTick, theme, fontScale, fontFamily, autoDim,
+        ...record.display, clockStyle, analogFace, playClockTick, showAstronomy, theme, fontScale, fontFamily, autoDim,
         photoScreensaver, guidedAccessReminder,
       };
       delete display.layout;

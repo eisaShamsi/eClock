@@ -29,6 +29,7 @@ import { createApplicationView } from "./ui/application-view.js";
 import { createAstronomyView } from "./ui/astronomy-view.js";
 import { createCalendarSettings } from "./ui/calendar-settings.js";
 import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from "./ui/calendar-view.js";
+import { createClockDateFit } from "./ui/clock-date-fit.js";
 import { createClockView } from "./ui/clock-view.js";
 import { createDisplayView } from "./ui/display-view.js";
 import { createDurorPage } from "./ui/duror-page.js";
@@ -82,6 +83,8 @@ const hourCycleSelect = form.elements.namedItem("hourCycle");
 const timeZoneSelect = form.elements.namedItem("timeZoneChoice");
 const firstWeekdaySelect = form.elements.namedItem("firstWeekday");
 const prayerTimesOption = form.elements.namedItem("showPrayerTimes");
+const astronomyOption = form.elements.namedItem("showAstronomy");
+const astronomySettingLabel = document.getElementById("astronomy-setting-label");
 const locationSettingsHeading = document.getElementById("location-settings-heading");
 const locationNote = document.getElementById("prayer-location-note");
 const adhanAudioButton = document.getElementById("adhan-enable-audio");
@@ -100,6 +103,7 @@ const applicationView = createApplicationView(document, platform);
 const durorPage = createDurorPage(document, platform.geolocation, () => controller.refresh());
 const renderAstronomy = createAstronomyView(document);
 const projectAstronomy = createAstronomyProjection();
+const fitClockDates = createClockDateFit(document);
 let messages;
 let selectTimeZone;
 let renderCalendar;
@@ -110,6 +114,7 @@ let countryNames;
 let previousPrayerPosition;
 let nearbyPrayerCity;
 let adhanEntryMinute = null;
+let checkingLocationPermission = false;
 
 const renderPrayer = createPrayerView(document, {
   searchCities,
@@ -172,6 +177,7 @@ function synchronizeControls(requestAlarmPermission = false) {
     applicationView.applyLanguage(messages.locale);
     appLock.applyLanguage(messages.locale);
     const astronomyMessages = astronomyMessagesFor(messages.locale);
+    astronomySettingLabel.textContent = astronomyMessages.settingLabel;
     locationSettingsHeading.textContent = astronomyMessages.location;
     locationNote.textContent = astronomyMessages.locationNote;
     selectTimeZone = createTimeZoneSelect(timeZoneSelect, getSelectableTimeZones(), messages);
@@ -185,8 +191,9 @@ function synchronizeControls(requestAlarmPermission = false) {
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
     theme, fontScale, fontFamily, autoDim, hijriAdjustment, showWeekNumbers,
-    showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
+    showAstronomy, showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
   } = resolvedPreferences;
+  astronomyOption.checked = showAstronomy;
   prayerTimesOption.checked = showPrayerTimes;
   if (!showPrayerTimes || !playAdhan) {
     adhanAudio.stop();
@@ -305,8 +312,8 @@ const controller = createClockController({
     const preferences = effectivePreferences();
     preferences.calendarSystem = calendarSettings.displayMode(preferences.calendarSystem);
     const {
-      calendarSystem, firstWeekday, numberingSystem, timeZoneChoice, hourCycle, hijriAdjustment,
-      clockStyle, showSeconds,
+      calendarSystem, firstWeekday, numberingSystem, hourCycle, hijriAdjustment,
+      clockStyle, showSeconds, showAstronomy,
     } = preferences;
     const { primary, secondary } = CALENDAR_MODES[calendarSystem];
     const { gregorianDate } = snapshot;
@@ -332,16 +339,19 @@ const controller = createClockController({
       ? formatHijriDate(displayDate, numberingSystem, messages, hijriAdjustment, { includeWeekday: !showSharedWeekday })
       : (showSharedWeekday ? dateOnlyText : gregorianText.dateText);
     const weekdayText = showSharedWeekday ? gregorianText.weekdayText : null;
-    renderClock({ ...snapshot, displayDate, weekdayText, dateText, secondaryDateText }, timeZoneChoice, hourCycle);
+    renderClock({ ...snapshot, displayDate, weekdayText, dateText, secondaryDateText }, hourCycle);
     if (clockStyle === "analog") {
       analogClock ??= createAnalogClockView(document, numberingSystem);
       analogClock.setNumberingSystem(numberingSystem);
       analogClock.render(snapshot);
     }
-    renderAstronomy(projectAstronomy(snapshot.instantMs, prayerCity ?? deviceLocation.state.position, preferences));
+    renderAstronomy(showAstronomy
+      ? projectAstronomy(snapshot.instantMs, prayerCity ?? deviceLocation.state.position, preferences)
+      : null);
     renderCalendar(calendar.getView(firstWeekday), preferences, calendar.selectedOrdinal);
     durorPage.render(gregorianDate, preferences, messages);
     alarm.tick(snapshot);
+    fitClockDates();
     const photoClock = preferences.photoScreensaver && clockStyle === "analog" && !showSeconds ? {
       instantMs: snapshot.instantMs,
       get timeParts() {
@@ -359,6 +369,7 @@ function updatePreference(name, value) {
   settings.update(name, value);
   synchronizeControls();
   controller.refresh();
+  if (name === "showAstronomy" || name === "showPrayerTimes") restoreDeviceLocation();
 }
 
 function updateAlarmRecords(edit, requestAlarmPermission = false) {
@@ -432,6 +443,7 @@ window.addEventListener("storage", ({ key }) => {
   settings.sync();
   synchronizeControls();
   controller.refresh();
+  restoreDeviceLocation();
 });
 
 function updateVisibility() {
@@ -474,9 +486,11 @@ synchronizeControls();
 updateVisibility();
 
 async function restoreDeviceLocation() {
-  const needsLocation = () => !document.hidden && !prayerCity
+  const needsLocation = () => (settings.preferences.showAstronomy || settings.preferences.showPrayerTimes)
+    && !document.hidden && !prayerCity
     && !["locating", "ready"].includes(deviceLocation.state.status);
-  if (!needsLocation()) return;
+  if (checkingLocationPermission || !needsLocation()) return;
+  checkingLocationPermission = true;
   try {
     const permission = await platform.locationPermission();
     if (permission === "granted" && needsLocation()) {
@@ -484,6 +498,8 @@ async function restoreDeviceLocation() {
     }
   } catch {
     // Browsers without a permission query can still use the location button.
+  } finally {
+    checkingLocationPermission = false;
   }
 }
 

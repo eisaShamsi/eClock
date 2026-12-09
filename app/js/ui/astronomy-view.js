@@ -51,9 +51,15 @@ export function createAstronomyView(document) {
   const digitalContainer = display.parentElement;
   let messages;
 
-  return function renderAstronomy({
-    locale, clockStyle, moon, hasLocation, sunrise, sunset, sunriseInstantMs, sunsetInstantMs, timeDirection = "auto",
-  }) {
+  return function renderAstronomy(model) {
+    if (!model) {
+      if (!display.hidden) display.hidden = true;
+      if (!analogSummary.hidden) analogSummary.hidden = true;
+      return;
+    }
+    const {
+      locale, clockStyle, moon, hasLocation, sunrise, sunset, sunriseInstantMs, sunsetInstantMs, timeDirection = "auto",
+    } = model;
     const localized = astronomyMessagesFor(locale);
     if (messages !== localized) {
       messages = localized;

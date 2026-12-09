@@ -164,18 +164,13 @@
 @container (max-height: 21rem) {
   :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="digital"]
     .clock-face:has(#astronomy-display:not([hidden])):has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) {
-    .clock-zone {
-      font-size: min(calc(1.65rem * var(--font-scale)), 4.7cqi, 6.5cqh);
-      line-height: 1;
-    }
-
     :is(.clock-weekday, .clock-date) {
-      font-size: calc(min(calc(2rem * var(--font-scale)), 4.9cqi, 8cqh) + 2px);
+      font-size: var(--clock-date-fit, calc(min(calc(2rem * var(--font-scale)), 4.9cqi, 8cqh) + 12px));
       line-height: 1.05;
     }
 
     .clock-secondary-date {
-      font-size: calc(min(calc(1.5rem * var(--font-scale)), 4.1cqi, 6cqh) + 2px);
+      font-size: var(--clock-date-fit, calc(min(calc(1.5rem * var(--font-scale)), 4.1cqi, 6cqh) + 12px));
     }
   }
 }

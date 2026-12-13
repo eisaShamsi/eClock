@@ -27,6 +27,7 @@ const DEFAULTS = Object.freeze({
   showWeekNumbers: false,
   showDuror: false,
   showPrayerTimes: false,
+  showPrayerCountdown: false,
   playAdhan: false,
   adhanRecordingId: getAdhanRecording().id,
   prayerCityId: null,
@@ -66,6 +67,7 @@ function normalize(values) {
     showWeekNumbers: values.showWeekNumbers === true,
     showDuror: values.showDuror === true,
     showPrayerTimes: values.showPrayerTimes === true,
+    showPrayerCountdown: values.showPrayerCountdown === true,
     playAdhan: values.playAdhan === true,
     adhanRecordingId: getAdhanRecording(values.adhanRecordingId).id,
     prayerCityId: getCity(values.prayerCityId)?.id ?? DEFAULTS.prayerCityId,
@@ -122,6 +124,7 @@ export function createPreferences(storage) {
       showWeekNumbers: saved?.calendar?.showWeekNumbers,
       showDuror: saved?.calendar?.showDuror,
       showPrayerTimes: saved?.calendar?.showPrayerTimes,
+      showPrayerCountdown: saved?.calendar?.showPrayerCountdown,
       playAdhan: saved?.calendar?.playAdhan,
       adhanRecordingId: saved?.calendar?.adhanRecordingId,
       prayerCityId: saved?.calendar?.prayerCityId,
@@ -150,7 +153,7 @@ export function createPreferences(storage) {
     try {
       const {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
-        showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
+        showPrayerTimes, showPrayerCountdown, playAdhan, adhanRecordingId, prayerCityId,
         clockStyle, analogFace, playClockTick, showAstronomy, theme, fontScale, fontFamily, autoDim,
         photoScreensaver, guidedAccessReminder, alarms, ...clock
       } = preferences;
@@ -168,7 +171,7 @@ export function createPreferences(storage) {
         clock: { ...record.clock, ...clock },
         calendar: {
           ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
-          showPrayerTimes, playAdhan, adhanRecordingId, prayerCityId,
+          showPrayerTimes, showPrayerCountdown, playAdhan, adhanRecordingId, prayerCityId,
         },
         display,
         alarms,

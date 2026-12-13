@@ -255,11 +255,11 @@
 
   :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="digital"]
     .clock-face:has(#astronomy-display:not([hidden])):has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) {
-    :is(.clock-weekday, .clock-date, .astronomy-phase) {
+    :is(.clock-weekday, .clock-date, .prayer-countdown, .astronomy-phase) {
       --clock-date-size: calc(min(calc(2rem * var(--font-scale)), 4.9cqi, 8cqh) + 12px);
     }
 
-    :is(.clock-weekday, .clock-date) {
+    :is(.clock-weekday, .clock-date, .prayer-countdown) {
       line-height: 1.05;
     }
 

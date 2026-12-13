@@ -710,6 +710,10 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       const secondsOption = document.getElementById("show-seconds");
       const tickOption = document.getElementById("play-clock-tick");
       const astronomyOption = document.getElementById("show-astronomy");
+      const countdownOption = document.getElementById("show-prayer-countdown");
+      const countdown = document.getElementById("prayer-countdown");
+      const countdownValue = document.getElementById("prayer-countdown-value");
+      const primaryDate = document.getElementById("clock-date");
       const astronomy = document.getElementById("astronomy-display");
       const moon = document.getElementById("astronomy-moon");
       const phaseName = document.getElementById("astronomy-phase-name");
@@ -726,19 +730,41 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         localStorage.setItem(settingsKey, JSON.stringify({
           ...settings, schemaVersion: 1,
           clock: { ...settings.clock, showSeconds: false },
-          calendar: { ...settings.calendar, prayerCityId: "292968", showPrayerTimes: false, calendarSystem: "gregory" },
+          calendar: { ...settings.calendar, prayerCityId: "292968", showPrayerTimes: false,
+            showPrayerCountdown: false, calendarSystem: "gregory" },
           display: { ...settings.display, clockStyle: "digital", analogFace: "classic", playClockTick: false },
         }));
         reloadSettings();
         await bounded(new Promise(resolve => requestAnimationFrame(resolve)));
-        if (astronomyOption.checked || !astronomy.hidden || !fitsDateLine(document.getElementById("clock-date"))) {
+        if (astronomyOption.checked || !astronomy.hidden || !fitsDateLine(primaryDate)) {
           throw new Error("Default astronomy or the single-line clock date did not render as expected");
+        }
+        if (countdownOption.checked || !countdown.hidden) throw new Error("Prayer countdown was not off by default");
+        function showCountdown(enabled) {
+          countdownOption.checked = enabled;
+          countdownOption.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        async function checkCountdown(anchor) {
+          await bounded(new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          if (countdown.hidden || countdown.previousElementSibling !== anchor
+              || countdown.getBoundingClientRect().top < anchor.getBoundingClientRect().bottom - 1
+              || getComputedStyle(countdown).fontSize !== getComputedStyle(primaryDate).fontSize
+              || !fitsViewport(countdown) || countdownValue.dir !== "ltr"
+              || !/^[0-9٠-٩]{2}:[0-9٠-٩]{2}$/.test(countdownValue.textContent)
+              || !document.getElementById("prayer-times").hidden
+              || JSON.parse(localStorage.getItem(settingsKey)).calendar.showPrayerCountdown !== true) {
+            throw new Error("Prayer countdown did not fit below its anchor independently of the timetable");
+          }
         }
         function showAstronomy(enabled) {
           astronomyOption.checked = enabled;
           astronomyOption.dispatchEvent(new Event("change", { bubbles: true }));
         }
+        showCountdown(true);
+        await checkCountdown(primaryDate);
         showAstronomy(true);
+        await checkCountdown(astronomy);
+        showCountdown(false);
         await bounded(new Promise(resolve => requestAnimationFrame(resolve)));
         const alarmLauncher = document.getElementById("alarm-open");
         if (astronomy.hidden || astronomy.getBoundingClientRect().top < alarmLauncher.getBoundingClientRect().bottom - 1
@@ -788,6 +814,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
             || document.getElementById("astronomy-analog-summary").hidden) {
           throw new Error("Analog astronomy did not place the smaller, lowered Moon below the hands");
         }
+        showCountdown(true);
+        await checkCountdown(document.getElementById("analog-clock-area"));
+        showCountdown(false);
         reloadSettings();
         if (styleSelect.value !== "analog" || faceSelect.value !== "instrument") {
           throw new Error("The clock style and face were not restored");

@@ -315,6 +315,7 @@ body {
   --clock-text-growth: 5px;
   --clock-date-growth: calc(var(--clock-text-growth) + 10px);
   --clock-date-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale) + var(--clock-date-growth));
+  --prayer-countdown-gap: 30px;
   --clock-size: clamp(2rem, min(22cqi, 25vh), 12.5rem);
   --clock-with-seconds-size: clamp(1.75rem, min(15cqi, 23vh), 11rem);
   container-type: inline-size;
@@ -335,7 +336,8 @@ body {
 }
 
 .clock-weekday,
-.clock-date {
+.clock-date,
+.prayer-countdown {
   display: block;
   margin: 0;
   color: var(--color-muted);
@@ -416,7 +418,8 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 }
 
 .clock-weekday,
-.clock-date {
+.clock-date,
+.prayer-countdown {
   font-size: var(--clock-date-fit, var(--clock-date-size));
   overflow-wrap: normal;
   white-space: nowrap;
@@ -429,8 +432,31 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 }
 
 .clock-weekday[hidden],
-.clock-date[hidden] {
+.clock-date[hidden],
+.prayer-countdown[hidden] {
   display: none;
+}
+
+.prayer-countdown {
+  margin-block-start: var(--prayer-countdown-gap);
+  color: var(--color-text);
+  font-size: calc(var(--clock-date-fit, var(--clock-date-size)) / 2);
+}
+
+.prayer-countdown-text {
+  display: inline-block;
+  inline-size: max-content;
+  white-space: pre;
+}
+
+.prayer-countdown-text :is(.countdown-label, .countdown-suffix):empty {
+  display: none;
+}
+
+.prayer-countdown-value {
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .status {
@@ -590,7 +616,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
     margin-block: 0;
   }
 
-  :root[data-platform="ipad"][data-ipad-orientation="portrait"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) :is(.clock-weekday, .clock-date) {
+  :root[data-platform="ipad"][data-ipad-orientation="portrait"] .clock-face:has(.clock-secondary-date:not([hidden]), .alarm-summary:nth-child(3)) :is(.clock-weekday, .clock-date, .prayer-countdown) {
     line-height: 1.11;
   }
 
@@ -607,7 +633,7 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   /* Keep the date and alarm roster in the shortened portrait clock pane. */
   :root[data-platform="ipad"][data-ipad-orientation="portrait"][data-clock-style="digital"]
     .clock-face:has(.alarm-summary:nth-child(3)) {
-    :is(.clock-weekday, .clock-date) {
+    :is(.clock-weekday, .clock-date, .prayer-countdown) {
       line-height: 1.02;
     }
   }
@@ -629,6 +655,23 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
       flex-direction: column;
       justify-content: center;
       min-inline-size: 0;
+    }
+
+    &:has(> .prayer-countdown:not([hidden])) {
+      grid-template-rows: minmax(0, 1fr) auto;
+
+      .analog-clock-area {
+        grid-area: 1 / 1;
+      }
+
+      .prayer-countdown {
+        grid-area: 2 / 1;
+        min-inline-size: 0;
+      }
+
+      .clock-details {
+        grid-area: 1 / 2 / 3;
+      }
     }
   }
 }
@@ -658,4 +701,10 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   :root[data-platform="ipad"] .analog-dial {
     inline-size: min(94cqi, 35cqh, 20rem);
   }
+}
+
+/* Keep the gap relative to the visible dial when its container is taller. */
+.analog-clock-area:not([hidden]):has(+ .prayer-countdown:not([hidden])) {
+  align-items: end;
+  margin-block-end: 0;
 }

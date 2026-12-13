@@ -11,6 +11,9 @@ export function createClockDateFit(document) {
   const digital = document.getElementById("clock-time");
   const dial = document.getElementById("analog-dial");
   const alarm = document.getElementById("alarm-open");
+  const primaryDate = document.getElementById("clock-date");
+  const countdown = document.getElementById("prayer-countdown");
+  const countdownText = countdown.querySelector(".prayer-countdown-text");
   const lines = Array.from(face.querySelectorAll(".clock-weekday, .clock-date"));
   const range = document.createRange();
   let frame;
@@ -23,10 +26,13 @@ export function createClockDateFit(document) {
   function baseFontSize(line) {
     const style = host.getComputedStyle(line);
     const size = parseFloat(style.fontSize);
-    return line === phase ? size + parseFloat(style.getPropertyValue("--lunar-phase-reduction")) : size;
+    if (line === phase) return size + parseFloat(style.getPropertyValue("--lunar-phase-reduction"));
+    // The countdown's CSS halves the shared date size after fitting.
+    return line === countdown ? size * 2 : size;
   }
 
   function measure(line) {
+    if (line === countdown) return countdownText.getBoundingClientRect().width;
     range.selectNodeContents(line === phase ? phaseName : line);
     const width = range.getBoundingClientRect().width;
     if (line !== phase) return width;
@@ -66,23 +72,24 @@ export function createClockDateFit(document) {
     const scale = (dateHeight - excess - 1) / dateHeight;
     const sizes = visible.map((line) => ({ line, size: baseFontSize(line) }));
     for (const { line, size } of sizes) setFittedSize(line, Math.max(Math.min(size, 16), size * scale));
+    return true;
   }
 
   function fit() {
     frame = undefined;
     const hasDigitalPhase = root.dataset.clockStyle === "digital" && !astronomy.hidden;
-    const candidates = hasDigitalPhase ? [...lines, phase] : lines;
-    for (const line of [...lines, phase]) line.style.removeProperty("--clock-date-fit");
+    const candidates = [...lines, countdown];
+    if (hasDigitalPhase) candidates.push(phase);
+    for (const line of [...lines, countdown, phase]) line.style.removeProperty("--clock-date-fit");
 
     const visible = candidates.filter((line) => !line.hidden && line.getBoundingClientRect().width > 1);
-    if (hasDigitalPhase) {
-      const shared = visible.filter((line) => !line.classList.contains("clock-secondary-date"));
-      fitWidth(shared);
-      for (const line of visible) if (!shared.includes(line)) fitWidth([line]);
-    } else {
-      for (const line of visible) fitWidth([line]);
-    }
-    fitHeight(visible);
+    const shared = hasDigitalPhase
+      ? visible.filter((line) => !line.classList.contains("clock-secondary-date"))
+      : countdown.hidden ? [] : visible.filter((line) => line === primaryDate || line === countdown);
+    fitWidth(shared);
+    for (const line of visible) if (!shared.includes(line)) fitWidth([line]);
+    // The fixed minimum size of the moon can leave a small residual overflow.
+    if (fitHeight(visible) && !countdown.hidden) fitHeight(visible);
   }
 
   function schedule() {
@@ -91,7 +98,7 @@ export function createClockDateFit(document) {
 
   // Refit when the pane, analog column, or adjacent content changes size.
   const observer = new host.ResizeObserver(schedule);
-  for (const element of [face, details, digital, alarm, roster, astronomy]) observer.observe(element);
+  for (const element of [face, details, digital, alarm, roster, astronomy, countdown]) observer.observe(element);
   document.fonts?.addEventListener("loadingdone", schedule);
 
   return function fitClockDates() {
@@ -99,6 +106,7 @@ export function createClockDateFit(document) {
       root.lang, root.dir, root.dataset.clockStyle, root.dataset.fontFamily, root.dataset.ipadOrientation,
       root.style.getPropertyValue("--font-scale"), astronomy.hidden, roster.childElementCount,
       root.dataset.clockStyle === "digital" && !astronomy.hidden ? phaseName.textContent : "",
+      countdown.hidden ? "" : countdownText.textContent,
       ...lines.map((line) => line.hidden ? null : line.textContent),
     ].join("\u0000");
     if (context === previousContext) return;

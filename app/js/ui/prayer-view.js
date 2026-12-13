@@ -50,6 +50,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   }));
   const labels = [
     [document.getElementById("prayer-settings-heading"), "title"],
+    [document.getElementById("prayer-countdown-setting-label"), "nextPrayerCountdownSetting"],
     [document.getElementById("prayer-settings-label"), "settingsLabel"],
     [document.getElementById("prayer-heading"), "title"],
     [document.getElementById("prayer-city-label"), "cityLabel"],

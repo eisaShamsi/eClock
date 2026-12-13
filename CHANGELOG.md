@@ -8,6 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- An optional one-line countdown shows the next prayer and remaining time from the live schedule, including the following day's Fajr after Isha. Enable it separately in Prayer times settings. [Countdown design](docs/SDD.md#next-prayer-countdown)
 - A saved, default-off Display option shows the live lunar phase and astronomical sunrise and sunset below the digital clock's Alarm controls and inside the analog dials. Choose a city or device location in the shared Location settings for astronomy and prayer times. [Astronomy design](docs/SDD.md#lunar-phase-and-local-solar-events)
 - Build `0.5.0 (10)` adds an analog clock alongside digital time. The three locally rendered faces are Classic, Instrument, and Railway. Classic is the default analog face. The optional seconds hand advances in one-second steps, with a separate audible tick setting that defaults to off.
 - A local import profile for Mishary Rashid Alafasy accepts separate regular and Fajr adhan recordings. Each prayer type uses its matching file from the device.
@@ -43,6 +44,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Build 15 sizes the next-prayer countdown at 50% of the fitted primary date's font size and leaves 30 CSS px below the preceding element. Visible and spoken Arabic use «تحين صلاة {prayer} بعد {duration}». [Countdown design](docs/SDD.md#next-prayer-countdown)
 - The Alarm launcher and title bar hide together after five seconds of inactivity. Touch brings them back. The dashboard keeps enabled alarm times visible and the Alarm editor lists all saved alarms.
 - Each clock weekday and date fits on one line and can grow by up to 10 CSS px. The time-zone picker and any fallback message sit in Clock settings.
 - Build `1.0.0 (12)` always shows the analog seconds hand, keeps digital seconds optional, and returns automatically after ten seconds of the photo screensaver. The native adhan scheduler recovers failed schedule handoffs and resumes eligible interrupted playback.

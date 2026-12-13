@@ -243,6 +243,10 @@
         <fieldset id="prayer-settings" class="settings-group prayer-settings">
           <legend id="prayer-settings-heading">أوقات الصلاة</legend>
           <label class="choice">
+            <input id="show-prayer-countdown" name="showPrayerCountdown" type="checkbox" aria-controls="prayer-countdown">
+            <span id="prayer-countdown-setting-label">إظهار الوقت المتبقي للصلاة القادمة</span>
+          </label>
+          <label class="choice">
             <input id="show-prayer-times" name="showPrayerTimes" type="checkbox" aria-controls="prayer-settings-controls">
             <span id="prayer-settings-label">إظهار أوقات الصلاة</span>
           </label>
@@ -310,8 +314,8 @@
               <p lang="en" dir="ltr">Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.</p>
               <details class="app-privacy">
                 <summary id="app-privacy">سياسة الخصوصية</summary>
-                <p lang="ar" dir="rtl">لا يتطلب eClock حسابًا ولا يجمع معلومات شخصية. يُستخدم موقعك بعد موافقتك لحساب أوقات الشروق والغروب والصلاة، وتوجيه وجه القمر، وحساب بداية سهيل على جهازك. تُحفظ الإعدادات وتسجيلات الأذان التي تضيفها في التطبيق، وتستطيع إزالة التسجيلات من الإعدادات. لا يرسل eClock موقعك أو تسجيلاتك إلى خادم.</p>
-                <p lang="en" dir="ltr">eClock requires no account and collects no personal information. With your permission, it uses your location to calculate sunrise, sunset, and prayer times, orient the Moon face, and calculate the start of Suhail on your device. Preferences and imported adhan recordings stay in the app. You can remove imported recordings in Settings. eClock sends neither your location nor your recordings to a server.</p>
+                <p lang="ar" dir="rtl">لا يتطلب eClock حسابًا ولا يجمع معلومات شخصية. يُستخدم موقعك بعد موافقتك لحساب أوقات الشروق والغروب والصلاة والوقت المتبقي للصلاة القادمة، وتوجيه وجه القمر، وحساب بداية سهيل على جهازك. تُحفظ الإعدادات وتسجيلات الأذان التي تضيفها في التطبيق، وتستطيع إزالة التسجيلات من الإعدادات. لا يرسل eClock موقعك أو تسجيلاتك إلى خادم.</p>
+                <p lang="en" dir="ltr">eClock requires no account and collects no personal information. With your permission, it uses your location to calculate sunrise, sunset, and prayer times, show the next-prayer countdown, orient the Moon face, and calculate the start of Suhail on your device. Preferences and imported adhan recordings stay in the app. You can remove imported recordings in Settings. eClock sends neither your location nor your recordings to a server.</p>
                 <p><a id="app-privacy-link" href="https://github.com/eisaShamsi/eClock/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a></p>
               </details>
             </div>
@@ -336,6 +340,10 @@
           <p id="clock-weekday" class="clock-weekday" hidden></p>
           <time id="clock-date" class="clock-date"></time>
           <time id="clock-secondary-date" class="clock-date clock-secondary-date" hidden></time>
+          <p id="prayer-countdown" class="prayer-countdown" hidden>
+            <span class="prayer-countdown-text" aria-hidden="true"><span id="prayer-countdown-label" class="countdown-label"></span><bdi id="prayer-countdown-value" class="prayer-countdown-value" dir="ltr"></bdi><span id="prayer-countdown-suffix" class="countdown-suffix"></span></span>
+            <span id="prayer-countdown-spoken" class="visually-hidden"></span>
+          </p>
           <button id="alarm-open" class="alarm-open" type="button" aria-haspopup="dialog" aria-controls="alarm-dialog">المنبه</button>
           <ul id="alarm-roster" class="alarm-roster" aria-label="المنبّهات" hidden></ul>
           <div id="astronomy-display" class="astronomy-display" role="group" aria-label="القمر والشمس" hidden>

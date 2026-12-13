@@ -38,6 +38,7 @@ test("numeral selection survives a new session independently of zone and time fo
     showWeekNumbers: false,
     showDuror: false,
     showPrayerTimes: false,
+    showPrayerCountdown: false,
     playAdhan: false,
     adhanRecordingId: "default",
     prayerCityId: null,
@@ -201,6 +202,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     showWeekNumbers: false,
     showDuror: false,
     showPrayerTimes: false,
+    showPrayerCountdown: false,
     playAdhan: false,
     adhanRecordingId: "default",
     prayerCityId: null,
@@ -220,7 +222,8 @@ test("display defaults extend legacy preferences while display edits preserve ex
     ...legacy,
     calendar: {
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
-      showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
+      showPrayerTimes: false, showPrayerCountdown: false, playAdhan: false,
+      adhanRecordingId: "default", prayerCityId: null,
     },
     display: {
       clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
@@ -436,7 +439,8 @@ test("all calendar modes save independently of the signed Hijri adjustment and o
   assert.equal(record.schemaVersion, 1);
   assert.deepEqual(record.calendar, {
     calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false,
-    showDuror: false, showPrayerTimes: false, playAdhan: false, adhanRecordingId: "default", prayerCityId: null,
+    showDuror: false, showPrayerTimes: false, showPrayerCountdown: false, playAdhan: false,
+    adhanRecordingId: "default", prayerCityId: null,
   });
 });
 
@@ -478,6 +482,32 @@ test("Adhan uses an explicit boolean opt-in stored with the calendar preferences
 
   restored.update("playAdhan", false);
   assert.equal(createPreferences(storage).preferences.playAdhan, false);
+});
+
+test("CAL-019 prayer countdown is saved as a separate, default-off preference", () => {
+  const storage = storedPreferences(JSON.stringify({
+    schemaVersion: 1,
+    calendar: { prayerCityId: "292968", showPrayerTimes: true, playAdhan: true },
+  }));
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.showPrayerCountdown, false);
+
+  settings.update("showPrayerCountdown", true);
+  settings.update("showPrayerTimes", false);
+  const reopened = createPreferences(storage);
+  assert.equal(reopened.preferences.showPrayerCountdown, true);
+  assert.equal(reopened.preferences.showPrayerTimes, false);
+  assert.equal(reopened.preferences.playAdhan, true);
+  assert.equal(reopened.preferences.prayerCityId, "292968");
+  const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
+  assert.equal(record.calendar.showPrayerCountdown, true);
+  assert.equal(Object.hasOwn(record.clock, "showPrayerCountdown"), false);
+
+  reopened.update("showPrayerCountdown", "true");
+  assert.equal(createPreferences(storage).preferences.showPrayerCountdown, false);
+  reopened.update("showPrayerCountdown", true);
+  reopened.reset();
+  assert.equal(createPreferences(storage).preferences.showPrayerCountdown, false);
 });
 
 test("legacy and invalid adhan recording preferences resolve to the default", () => {

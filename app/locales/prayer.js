@@ -35,7 +35,7 @@ const messagesByLocale = {
     unknownCity: "الموقع الحالي",
     settingsLabel: "إظهار أوقات الصلاة",
     nextPrayerCountdownSetting: "إظهار الوقت المتبقي للصلاة القادمة",
-    nextPrayerCountdownLabel: "{prayer} بعد {duration}",
+    nextPrayerCountdownLabel: "تحين صلاة {prayer} بعد {duration}",
     nextPrayerCountdownLocationRequired: "اختر مدينة أو استخدم موقع جهازك لعرض الوقت المتبقي للصلاة القادمة.",
     title: "أوقات الصلاة",
     locating: "جارٍ تحديد موقعك…",

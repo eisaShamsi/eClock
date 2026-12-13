@@ -26,7 +26,9 @@ export function createClockDateFit(document) {
   function baseFontSize(line) {
     const style = host.getComputedStyle(line);
     const size = parseFloat(style.fontSize);
-    return line === phase ? size + parseFloat(style.getPropertyValue("--lunar-phase-reduction")) : size;
+    if (line === phase) return size + parseFloat(style.getPropertyValue("--lunar-phase-reduction"));
+    // The countdown's CSS halves the shared date size after fitting.
+    return line === countdown ? size * 2 : size;
   }
 
   function measure(line) {

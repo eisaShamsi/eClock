@@ -44,6 +44,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
+- Build 15 sizes the next-prayer countdown at 50% of the fitted primary date's font size and leaves 30 CSS px below the preceding element. Visible and spoken Arabic use «تحين صلاة {prayer} بعد {duration}». [Countdown design](docs/SDD.md#next-prayer-countdown)
 - The Alarm launcher and title bar hide together after five seconds of inactivity. Touch brings them back. The dashboard keeps enabled alarm times visible and the Alarm editor lists all saved alarms.
 - Each clock weekday and date fits on one line and can grow by up to 10 CSS px. The time-zone picker and any fallback message sit in Clock settings.
 - Build `1.0.0 (12)` always shows the analog seconds hand, keeps digital seconds optional, and returns automatically after ten seconds of the photo screensaver. The native adhan scheduler recovers failed schedule handoffs and resumes eligible interrupted playback.

@@ -62,7 +62,7 @@
   }
 
   :root[data-platform="ipad"][data-clock-style="digital"] .clock-face:has(.prayer-countdown:not([hidden])) {
-    --clock-countdown-space: min(2.2rem, 10cqh);
+    --clock-countdown-space: calc(var(--prayer-countdown-gap) + min(1.1rem, 5cqh));
   }
 }
 

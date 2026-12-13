@@ -315,6 +315,7 @@ body {
   --clock-text-growth: 5px;
   --clock-date-growth: calc(var(--clock-text-growth) + 10px);
   --clock-date-size: calc(clamp(1.125rem, min(3.4vw, 5vh), 2.375rem) * var(--font-scale) + var(--clock-date-growth));
+  --prayer-countdown-gap: 30px;
   --clock-size: clamp(2rem, min(22cqi, 25vh), 12.5rem);
   --clock-with-seconds-size: clamp(1.75rem, min(15cqi, 23vh), 11rem);
   container-type: inline-size;
@@ -437,7 +438,9 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
 }
 
 .prayer-countdown {
+  margin-block-start: var(--prayer-countdown-gap);
   color: var(--color-text);
+  font-size: calc(var(--clock-date-fit, var(--clock-date-size)) / 2);
 }
 
 .prayer-countdown-text {
@@ -698,4 +701,10 @@ body:has(#show-seconds:checked) .clock-time[data-hour-cycle="h12"] {
   :root[data-platform="ipad"] .analog-dial {
     inline-size: min(94cqi, 35cqh, 20rem);
   }
+}
+
+/* Keep the gap relative to the visible dial when its container is taller. */
+.analog-clock-area:not([hidden]):has(+ .prayer-countdown:not([hidden])) {
+  align-items: end;
+  margin-block-end: 0;
 }

@@ -712,6 +712,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       const astronomyOption = document.getElementById("show-astronomy");
       const countdownOption = document.getElementById("show-prayer-countdown");
       const countdown = document.getElementById("prayer-countdown");
+      const countdownLabel = document.getElementById("prayer-countdown-label");
       const countdownValue = document.getElementById("prayer-countdown-value");
       const primaryDate = document.getElementById("clock-date");
       const astronomy = document.getElementById("astronomy-display");
@@ -728,7 +729,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       }
       try {
         localStorage.setItem(settingsKey, JSON.stringify({
-          ...settings, schemaVersion: 1,
+          ...settings, schemaVersion: 1, locale: "ar-AE",
           clock: { ...settings.clock, showSeconds: false },
           calendar: { ...settings.calendar, prayerCityId: "292968", showPrayerTimes: false,
             showPrayerCountdown: false, calendarSystem: "gregory" },
@@ -744,16 +745,24 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           countdownOption.checked = enabled;
           countdownOption.dispatchEvent(new Event("change", { bubbles: true }));
         }
-        async function checkCountdown(anchor) {
+        async function checkCountdown(anchor, visualAnchor = anchor) {
           await bounded(new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           if (countdown.hidden || countdown.previousElementSibling !== anchor
-              || countdown.getBoundingClientRect().top < anchor.getBoundingClientRect().bottom - 1
-              || getComputedStyle(countdown).fontSize !== getComputedStyle(primaryDate).fontSize
               || !fitsViewport(countdown) || countdownValue.dir !== "ltr"
               || !/^[0-9٠-٩]{2}:[0-9٠-٩]{2}$/.test(countdownValue.textContent)
               || !document.getElementById("prayer-times").hidden
               || JSON.parse(localStorage.getItem(settingsKey)).calendar.showPrayerCountdown !== true) {
             throw new Error("Prayer countdown did not fit below its anchor independently of the timetable");
+          }
+          const gap = countdown.getBoundingClientRect().top - visualAnchor.getBoundingClientRect().bottom;
+          const countdownSize = parseFloat(getComputedStyle(countdown).fontSize);
+          const dateSize = parseFloat(getComputedStyle(primaryDate).fontSize);
+          if (Math.abs(gap - 30) > 1 || Math.abs(countdownSize - dateSize / 2) > 0.05) {
+            throw new Error(`Prayer countdown geometry below ${visualAnchor.id} had gap ${gap} and font sizes ${countdownSize}/${dateSize}`);
+          }
+          const arabicPrayers = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"];
+          if (!arabicPrayers.some(prayer => countdownLabel.textContent.trim() === `تحين صلاة ${prayer} بعد`)) {
+            throw new Error("Prayer countdown did not use the approved Arabic wording");
           }
         }
         function showAstronomy(enabled) {
@@ -815,7 +824,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           throw new Error("Analog astronomy did not place the smaller, lowered Moon below the hands");
         }
         showCountdown(true);
-        await checkCountdown(document.getElementById("analog-clock-area"));
+        await checkCountdown(document.getElementById("analog-clock-area"), dial);
         showCountdown(false);
         reloadSettings();
         if (styleSelect.value !== "analog" || faceSelect.value !== "instrument") {

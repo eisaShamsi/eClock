@@ -1,0 +1,86 @@
+name: Verify IslamHouse adhan source recordings
+
+on:
+  push:
+    branches:
+      - chore/verify-islamhouse-adhan-sources
+
+permissions:
+  contents: read
+
+jobs:
+  verify-adhan-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check primary source links and original MP3 bytes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import html
+          import json
+          import pathlib
+          import re
+          import subprocess
+          import tempfile
+          import unicodedata
+          from urllib.parse import urlparse
+          from urllib.request import Request, urlopen
+
+          tracks = json.loads('''[{"id":"islamhouse-008","name":"علي بن أحمد ملا","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_008_Athan.mp3","size":3282333,"sha256":"e09223fb473439c9a0f87753ab726425b0ec8f26f2359e6a51cbb761a16a2c3a"},{"id":"islamhouse-010","name":"فاروق عبد الرحمن حضراوي","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_010_Athan.mp3","size":2989495,"sha256":"bb0e2e8a98ca3db5be303ef0fae93a5bb124bfdddd8290568a881dca6e58f708"},{"id":"islamhouse-017","name":"حسين رجب","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_017_Athan.mp3","size":2237609,"sha256":"c8a0ae98a2956d4c3354d93ecf41fff1750c9eb0e6e63e86da9151d23b07d8ad"},{"id":"islamhouse-019","name":"سامي ديولي","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_019_Athan.mp3","size":3108311,"sha256":"92e41dd7b3fc9828ce99fa1e333be8103321ecfbc011576fb6dfe049b3a10bf3"},{"id":"islamhouse-024","name":"أحمد النفيس","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_024_Athan.mp3","size":3453386,"sha256":"2a689090a2f777c06dea0b5076c6958e9a4b470b50ac7e31e07056afd579ff2d"},{"id":"islamhouse-031","name":"عبد الباسط عبد الصمد","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_031_Athan.mp3","size":3436010,"sha256":"a4c0801949ba38bd4cdc5ffce00881edbe2576ae8b4190851a83117d3711eb57"},{"id":"islamhouse-033","name":"محمد رفعت","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_033_Athan.mp3","size":1283553,"sha256":"9c7a5d4c3138b9b3e4339bf231bd207218970941710fa7150bba935d0d0380b1"},{"id":"islamhouse-034","name":"محمد صديق المنشاوي","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_034_Athan.mp3","size":3740578,"sha256":"3b035aae1d61dc8df60a11c4264e4309f4af4d00503e8758d41c69e1ee6ff668"},{"id":"islamhouse-035","name":"محمود خليل الحصري","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_035_Athan.mp3","size":2106063,"sha256":"c468420097b2fd5452ee1f3712ec8b667812a0a03b11fae292616f2a71e4a7e4"},{"id":"islamhouse-038","name":"مشاري راشد العفاسي","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_038_Athan.mp3","size":2382140,"sha256":"b2f458b714c87e5b052f5ad574a6fe7c4ce931959f6c014d747d881005689eee"}]''')
+          source_page = "https://islamhouse.com/ar/audios/808260/"
+          hosts = {"islamhouse.com", "www.islamhouse.com", "d1.islamhouse.com"}
+
+          def download(url, limit):
+              request = Request(url, headers={"User-Agent": "eClock-source-audit/1.0"})
+              with urlopen(request, timeout=30) as response:
+                  final = urlparse(response.url)
+                  if final.scheme != "https" or final.hostname not in hosts:
+                      raise ValueError("Source redirected away from IslamHouse")
+                  content = response.read(limit + 1)
+              if len(content) > limit:
+                  raise ValueError("Source exceeded inspection size")
+              return content
+
+          def normalized(value):
+              value = unicodedata.normalize("NFKC", value)
+              value = "".join(char for char in value if not unicodedata.combining(char))
+              return re.sub(r"\s+", " ", value)
+
+          try:
+              source = html.unescape(download(source_page, 6_000_000).decode("utf-8"))
+              source = normalized(source.replace("\\/", "/"))
+              print("Primary collection fetched over HTTPS:", source_page)
+          except Exception as error:
+              print("Primary collection fetch failed:", type(error).__name__, str(error))
+              source = ""
+
+          results = []
+          with tempfile.TemporaryDirectory() as temp:
+              for track in tracks:
+                  try:
+                      content = download(track["url"], 8_000_000)
+                      size = len(content)
+                      sha = hashlib.sha256(content).hexdigest()
+                      if size != track["size"] or sha != track["sha256"]:
+                          raise ValueError("Source bytes differed from the pinned catalogue")
+                      path = pathlib.Path(temp, track["id"] + ".mp3")
+                      path.write_bytes(content)
+                      subprocess.run(
+                          ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(path), "-f", "null", "-"],
+                          check=True, capture_output=True,
+                      )
+                      result = {
+                          "id": track["id"], "name": track["name"], "bytes": size, "sha256": sha,
+                          "listed_in_primary_html": pathlib.PurePosixPath(urlparse(track["url"]).path).name in source,
+                          "name_in_primary_html": normalized(track["name"]) in source,
+                          "mp3_decoded": True,
+                      }
+                  except Exception as error:
+                      result = {"id": track["id"], "name": track["name"], "error": str(error)}
+                  results.append(result)
+                  print(json.dumps(result, ensure_ascii=False), flush=True)
+          if any("error" in row or not row["listed_in_primary_html"] for row in results):
+              raise SystemExit("Primary attachment or MP3 inspection incomplete")
+          PY

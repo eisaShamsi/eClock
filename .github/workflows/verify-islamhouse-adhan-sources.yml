@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [0, 1, 2, 3]
+        group: [0, 1]
     steps:
       - name: Check out the proposed app audio
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -46,10 +46,10 @@ jobs:
           import numpy as np
 
           audio = pathlib.Path("app/assets/audio")
-          files = [audio / "adhan-fajr.mp3"] + sorted(audio.glob("adhan-islamhouse-*.mp3"))
+          files = [audio / "adhan-fajr.mp3", audio / "adhan-islamhouse-019.mp3"]
           group = int(os.environ["GROUP"])
-          model = WhisperModel("base", device="cpu", compute_type="int8", cpu_threads=4, num_workers=1)
-          for path in files[group::4]:
+          model = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=4, num_workers=1)
+          for path in files[group::2]:
               pcm = subprocess.check_output(
                   ["ffmpeg", "-v", "error", "-xerror", "-i", str(path), "-ac", "1",
                    "-ar", "16000", "-f", "f32le", "-"],

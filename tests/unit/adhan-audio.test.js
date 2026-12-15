@@ -117,6 +117,15 @@ test("a new bundled voice uses the shared Fajr unless its own Fajr file has been
   assert.equal(reopened.files.fajr.present, true);
 });
 
+test("Sami Diwali uses his Fajr recording and the Makkah recording for other prayers", async () => {
+  const { audio } = createHarness();
+  audio.select("islamhouse-019");
+  await setImmediate();
+
+  assert.equal(audio.bundledRecording("fajr"), "adhan-islamhouse-019.mp3");
+  assert.equal(audio.bundledRecording("dhuhr"), "adhan-makkah.mp3");
+});
+
 test("native adhan can play Fajr or a different regular recording after launch without Web Audio", async () => {
   const { audio, eventTarget, requests } = createHarness();
   audio.select("makkah");

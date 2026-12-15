@@ -274,7 +274,8 @@ jobs:
           assert smoke["origin"] == "eclock://app", smoke
           assert smoke["locale"] == "ar-AE", smoke
           assert set(smoke["fetched"]) == {
-              "./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3",
+              "./js/main.js", "./css/clock.css",
+              "./assets/audio/adhan-makkah.mp3", "./assets/audio/adhan-fajr.mp3",
               "./assets/audio/alarms/twin-bell.wav", "./assets/audio/alarms/digital-beep.wav",
               "./assets/audio/alarms/rising-chime.wav",
               "./assets/audio/alarms/classic-bell.wav", "./assets/audio/alarms/westminster.wav",

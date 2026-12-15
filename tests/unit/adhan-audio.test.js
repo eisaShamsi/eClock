@@ -77,6 +77,46 @@ test("Alafasy uses only the separate imported recordings and leaves missing pray
   assert.deepEqual(reloaded.audio.preview, { regular: true, fajr: false });
 });
 
+test("mosque profiles that require imports do not play while their recordings are missing", async () => {
+  for (const profile of ["madinah", "azhar", "jerusalem"]) {
+    const { audio, requests } = createHarness();
+    audio.select(profile);
+    await setImmediate();
+
+    assert.equal(audio.status, "adhanRecordingUnavailable", profile);
+    assert.deepEqual(audio.preview, { regular: false, fajr: false }, profile);
+    assert.equal(audio.files.fajr.usesDefault, false, profile);
+    assert.equal(audio.bundledRecording("dhuhr"), null, profile);
+    assert.equal(audio.bundledRecording("fajr"), null, profile);
+    audio.play("dhuhr");
+    audio.play("fajr");
+    assert.deepEqual(requests, [], profile);
+  }
+});
+
+test("a new bundled voice uses the shared Fajr unless its own Fajr file has been saved", async () => {
+  const profile = "islamhouse-034";
+  const { audio } = createHarness();
+  audio.select(profile);
+  await setImmediate();
+  assert.equal(audio.bundledRecording("dhuhr"), "adhan-islamhouse-034.mp3");
+  assert.equal(audio.bundledRecording("fajr"), "adhan-fajr.mp3");
+
+  const saved = new Blob(["imported dawn fixture"], { type: "audio/mpeg" });
+  const { audio: reopened } = createHarness(undefined, {
+    async read(id) {
+      assert.equal(id, profile);
+      return { regular: null, fajr: saved };
+    },
+  });
+  reopened.select(profile);
+  await setImmediate();
+  assert.equal(reopened.bundledRecording("dhuhr"), "adhan-islamhouse-034.mp3");
+  assert.equal(reopened.bundledRecording("fajr"), null);
+  assert.equal(reopened.canPlay("fajr"), true);
+  assert.equal(reopened.files.fajr.present, true);
+});
+
 test("native adhan can play Fajr or a different regular recording after launch without Web Audio", async () => {
   const { audio, eventTarget, requests } = createHarness();
   audio.select("makkah");
@@ -182,7 +222,7 @@ test("stopping the adhan cancels a scheduled retry and preserves the next call",
   t.mock.timers.setTime(60_000);
   audio.play("dhuhr", { deadline: 120_000 });
   await setImmediate();
-  assert.equal(requests.at(-1).recording, "adhan.mp3");
+  assert.equal(requests.at(-1).recording, "adhan-makkah.mp3");
   assert.equal(audio.playing, true);
 });
 

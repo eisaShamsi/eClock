@@ -1,3 +1,5 @@
+import { ISLAMHOUSE_ADHAN_VOICES } from "../prayer/adhan-recordings.js";
+
 function updateText(element, text) {
   if (element.textContent !== text) element.textContent = text;
 }
@@ -15,6 +17,8 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const adhanPreviews = document.getElementById("adhan-previews");
   const adhanAudioStatus = document.getElementById("adhan-audio-status");
   const adhanRecording = document.getElementById("adhan-recording");
+  const bundledRecordings = document.getElementById("adhan-bundled-recordings");
+  const importedRecordings = document.getElementById("adhan-imported-recordings");
   const adhanStop = document.getElementById("adhan-stop");
   const adhanFileStatus = document.getElementById("adhan-file-status");
   const adhanFajrFallback = document.getElementById("adhan-fajr-fallback");
@@ -27,7 +31,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const cityResults = document.getElementById("prayer-city-results");
   const citySearchStatus = document.getElementById("prayer-city-search-status");
   const recordingLabels = {
-    default: "adhanDefaultRecording", makkah: "adhanMakkah", madinah: "adhanMadinah",
+    makkah: "adhanMakkah", madinah: "adhanMadinah",
     azhar: "adhanAzhar", jerusalem: "adhanJerusalem", alafasy: "adhanAlafasy",
   };
   const fileControls = [
@@ -67,6 +71,12 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
       [[label, labelKey], [choose, "adhanChooseFile"], [remove, "adhanRemoveFile"]]
     )),
   ];
+  const islamHouseOptions = ISLAMHOUSE_ADHAN_VOICES.map(({ id, ar, en }) => {
+    const option = document.createElement("option");
+    option.value = id;
+    bundledRecordings.append(option);
+    return { option, ar, en };
+  });
   const entries = Array.from(schedule.querySelectorAll("[data-prayer]"), (tile) => {
     const name = tile.dataset.prayer;
     const marker = name === "sunrise" ? null : document.createElement("dd");
@@ -212,7 +222,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   return function renderPrayer({
     enabled, status, times, messages, selectedCity, cityName = "", timeDirection = "auto",
     playAdhan = false, adhanStatus = null, activePrayer = null,
-    adhanRecordingId = "default", adhanPlaying = false, adhanFiles = {}, adhanFileFailed = false,
+    adhanRecordingId = "makkah", adhanPlaying = false, adhanFiles = {}, adhanFileFailed = false,
     adhanPreview,
   }) {
     selectedLabel = selectedCity ? cityName : "";
@@ -220,6 +230,14 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
 
     if (messages !== lastMessages) {
       for (const [element, key] of labels) updateText(element, messages[key]);
+      bundledRecordings.label = messages.adhanBundledRecordings;
+      importedRecordings.label = messages.adhanImportedRecordings;
+      const useArabic = document.documentElement.lang === "ar-AE";
+      for (const { option, ar, en } of islamHouseOptions) {
+        option.lang = useArabic ? "ar" : "en";
+        option.dir = useArabic ? "rtl" : "ltr";
+        updateText(option, useArabic ? ar : en);
+      }
       for (const { button, labelKey } of previewControls) {
         updateText(button, messages.adhanPreviewLabel.replace("{recording}", () => messages[labelKey]));
       }
@@ -264,7 +282,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
       remove.hidden = !present;
     }
     adhanFajrFallback.hidden = !adhanFiles?.fajr?.editable || adhanFiles.fajr.present || !adhanFiles.fajr.usesDefault;
-    adhanLocalNote.hidden = adhanRecordingId !== "alafasy";
+    adhanLocalNote.hidden = adhanRecording.selectedOptions[0]?.parentElement !== importedRecordings;
     updateText(adhanFileStatus, adhanEnabled && adhanFileFailed ? messages.adhanFileError : "");
     if (!adhanPlaying && document.activeElement === adhanStop) {
       const focusTarget = settingsSummary.getClientRects().length ? settingsSummary : durorBack;

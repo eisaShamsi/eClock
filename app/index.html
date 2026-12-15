@@ -260,15 +260,18 @@
                 <label class="field">
                   <span id="adhan-recording-label">تسجيل الأذان</span>
                   <select id="adhan-recording" name="adhanRecordingId">
-                    <option value="default" selected>التسجيل الافتراضي</option>
-                    <option value="makkah">المسجد الحرام</option>
-                    <option value="madinah">المسجد النبوي</option>
-                    <option value="azhar">الجامع الأزهر</option>
-                    <option value="jerusalem">المسجد الأقصى</option>
-                    <option value="alafasy">مشاري راشد العفاسي</option>
+                    <optgroup id="adhan-bundled-recordings" label="التسجيلات المضمّنة">
+                      <option value="makkah" selected>المسجد الحرام</option>
+                    </optgroup>
+                    <optgroup id="adhan-imported-recordings" label="تسجيلات من جهازك">
+                      <option value="madinah">المسجد النبوي</option>
+                      <option value="azhar">الجامع الأزهر</option>
+                      <option value="jerusalem">المسجد الأقصى</option>
+                      <option value="alafasy">مشاري راشد العفاسي</option>
+                    </optgroup>
                   </select>
                 </label>
-                <p id="adhan-local-note" class="adhan-file-note" hidden>أضف تسجيلاتك لهذا المؤذن لتشغيلها دون اتصال ما دام eClock مفتوحًا.</p>
+                <p id="adhan-local-note" class="adhan-file-note" hidden>أضف تسجيلاتك لتشغيلها دون اتصال ما دام eClock مفتوحًا.</p>
                 <div id="adhan-regular-file-group" class="adhan-file-group" role="group" aria-labelledby="adhan-regular-file-label" hidden>
                   <span id="adhan-regular-file-label">تسجيل الأذان المعتاد</span>
                   <div class="prayer-controls">
@@ -288,7 +291,7 @@
                     </label>
                     <button id="adhan-remove-fajr" type="button" hidden>إزالة الملف</button>
                   </div>
-                  <p id="adhan-fajr-fallback" class="adhan-file-note" hidden>يُستخدم تسجيل الفجر الافتراضي حتى تضيف تسجيلًا.</p>
+                  <p id="adhan-fajr-fallback" class="adhan-file-note" hidden>يُستخدم تسجيل أذان الفجر بصوت أحمد خلف حتى تضيف تسجيلًا آخر.</p>
                 </div>
                 <p id="adhan-file-status" class="status" role="status" aria-atomic="true" dir="auto"></p>
                 <div id="adhan-previews" class="prayer-controls" hidden>

@@ -40,7 +40,7 @@ test("numeral selection survives a new session independently of zone and time fo
     showPrayerTimes: false,
     showPrayerCountdown: false,
     playAdhan: false,
-    adhanRecordingId: "default",
+    adhanRecordingId: "makkah",
     prayerCityId: null,
     hijriAdjustment: 0,
     clockStyle: "digital",
@@ -204,7 +204,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     showPrayerTimes: false,
     showPrayerCountdown: false,
     playAdhan: false,
-    adhanRecordingId: "default",
+    adhanRecordingId: "makkah",
     prayerCityId: null,
     clockStyle: "digital",
     analogFace: "classic",
@@ -223,7 +223,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     calendar: {
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
       showPrayerTimes: false, showPrayerCountdown: false, playAdhan: false,
-      adhanRecordingId: "default", prayerCityId: null,
+      adhanRecordingId: "makkah", prayerCityId: null,
     },
     display: {
       clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
@@ -440,7 +440,7 @@ test("all calendar modes save independently of the signed Hijri adjustment and o
   assert.deepEqual(record.calendar, {
     calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false,
     showDuror: false, showPrayerTimes: false, showPrayerCountdown: false, playAdhan: false,
-    adhanRecordingId: "default", prayerCityId: null,
+    adhanRecordingId: "makkah", prayerCityId: null,
   });
 });
 
@@ -510,13 +510,13 @@ test("CAL-019 prayer countdown is saved as a separate, default-off preference", 
   assert.equal(createPreferences(storage).preferences.showPrayerCountdown, false);
 });
 
-test("legacy and invalid adhan recording preferences resolve to the default", () => {
-  for (const adhanRecordingId of [undefined, "unsupported", "__proto__", 1]) {
+test("legacy and invalid adhan recording preferences resolve to Makkah", () => {
+  for (const adhanRecordingId of [undefined, "default", "unsupported", "__proto__", 1]) {
     const raw = JSON.stringify({ schemaVersion: 1, calendar: { playAdhan: true, adhanRecordingId } });
     const storage = storedPreferences(raw);
     const settings = createPreferences(storage);
 
-    assert.equal(settings.preferences.adhanRecordingId, "default");
+    assert.equal(settings.preferences.adhanRecordingId, "makkah");
     assert.equal(settings.preferences.playAdhan, true);
     assert.equal(storage.getItem(PREFERENCES_KEY), raw);
   }
@@ -528,7 +528,7 @@ test("adhan recordings persist with calendar preferences independently of playba
   settings.update("prayerCityId", "292968");
   settings.update("timeZoneChoice", "Asia/Dubai");
 
-  for (const adhanRecordingId of ["default", "makkah", "madinah", "azhar", "jerusalem", "alafasy"]) {
+  for (const adhanRecordingId of ["makkah", "islamhouse-034", "madinah", "azhar", "jerusalem", "alafasy"]) {
     settings.update("adhanRecordingId", adhanRecordingId);
     const restored = createPreferences(storage).preferences;
     assert.equal(restored.adhanRecordingId, adhanRecordingId);
@@ -544,7 +544,7 @@ test("adhan recordings persist with calendar preferences independently of playba
   assert.equal(createPreferences(storage).preferences.adhanRecordingId, "alafasy");
   settings.update("adhanRecordingId", "unsupported");
   const restored = createPreferences(storage).preferences;
-  assert.equal(restored.adhanRecordingId, "default");
+  assert.equal(restored.adhanRecordingId, "makkah");
   assert.equal(restored.playAdhan, true);
 });
 

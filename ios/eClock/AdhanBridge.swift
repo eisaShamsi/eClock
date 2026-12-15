@@ -44,7 +44,13 @@ final class AdhanBridge: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlaye
     static let name = "eClockAdhan"
     static let shared = AdhanBridge()
 
-    private static let recordings: Set<String> = ["adhan.mp3", "adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3"]
+    private static let recordings: Set<String> = [
+        "adhan-fajr.mp3", "adhan-makkah.mp3",
+        "adhan-islamhouse-008.mp3", "adhan-islamhouse-010.mp3", "adhan-islamhouse-017.mp3",
+        "adhan-islamhouse-019.mp3", "adhan-islamhouse-024.mp3", "adhan-islamhouse-031.mp3",
+        "adhan-islamhouse-033.mp3", "adhan-islamhouse-034.mp3", "adhan-islamhouse-035.mp3",
+        "adhan-islamhouse-038.mp3",
+    ]
     private nonisolated static let minuteMs = 60_000
     private static let scheduleLimit = 15
     private static let scheduleHorizonMs = 73 * 60 * 60 * 1_000

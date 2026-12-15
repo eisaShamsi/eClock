@@ -6,13 +6,19 @@ on:
       - chore/verify-islamhouse-adhan-sources
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify-adhan-source:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Check out the audit branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install FFmpeg for MP3 verification
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
       - name: Check primary source links and original MP3 bytes
         shell: bash
         run: |
@@ -71,6 +77,9 @@ jobs:
                           ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(path), "-f", "null", "-"],
                           check=True, capture_output=True,
                       )
+                      if pathlib.PurePosixPath(urlparse(track["url"]).path).name in source:
+                          target = pathlib.Path("app/assets/audio", "adhan-" + track["id"] + ".mp3")
+                          target.write_bytes(content)
                       result = {
                           "id": track["id"], "name": track["name"], "bytes": size, "sha256": sha,
                           "listed_in_primary_html": pathlib.PurePosixPath(urlparse(track["url"]).path).name in source,
@@ -84,3 +93,12 @@ jobs:
           if any("error" in row or not row["listed_in_primary_html"] for row in results):
               raise SystemExit("Primary attachment or MP3 inspection incomplete")
           PY
+      - name: Stage the verified originals on the audit branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- app/assets/audio/adhan-islamhouse-{008,010,017,019,024,031,033,034,035,038}.mp3
+          test "$(git diff --cached --name-only | wc -l)" -eq 10
+          git commit -m 'Stage byte-verified original IslamHouse adhan recordings'
+          git push origin "HEAD:refs/heads/chore/verify-islamhouse-adhan-sources"

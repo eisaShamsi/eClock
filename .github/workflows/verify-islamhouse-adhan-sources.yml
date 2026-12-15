@@ -22,6 +22,10 @@ jobs:
         with:
           ref: 0fe5f3deec18de826bf04c08dee184717aab8d80
           persist-credentials: false
+      - name: Install FFmpeg to decode the recordings
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
       - name: Listen for the Fajr-specific wording with Arabic transcription
         shell: bash
         env:
@@ -35,17 +39,22 @@ jobs:
           import os
           import pathlib
           import re
+          import subprocess
           import unicodedata
 
           from faster_whisper import WhisperModel
-          from faster_whisper.audio import decode_audio
+          import numpy as np
 
           audio = pathlib.Path("app/assets/audio")
           files = [audio / "adhan-fajr.mp3"] + sorted(audio.glob("adhan-islamhouse-*.mp3"))
           group = int(os.environ["GROUP"])
           model = WhisperModel("base", device="cpu", compute_type="int8", cpu_threads=4, num_workers=1)
           for path in files[group::4]:
-              waveform = decode_audio(str(path))
+              pcm = subprocess.check_output(
+                  ["ffmpeg", "-v", "error", "-xerror", "-i", str(path), "-ac", "1",
+                   "-ar", "16000", "-f", "f32le", "-"],
+              )
+              waveform = np.frombuffer(pcm, dtype="<f4")
               start = int(len(waveform) * 0.36)
               result, _ = model.transcribe(waveform[start:], language="ar",
                                            beam_size=3, condition_on_previous_text=False)
@@ -54,7 +63,7 @@ jobs:
                                    if not unicodedata.combining(char))
               normalized = re.sub("[^ء-ي ]", " ", normalized)
               normalized = " ".join(normalized.split())
-              match = re.search(r"الصلا[هة]s+خيرs+منs+النوم", normalized)
+              match = "الصلاة خير من النوم" in normalized.replace("الصلاه", "الصلاة")
               print(json.dumps({"file": path.name, "fajr_phrase_detected": bool(match),
                                 "transcript": normalized}, ensure_ascii=False), flush=True)
           PY

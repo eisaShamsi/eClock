@@ -19,6 +19,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
+      - name: Install Chromium for publisher catalogue verification
+        run: |
+          python3 -m pip install --user 'playwright==1.57.0'
+          python3 -m playwright install --with-deps chromium
       - name: Check primary source links and original MP3 bytes
         shell: bash
         run: |
@@ -61,6 +65,42 @@ jobs:
           except Exception as error:
               print("Primary collection fetch failed:", type(error).__name__, str(error))
               source = ""
+
+          if not all(pathlib.PurePosixPath(urlparse(track["url"]).path).name in source for track in tracks):
+              from playwright.sync_api import TimeoutError as BrowserTimeout, sync_playwright
+
+              with sync_playwright() as browser_api:
+                  chromium = browser_api.chromium.launch()
+                  page = chromium.new_page(locale="ar")
+                  responses = []
+
+                  def inspect_response(response):
+                      origin = urlparse(response.url)
+                      mime = response.headers.get("content-type", "")
+                      if origin.scheme == "https" and (origin.hostname in hosts or origin.hostname == "api3.islamhouse.com"):
+                          if "json" in mime and response.ok:
+                              responses.append(response)
+
+                  page.on("response", inspect_response)
+                  page.goto(source_page, wait_until="domcontentloaded", timeout=30000)
+                  try:
+                      page.wait_for_function(
+                          "() => document.documentElement.outerHTML.includes('ar_035_Athan.mp3') || document.body.innerText.includes('محمود خليل الحصري')",
+                          timeout=18000,
+                      )
+                  except BrowserTimeout:
+                      pass
+                  print("Publisher page title:", page.title())
+                  publisher_content = [page.content(), page.locator("body").inner_text(timeout=5000)]
+                  for response in responses:
+                      try:
+                          payload = response.text()
+                      except Exception:
+                          continue
+                      if len(payload) < 6_000_000:
+                          publisher_content.append(payload)
+                  source += "\n" + normalized(html.unescape("\n".join(publisher_content)).replace("\\\\/", "/"))
+                  chromium.close()
 
           results = []
           with tempfile.TemporaryDirectory() as temp:

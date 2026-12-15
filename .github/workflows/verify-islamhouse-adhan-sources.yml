@@ -1,4 +1,4 @@
-name: Verify IslamHouse adhan source recordings
+name: Check the recorded Fajr wording
 
 on:
   push:
@@ -6,107 +6,55 @@ on:
       - chore/verify-islamhouse-adhan-sources
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  verify-adhan-source:
+  inspect-fajr:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3]
     steps:
-      - name: Check out the audit branch
+      - name: Check out the proposed app audio
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Install FFmpeg for MP3 verification
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-      - name: Check primary source links and original MP3 bytes
+        with:
+          ref: 0fe5f3deec18de826bf04c08dee184717aab8d80
+          persist-credentials: false
+      - name: Listen for the Fajr-specific wording with Arabic transcription
         shell: bash
+        env:
+          GROUP: ${{ matrix.group }}
+          HF_HUB_DISABLE_TELEMETRY: "1"
         run: |
-          python3 - <<'PY'
-          import hashlib
-          import html
+          python3 -m venv /tmp/eclock-audio-analysis
+          /tmp/eclock-audio-analysis/bin/python -m pip --quiet install 'faster-whisper==1.2.1'
+          /tmp/eclock-audio-analysis/bin/python - <<'PY'
           import json
+          import os
           import pathlib
           import re
-          import subprocess
-          import tempfile
           import unicodedata
-          from urllib.parse import urlparse
-          from urllib.request import Request, urlopen
 
-          tracks = json.loads('''[{"id":"islamhouse-008","name":"علي بن أحمد ملا","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_008_Athan.mp3","size":3282333,"sha256":"e09223fb473439c9a0f87753ab726425b0ec8f26f2359e6a51cbb761a16a2c3a"},{"id":"islamhouse-010","name":"فاروق عبد الرحمن حضراوي","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_010_Athan.mp3","size":2989495,"sha256":"bb0e2e8a98ca3db5be303ef0fae93a5bb124bfdddd8290568a881dca6e58f708"},{"id":"islamhouse-017","name":"حسين رجب","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_017_Athan.mp3","size":2237609,"sha256":"c8a0ae98a2956d4c3354d93ecf41fff1750c9eb0e6e63e86da9151d23b07d8ad"},{"id":"islamhouse-019","name":"سامي ديولي","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_019_Athan.mp3","size":3108311,"sha256":"92e41dd7b3fc9828ce99fa1e333be8103321ecfbc011576fb6dfe049b3a10bf3"},{"id":"islamhouse-024","name":"أحمد النفيس","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_024_Athan.mp3","size":3453386,"sha256":"2a689090a2f777c06dea0b5076c6958e9a4b470b50ac7e31e07056afd579ff2d"},{"id":"islamhouse-031","name":"عبد الباسط عبد الصمد","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_031_Athan.mp3","size":3436010,"sha256":"a4c0801949ba38bd4cdc5ffce00881edbe2576ae8b4190851a83117d3711eb57"},{"id":"islamhouse-033","name":"محمد رفعت","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_033_Athan.mp3","size":1283553,"sha256":"9c7a5d4c3138b9b3e4339bf231bd207218970941710fa7150bba935d0d0380b1"},{"id":"islamhouse-034","name":"محمد صديق المنشاوي","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_034_Athan.mp3","size":3740578,"sha256":"3b035aae1d61dc8df60a11c4264e4309f4af4d00503e8758d41c69e1ee6ff668"},{"id":"islamhouse-035","name":"محمود خليل الحصري","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_035_Athan.mp3","size":2106063,"sha256":"c468420097b2fd5452ee1f3712ec8b667812a0a03b11fae292616f2a71e4a7e4"},{"id":"islamhouse-038","name":"مشاري راشد العفاسي","url":"https://d1.islamhouse.com/data/ar/ih_sounds/chain/Athan/ar_038_Athan.mp3","size":2382140,"sha256":"b2f458b714c87e5b052f5ad574a6fe7c4ce931959f6c014d747d881005689eee"}]''')
-          source_page = "https://islamhouse.com/ar/audios/808260/"
-          hosts = {"islamhouse.com", "www.islamhouse.com", "d1.islamhouse.com"}
+          from faster_whisper import WhisperModel
+          from faster_whisper.audio import decode_audio
 
-          def download(url, limit):
-              request = Request(url, headers={"User-Agent": "eClock-source-audit/1.0"})
-              with urlopen(request, timeout=30) as response:
-                  final = urlparse(response.url)
-                  if final.scheme != "https" or final.hostname not in hosts:
-                      raise ValueError("Source redirected away from IslamHouse")
-                  content = response.read(limit + 1)
-              if len(content) > limit:
-                  raise ValueError("Source exceeded inspection size")
-              return content
-
-          def normalized(value):
-              value = unicodedata.normalize("NFKC", value)
-              value = "".join(char for char in value if not unicodedata.combining(char))
-              return re.sub(r"\s+", " ", value)
-
-          try:
-              source = html.unescape(download(source_page, 6_000_000).decode("utf-8"))
-              source = normalized(source.replace("\\/", "/"))
-              print("Primary collection fetched over HTTPS:", source_page)
-          except Exception as error:
-              print("Primary collection fetch failed:", type(error).__name__, str(error))
-              source = ""
-
-          if "الأذان بأصوات متعددة" not in source:
-              raise SystemExit("The primary collection title did not match IslamHouse item 808260")
-          print("Verified the title of IslamHouse collection 808260")
-
-          results = []
-          with tempfile.TemporaryDirectory() as temp:
-              for track in tracks:
-                  try:
-                      content = download(track["url"], 8_000_000)
-                      size = len(content)
-                      sha = hashlib.sha256(content).hexdigest()
-                      if size != track["size"] or sha != track["sha256"]:
-                          raise ValueError("Source bytes differed from the pinned catalogue")
-                      path = pathlib.Path(temp, track["id"] + ".mp3")
-                      path.write_bytes(content)
-                      subprocess.run(
-                          ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(path), "-f", "null", "-"],
-                          check=True, capture_output=True,
-                      )
-                      tags = subprocess.run(
-                          ["ffprobe", "-v", "error", "-show_entries", "format_tags=title,artist,album,comment",
-                           "-of", "json", str(path)], check=True, capture_output=True, text=True,
-                      )
-                      target = pathlib.Path("app/assets/audio", "adhan-" + track["id"] + ".mp3")
-                      target.write_bytes(content)
-                      result = {
-                          "id": track["id"], "name": track["name"], "bytes": size, "sha256": sha,
-                          "listed_in_primary_html": pathlib.PurePosixPath(urlparse(track["url"]).path).name in source,
-                          "name_in_primary_html": normalized(track["name"]) in source,
-                          "mp3_decoded": True,
-                          "source_tags": json.loads(tags.stdout).get("format", {}).get("tags", {}),
-                      }
-                  except Exception as error:
-                      result = {"id": track["id"], "name": track["name"], "error": str(error)}
-                  results.append(result)
-                  print(json.dumps(result, ensure_ascii=False), flush=True)
-          if any("error" in row for row in results):
-              raise SystemExit("Original MP3 inspection incomplete")
+          audio = pathlib.Path("app/assets/audio")
+          files = [audio / "adhan-fajr.mp3"] + sorted(audio.glob("adhan-islamhouse-*.mp3"))
+          group = int(os.environ["GROUP"])
+          model = WhisperModel("base", device="cpu", compute_type="int8", cpu_threads=4, num_workers=1)
+          for path in files[group::4]:
+              waveform = decode_audio(str(path))
+              start = int(len(waveform) * 0.36)
+              result, _ = model.transcribe(waveform[start:], language="ar",
+                                           beam_size=3, condition_on_previous_text=False)
+              buffer = " ".join(segment.text for segment in result)
+              normalized = "".join(char for char in unicodedata.normalize("NFKC", buffer)
+                                   if not unicodedata.combining(char))
+              normalized = re.sub("[^ء-ي ]", " ", normalized)
+              normalized = " ".join(normalized.split())
+              match = re.search(r"الصلا[هة]s+خيرs+منs+النوم", normalized)
+              print(json.dumps({"file": path.name, "fajr_phrase_detected": bool(match),
+                                "transcript": normalized}, ensure_ascii=False), flush=True)
           PY
-      - name: Stage the verified originals on the audit branch
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- app/assets/audio/adhan-islamhouse-{008,010,017,019,024,031,033,034,035,038}.mp3
-          test "$(git diff --cached --name-only | wc -l)" -eq 10
-          git commit -m 'Stage byte-verified original IslamHouse adhan recordings'
-          git push origin "HEAD:refs/heads/chore/verify-islamhouse-adhan-sources"

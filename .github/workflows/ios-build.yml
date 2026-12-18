@@ -6,7 +6,9 @@ on:
       - '.github/workflows/ios-build.yml'
       - 'ios/**'
       - 'app/**'
+      - 'package.json'
       - 'scripts/build-offline-assets.js'
+      - 'tests/unit/**'
   workflow_dispatch:
 
 permissions:
@@ -70,13 +72,19 @@ jobs:
               "NSPrivacyAccessedAPITypeReasons": ["35F9.1"],
           } in privacy["NSPrivacyAccessedAPITypes"], privacy
           assert filecmp.cmp("LICENSE", app / "LICENSE", shallow=False)
-          adhan_recordings = ["adhan.mp3", "adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3", "credits.html"]
-          for name in ["index.html", "js/main.js", *(f"assets/audio/{filename}" for filename in adhan_recordings)]:
+          adhan_recordings = {"adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-islamhouse-035.mp3"}
+          audio_directory = app / "app/assets/audio"
+          packaged_recordings = {path.name for path in audio_directory.glob("adhan*.mp3")}
+          assert packaged_recordings == adhan_recordings, (packaged_recordings, adhan_recordings)
+          for name in ("index.html", "js/main.js", "assets/audio/credits.html",
+                       *(f"assets/audio/{filename}" for filename in sorted(adhan_recordings))):
               assert filecmp.cmp(Path("app") / name, app / "app" / name, shallow=False), name
           for tone in ("twin-bell.wav", "digital-beep.wav", "rising-chime.wav", "classic-bell.wav", "westminster.wav", "radio-buzzer.wav"):
               source = Path("app/assets/audio/alarms") / tone
               assert filecmp.cmp(source, app / tone, shallow=False), tone
           print(f"Unsigned iPad device Release {info['CFBundleShortVersionString']} ({info['CFBundleVersion']}) passed package checks.")
+          audio_size = sum((audio_directory / name).stat().st_size for name in packaged_recordings)
+          print(f"Packaged offline adhan: {len(packaged_recordings)} MP3 files, {audio_size:,} bytes.")
           PY
 
   ipad-simulator:
@@ -93,6 +101,14 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Run the JavaScript regression suite
+        run: npm test
 
       - name: Build the unsigned iPad simulator app
         run: |
@@ -156,7 +172,8 @@ jobs:
 
           source = inventory(Path("app"))
           packaged = inventory(bundle / "app")
-          for name in ("index.html", "js/main.js", "assets/uae-flag.svg", "assets/audio/adhan.mp3"):
+          for name in ("index.html", "js/main.js", "assets/uae-flag.svg",
+                       "assets/audio/adhan-makkah.mp3", "assets/audio/adhan-fajr.mp3"):
               assert Path(name) in source, f"Expected application asset {name}"
           missing = sorted(source.keys() - packaged.keys())
           extra = sorted(packaged.keys() - source.keys())
@@ -256,7 +273,9 @@ jobs:
           assert smoke["origin"] == "eclock://app", smoke
           assert smoke["locale"] == "ar-AE", smoke
           assert set(smoke["fetched"]) == {
-              "./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3",
+              "./js/main.js", "./css/clock.css",
+              "./assets/audio/adhan-makkah.mp3", "./assets/audio/adhan-fajr.mp3",
+              "./assets/audio/adhan-islamhouse-035.mp3",
               "./assets/audio/alarms/twin-bell.wav", "./assets/audio/alarms/digital-beep.wav",
               "./assets/audio/alarms/rising-chime.wav",
               "./assets/audio/alarms/classic-bell.wav", "./assets/audio/alarms/westminster.wav",

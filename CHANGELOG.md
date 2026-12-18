@@ -20,7 +20,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 - Temporary calendar-day previews show the selected date and its local prayer schedule. Today returns to the live view. The live clock and adhan follow their existing schedules.
 - An iPad-only Xcode project targeting iPadOS 17 and later, with the clock, calendars, audio and local data packaged for a first launch offline.
 - An About screen with the packaged version, UAE flag and founding attribution, plus an in-app privacy policy and restore defaults.
-- Saved adhan recording choice, with offline recordings from the Grand Mosque in Makkah and the Prophet’s Mosque in Madinah, and device-local audio files for Al-Azhar and Al-Aqsa. Missing Fajr tracks use the bundled dawn call when a regular recording is available.
+- Earlier builds introduced a saved adhan recording choice with offline recordings from the Grand Mosque in Makkah and the Prophet’s Mosque in Madinah, and device-local audio files for Al-Azhar and Al-Aqsa. Those builds used the then-bundled dawn call when a regular recording was available.
 - A stop button during adhan playback. It ends the current call and leaves later calls enabled.
 - Prayer-tile highlighting and optional offline adhan with a distinct Fajr recording.
 - Adhan previews for regular prayers and Fajr in iPad Settings, and a separate Guided Access section with the system session status and instructions for securing exit.
@@ -43,6 +43,8 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 - Contribution and security policies.
 
 ### Changed
+
+- Bundle smaller MP3s of Masjid al-Haram, Mahmoud Khalil Al-Husary, and Ahmed Khalaf’s Fajr. Play nine other IslamHouse recordings over the internet at preview or prayer time, with Masjid al-Haram as the regular fallback and Khalaf as the Fajr fallback for Sami Diwali. [Recording credits](app/assets/audio/credits.html)
 
 - Build 15 sizes the next-prayer countdown at 50% of the fitted primary date's font size and leaves 30 CSS px below the preceding element. Visible and spoken Arabic use «تحين صلاة {prayer} بعد {duration}». [Countdown design](docs/SDD.md#next-prayer-countdown)
 - The Alarm launcher and title bar hide together after five seconds of inactivity. Touch brings them back. The dashboard keeps enabled alarm times visible and the Alarm editor lists all saved alarms.

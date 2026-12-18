@@ -1054,12 +1054,22 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       if (typeof adhan?.postMessage !== "function" || window.eClockNative.bundledAdhanScheduler !== true) {
         throw new Error("The native adhan bridge did not load");
       }
-      const calls = ["adhan.mp3", "adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3"];
-      for (const [index, recording] of calls.entries()) {
+      const recordings = ["adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-islamhouse-035.mp3"];
+      for (const [index, recording] of recordings.entries()) {
         const token = index + 1;
         const result = await bounded(adhan.postMessage({ action: "play", recording, token }));
         const stop = await bounded(adhan.postMessage({ action: "stop", token }));
         if (!result.ok || !stop.ok) throw new Error("Could not play and stop " + recording);
+      }
+      const nextMinute = (Math.floor(Date.now() / 60_000) + 1) * 60_000;
+      for (const recording of ["adhan.mp3", "adhan-madinah.mp3", "adhan-islamhouse-037.mp3", "https://example.com/adhan.mp3"]) {
+        const removed = await bounded(adhan.postMessage({ action: "play", recording, token: recordings.length + 1 }));
+        const removedCall = await bounded(adhan.postMessage({
+          action: "schedule", calls: [{ instantMs: nextMinute, recording }],
+        }));
+        if (removed.ok !== false || removedCall.ok !== false) {
+          throw new Error("Native adhan accepted an unknown recording " + recording);
+        }
       }
       try {
         localStorage.setItem(settingsKey, JSON.stringify({
@@ -1068,11 +1078,6 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
             adhanRecordingId: "default", prayerCityId: "292968" },
         }));
         reloadSettings();
-        if (!document.getElementById("adhan-enable-audio").hidden
-            || document.getElementById("adhan-preview-regular").hidden
-            || document.getElementById("adhan-preview-fajr").hidden) {
-          throw new Error("Saved adhan settings still require a browser audio gesture");
-        }
         let planned;
         for (let index = 0; index < 20; index++) {
           planned = await bounded(adhan.postMessage({ action: "scheduledStatus", smoke: true }));
@@ -1080,6 +1085,11 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           await new Promise(resolve => setTimeout(resolve, 100));
         }
         if (planned.pendingCount < 5) throw new Error("The real prayer timetable was not handed to the native scheduler");
+        if (!document.getElementById("adhan-enable-audio").hidden
+            || document.getElementById("adhan-preview-regular").hidden
+            || document.getElementById("adhan-preview-fajr").hidden) {
+          throw new Error("Saved adhan settings still require a browser audio gesture");
+        }
       } finally {
         if (savedSettings === null) localStorage.removeItem(settingsKey);
         else localStorage.setItem(settingsKey, savedSettings);
@@ -1089,9 +1099,9 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       checkpoint("adhan-scheduled");
       try {
         const stopAdhan = document.getElementById("adhan-stop");
-        const plan = await bounded(adhan.postMessage({ action: "schedule", smoke: true,
-          calls: [{ instantMs: Date.now() + 1_200, recording: "adhan-fajr.mp3" }] }));
-        if (!plan.ok || plan.playing) throw new Error("Could not arm the native Fajr timer");
+        const plan = await bounded(adhan.postMessage({ action: "schedule", smoke: true, simulateOnlineUnavailable: true,
+          calls: [{ instantMs: Date.now() + 1_200, recording: "adhan-islamhouse-019.mp3" }] }));
+        if (!plan.ok || plan.playing) throw new Error("Could not arm the native timer for online Fajr");
         let state;
         for (let index = 0; index < 38; index++) {
           await new Promise(resolve => setTimeout(resolve, 100));
@@ -1099,7 +1109,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
           if (state.playing && state.audioSeconds > 0.08 && !stopAdhan.hidden) break;
         }
         if (!state.playing || state.audioSeconds <= 0.08 || state.recording !== "adhan-fajr.mp3" || stopAdhan.hidden) {
-          throw new Error("The native timer did not play the bundled Fajr recording or expose Stop");
+          throw new Error("The native timer did not fall back to the bundled Fajr recording or expose Stop");
         }
         checkpoint("adhan-interrupt");
         const paused = await bounded(adhan.postMessage({ action: "simulateScheduledInterruption", smoke: true, began: true }));
@@ -1132,11 +1142,11 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
       checkpoint("assets");
       const photos = ["mountains", "beach", "forest", "city"];
-      const paths = ["./js/main.js", "./css/clock.css", "./assets/audio/adhan.mp3",
+      const paths = ["./js/main.js", "./css/clock.css", ...recordings.map(recording => `./assets/audio/${recording}`),
         ...alarmTones.map(tone => `./assets/audio/alarms/${tone}.wav`),
         ...photos.map(photo => `./assets/screensaver/${photo}.jpg`)];
-      const expectedTypes = ["text/javascript", "text/css", "audio/mpeg", ...alarmTones.map(() => "audio/wav"),
-        ...photos.map(() => "image/jpeg")];
+      const expectedTypes = ["text/javascript", "text/css", ...recordings.map(() => "audio/mpeg"),
+        ...alarmTones.map(() => "audio/wav"), ...photos.map(() => "image/jpeg")];
       const fetched = await bounded(Promise.all(paths.map(async (path, index) => {
         const response = await fetch(new URL(path, location.href));
         if (!response.ok || !response.headers.get("content-type")?.includes(expectedTypes[index])

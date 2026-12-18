@@ -5,7 +5,7 @@ import { createBundledAdhanSchedule } from "../../app/js/prayer/bundled-adhan-sc
 
 const calls = [
   { instantMs: Date.parse("2026-02-18T01:33:00Z"), recording: "adhan-fajr.mp3" },
-  { instantMs: Date.parse("2026-02-18T08:36:00Z"), recording: "adhan.mp3" },
+  { instantMs: Date.parse("2026-02-18T08:36:00Z"), recording: "adhan-islamhouse-034.mp3" },
 ];
 
 test("scheduled calls are delegated once and manual stop preserves the remaining schedule", async () => {

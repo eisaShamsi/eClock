@@ -1,7 +1,7 @@
-import { getAdhanRecording } from "./adhan-recordings.js";
+import { DEFAULT_FAJR_RECORDING, getAdhanRecording, localAdhanRecording } from "./adhan-recordings.js";
 import { createNativeAdhanAudio } from "./native-adhan-audio.js";
 
-const DEFAULT_RECORDING = getAdhanRecording("default");
+const DEFAULT_RECORDING = getAdhanRecording();
 
 function createSelection(profile) {
   return { profile, files: { regular: null, fajr: null } };
@@ -12,7 +12,7 @@ function track({ profile, files }, kind) {
 }
 
 function fajrTrack(selection) {
-  return track(selection, "fajr") ?? (selection.profile.useDefaultFajr === false ? null : DEFAULT_RECORDING.fajr);
+  return track(selection, "fajr") ?? (selection.profile.useDefaultFajr === false ? null : DEFAULT_FAJR_RECORDING);
 }
 
 function hasRecording(selection) {
@@ -27,7 +27,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
   let resumeFailed = false;
   let source;
   let selected = createSelection(DEFAULT_RECORDING);
-  const selections = new Map([[DEFAULT_RECORDING.id, selected]]);
+  const selections = new Map();
 
   function status() {
     if (selected.reading || selected.saving || selected.decoding) return "adhanActivating";
@@ -51,7 +51,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
     if (trackSource instanceof Blob) {
       return audioContext().decodeAudioData(await trackSource.arrayBuffer());
     }
-    const url = new URL(`../../assets/audio/${trackSource}`, import.meta.url);
+    const url = new URL(`../../assets/audio/${localAdhanRecording(trackSource)}`, import.meta.url);
     const response = await fetch(url);
     if (!response.ok) throw new Error("Adhan audio is unavailable");
     return audioContext().decodeAudioData(await response.arrayBuffer());
@@ -99,7 +99,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
     get status() { return status(); },
     get playing() { return native?.playing ?? Boolean(source); },
     get preview() { return native && { regular: canPlay("dhuhr"), fajr: canPlay("fajr") }; },
-    bundledRecording(name) {
+    scheduledRecording(name) {
       if (!canPlay(name)) return null;
       const recording = recordingFor(name);
       return typeof recording === "string" ? recording : null;
@@ -117,7 +117,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
     },
     select(id) {
       const profile = getAdhanRecording(id);
-      if (profile.id === selected.profile.id) return;
+      if (profile.id === selected.profile.id && selections.has(profile.id)) return;
       stop();
       native?.clearError();
       selected.decoded = null;

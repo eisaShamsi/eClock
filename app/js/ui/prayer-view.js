@@ -18,12 +18,15 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   const adhanAudioStatus = document.getElementById("adhan-audio-status");
   const adhanRecording = document.getElementById("adhan-recording");
   const bundledRecordings = document.getElementById("adhan-bundled-recordings");
+  const onlineRecordings = document.getElementById("adhan-online-recordings");
   const importedRecordings = document.getElementById("adhan-imported-recordings");
   const adhanStop = document.getElementById("adhan-stop");
   const adhanFileStatus = document.getElementById("adhan-file-status");
   const adhanFajrFallback = document.getElementById("adhan-fajr-fallback");
   const adhanRegularFallback = document.getElementById("adhan-regular-fallback");
   const adhanLocalNote = document.getElementById("adhan-local-note");
+  const adhanOnlineFallback = document.getElementById("adhan-online-fallback");
+  const adhanOnlineFallbackRecording = document.getElementById("adhan-online-fallback-recording");
   const settingsSummary = document.querySelector(".settings-toggle");
   const durorBack = document.getElementById("duror-back");
   const refresh = document.getElementById("prayer-refresh-location");
@@ -69,16 +72,17 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     [document.getElementById("adhan-regular-fallback-kind"), "adhanRegularFile"],
     [document.getElementById("adhan-regular-fallback-recording"), "adhanMakkah"],
     [adhanLocalNote, "adhanLocalRecording"],
+    [document.getElementById("adhan-online-fallback-label"), "adhanOfflineFallback"],
     ...Array.from(adhanRecording.options, (entry) => [entry, recordingLabels[entry.value]]),
     ...fileControls.flatMap(({ label, choose, remove, labelKey }) => (
       [[label, labelKey], [choose, "adhanChooseFile"], [remove, "adhanRemoveFile"]]
     )),
   ];
-  const islamHouseOptions = ISLAMHOUSE_ADHAN_VOICES.map(({ id, ar, en, fajrOnly }) => {
+  const islamHouseOptions = ISLAMHOUSE_ADHAN_VOICES.map(({ id, ar, en, fajrOnly, bundled }) => {
     const option = document.createElement("option");
     option.value = id;
     option.toggleAttribute("data-fajr-only", fajrOnly);
-    bundledRecordings.append(option);
+    (bundled ? bundledRecordings : onlineRecordings).append(option);
     return { option, ar, en, fajrOnly };
   });
   const entries = Array.from(schedule.querySelectorAll("[data-prayer]"), (tile) => {
@@ -235,6 +239,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     if (messages !== lastMessages) {
       for (const [element, key] of labels) updateText(element, messages[key]);
       bundledRecordings.label = messages.adhanBundledRecordings;
+      onlineRecordings.label = messages.adhanOnlineRecordings;
       importedRecordings.label = messages.adhanImportedRecordings;
       const { lang, dir } = document.documentElement;
       const useArabic = lang === "ar-AE";
@@ -263,6 +268,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     const adhanEnabled = enabled && playAdhan;
     adhanControls.hidden = !adhanEnabled;
     if (adhanRecording.value !== adhanRecordingId) adhanRecording.value = adhanRecordingId;
+    onlineRecordings.hidden = adhanPreview === undefined;
     const hideActivator = adhanPreview !== undefined
       || ["adhanReady", "adhanRecordingUnavailable"].includes(adhanStatus);
     if (adhanEnabled && hideActivator && document.activeElement === adhanEnable) {
@@ -290,8 +296,15 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     }
     adhanFajrFallback.hidden = !adhanFiles?.fajr?.editable || adhanFiles.fajr.present || !adhanFiles.fajr.usesDefault;
     const selectedRecording = adhanRecording.selectedOptions[0];
+    const fajrOnly = selectedRecording?.hasAttribute("data-fajr-only");
     adhanLocalNote.hidden = selectedRecording?.parentElement !== importedRecordings;
-    adhanRegularFallback.hidden = !selectedRecording?.hasAttribute("data-fajr-only");
+    adhanRegularFallback.hidden = !fajrOnly;
+    adhanOnlineFallback.hidden = selectedRecording?.parentElement !== onlineRecordings;
+    if (!adhanOnlineFallback.hidden) {
+      const useArabic = document.documentElement.lang === "ar-AE";
+      updateText(adhanOnlineFallbackRecording, fajrOnly
+        ? `${messages.adhanFajrFile} — ${useArabic ? "أحمد خلف" : "Ahmed Khalaf"}` : messages.adhanMakkah);
+    }
     updateText(adhanFileStatus, adhanEnabled && adhanFileFailed ? messages.adhanFileError : "");
     if (!adhanPlaying && document.activeElement === adhanStop) {
       const focusTarget = settingsSummary.getClientRects().length ? settingsSummary : durorBack;

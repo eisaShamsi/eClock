@@ -44,7 +44,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Changed
 
-- Make the retained Masjid al-Haram recording the default and add ten credited IslamHouse voices. Use the Sami Diwali recording for Fajr in his profile and Masjid al-Haram for its regular prayers. The other bundled profiles use Ahmed Khalaf’s CC BY 4.0 Fajr recording as a fallback and accept an imported Fajr override. Keep previous device-local profiles and their files. [Recording credits](app/assets/audio/credits.html)
+- Bundle smaller MP3s of Masjid al-Haram, Mahmoud Khalil Al-Husary, and Ahmed Khalaf’s Fajr. Play nine other IslamHouse recordings over the internet at preview or prayer time, with Masjid al-Haram as the regular fallback and Khalaf as the Fajr fallback for Sami Diwali. [Recording credits](app/assets/audio/credits.html)
 
 - Build 15 sizes the next-prayer countdown at 50% of the fitted primary date's font size and leaves 30 CSS px below the preceding element. Visible and spoken Arabic use «تحين صلاة {prayer} بعد {duration}». [Countdown design](docs/SDD.md#next-prayer-countdown)
 - The Alarm launcher and title bar hide together after five seconds of inactivity. Touch brings them back. The dashboard keeps enabled alarm times visible and the Alarm editor lists all saved alarms.

@@ -263,7 +263,7 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
   const adhanEnabled = enabled && playAdhan;
   if (bundledAdhan) {
     const calls = adhanEnabled ? liveSchedule.adhanEvents.flatMap(({ name, instantMs }) => {
-      const recording = adhanAudio.bundledRecording(name);
+      const recording = adhanAudio.scheduledRecording(name);
       return recording ? [{ instantMs, recording }] : [];
     }) : [];
     bundledAdhan.update(calls);

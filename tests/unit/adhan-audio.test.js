@@ -50,7 +50,7 @@ test("Alafasy uses only the separate imported recordings and leaves missing pray
   audio.setFile("regular", new Blob(["regular fixture"], { type: "audio/mpeg" }));
   await setImmediate();
   assert.deepEqual(audio.preview, { regular: true, fajr: false });
-  assert.equal(audio.bundledRecording("dhuhr"), null);
+  assert.equal(audio.scheduledRecording("dhuhr"), null);
   audio.play("fajr");
   assert.equal(requests.at(-1).action, "validate");
   audio.play("dhuhr");
@@ -65,7 +65,7 @@ test("Alafasy uses only the separate imported recordings and leaves missing pray
   reloaded.audio.select("alafasy");
   await setImmediate();
   assert.deepEqual(reloaded.audio.preview, { regular: true, fajr: true });
-  assert.equal(reloaded.audio.bundledRecording("fajr"), null);
+  assert.equal(reloaded.audio.scheduledRecording("fajr"), null);
   reloaded.audio.play("fajr");
   await setImmediate();
   assert.deepEqual(reloaded.requests.at(-1), {
@@ -86,21 +86,21 @@ test("mosque profiles that require imports do not play while their recordings ar
     assert.equal(audio.status, "adhanRecordingUnavailable", profile);
     assert.deepEqual(audio.preview, { regular: false, fajr: false }, profile);
     assert.equal(audio.files.fajr.usesDefault, false, profile);
-    assert.equal(audio.bundledRecording("dhuhr"), null, profile);
-    assert.equal(audio.bundledRecording("fajr"), null, profile);
+    assert.equal(audio.scheduledRecording("dhuhr"), null, profile);
+    assert.equal(audio.scheduledRecording("fajr"), null, profile);
     audio.play("dhuhr");
     audio.play("fajr");
     assert.deepEqual(requests, [], profile);
   }
 });
 
-test("a new bundled voice uses the shared Fajr unless its own Fajr file has been saved", async () => {
+test("an online voice uses the shared Fajr unless its own Fajr file has been saved", async () => {
   const profile = "islamhouse-034";
   const { audio } = createHarness();
   audio.select(profile);
   await setImmediate();
-  assert.equal(audio.bundledRecording("dhuhr"), "adhan-islamhouse-034.mp3");
-  assert.equal(audio.bundledRecording("fajr"), "adhan-fajr.mp3");
+  assert.equal(audio.scheduledRecording("dhuhr"), "adhan-islamhouse-034.mp3");
+  assert.equal(audio.scheduledRecording("fajr"), "adhan-fajr.mp3");
 
   const saved = new Blob(["imported dawn fixture"], { type: "audio/mpeg" });
   const { audio: reopened } = createHarness(undefined, {
@@ -111,8 +111,8 @@ test("a new bundled voice uses the shared Fajr unless its own Fajr file has been
   });
   reopened.select(profile);
   await setImmediate();
-  assert.equal(reopened.bundledRecording("dhuhr"), "adhan-islamhouse-034.mp3");
-  assert.equal(reopened.bundledRecording("fajr"), null);
+  assert.equal(reopened.scheduledRecording("dhuhr"), "adhan-islamhouse-034.mp3");
+  assert.equal(reopened.scheduledRecording("fajr"), null);
   assert.equal(reopened.canPlay("fajr"), true);
   assert.equal(reopened.files.fajr.present, true);
 });
@@ -122,8 +122,39 @@ test("Sami Diwali uses his Fajr recording and the Makkah recording for other pra
   audio.select("islamhouse-019");
   await setImmediate();
 
-  assert.equal(audio.bundledRecording("fajr"), "adhan-islamhouse-019.mp3");
-  assert.equal(audio.bundledRecording("dhuhr"), "adhan-makkah.mp3");
+  assert.equal(audio.scheduledRecording("fajr"), "adhan-islamhouse-019.mp3");
+  assert.equal(audio.scheduledRecording("dhuhr"), "adhan-makkah.mp3");
+});
+
+test("the browser development harness loads only packaged audio for saved online choices", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(new Uint8Array([1])));
+  class AudioContext extends EventTarget {
+    state = "running";
+    async resume() {}
+    async decodeAudioData(bytes) { return bytes; }
+  }
+  const audio = createAdhanAudio({
+    AudioContext,
+    fileStore: { read: async () => ({ regular: null, fajr: null }) },
+    onChange() {},
+  });
+
+  const cases = [
+    ["islamhouse-034", "adhan-makkah.mp3"],
+    ["islamhouse-019", "adhan-makkah.mp3"],
+    ["islamhouse-035", "adhan-islamhouse-035.mp3"],
+  ];
+  for (const [profile, regular] of cases) {
+    fetch.mock.resetCalls();
+    audio.select(profile);
+    await setImmediate();
+    audio.activate();
+    await setImmediate();
+
+    assert.equal(audio.status, "adhanReady", profile);
+    assert.deepEqual(fetch.mock.calls.map(({ arguments: [url] }) => url.pathname.split("/").at(-1)),
+      [regular, "adhan-fajr.mp3"], profile);
+  }
 });
 
 test("native adhan can play Fajr or a different regular recording after launch without Web Audio", async () => {

@@ -2,6 +2,8 @@ const messagesByLocale = {
   "ar-AE": {
     adhanRecording: "تسجيل الأذان",
     adhanBundledRecordings: "التسجيلات المضمّنة",
+    adhanOnlineRecordings: "تسجيلات عبر الإنترنت",
+    adhanOfflineFallback: "عند تعذّر الاتصال",
     adhanImportedRecordings: "تسجيلات من جهازك",
     adhanMakkah: "المسجد الحرام، مكة المكرمة",
     adhanMadinah: "المسجد النبوي، المدينة المنورة",
@@ -54,6 +56,8 @@ const messagesByLocale = {
   "en-US": {
     adhanRecording: "Adhan recording",
     adhanBundledRecordings: "Bundled recordings",
+    adhanOnlineRecordings: "Online recordings",
+    adhanOfflineFallback: "Offline fallback",
     adhanImportedRecordings: "Recordings from your device",
     adhanMakkah: "Grand Mosque, Makkah",
     adhanMadinah: "Prophet’s Mosque, Madinah",
@@ -106,6 +110,8 @@ const messagesByLocale = {
   "am-ET": {
     adhanRecording: "የአዛን ቀረጻ",
     adhanBundledRecordings: "አብረው የመጡ ቀረጻዎች",
+    adhanOnlineRecordings: "የመስመር ላይ ቀረጻዎች",
+    adhanOfflineFallback: "ከመስመር ውጭ የሚጠቀሙት",
     adhanImportedRecordings: "ከመሣሪያዎ የሚመጡ ቀረጻዎች",
     adhanMakkah: "ታላቁ መስጊድ፣ መካ",
     adhanMadinah: "የነቢዩ መስጊድ፣ መዲና",
@@ -158,6 +164,8 @@ const messagesByLocale = {
   "fa-IR": {
     adhanRecording: "ضبط اذان",
     adhanBundledRecordings: "ضبط‌های همراه برنامه",
+    adhanOnlineRecordings: "ضبط‌های آنلاین",
+    adhanOfflineFallback: "جایگزین آفلاین",
     adhanImportedRecordings: "ضبط‌های دستگاه شما",
     adhanMakkah: "مسجدالحرام، مکه",
     adhanMadinah: "مسجدالنبی، مدینه",
@@ -210,6 +218,8 @@ const messagesByLocale = {
   "he-IL": {
     adhanRecording: "הקלטת אד׳אן",
     adhanBundledRecordings: "הקלטות כלולות",
+    adhanOnlineRecordings: "הקלטות מקוונות",
+    adhanOfflineFallback: "חלופה ללא חיבור",
     adhanImportedRecordings: "הקלטות מהמכשיר שלך",
     adhanMakkah: "המסגד הגדול, מכה",
     adhanMadinah: "מסגד הנביא, אל־מדינה",
@@ -262,6 +272,8 @@ const messagesByLocale = {
   "sw-KE": {
     adhanRecording: "Rekodi ya adhana",
     adhanBundledRecordings: "Rekodi zilizojumuishwa",
+    adhanOnlineRecordings: "Rekodi za mtandaoni",
+    adhanOfflineFallback: "Mbadala bila intaneti",
     adhanImportedRecordings: "Rekodi kutoka kwenye kifaa chako",
     adhanMakkah: "Msikiti Mkuu, Makka",
     adhanMadinah: "Msikiti wa Mtume, Madina",
@@ -314,6 +326,8 @@ const messagesByLocale = {
   "tr-TR": {
     adhanRecording: "Ezan kaydı",
     adhanBundledRecordings: "Yerleşik kayıtlar",
+    adhanOnlineRecordings: "Çevrimiçi kayıtlar",
+    adhanOfflineFallback: "Çevrimdışı alternatif",
     adhanImportedRecordings: "Cihazınızdaki kayıtlar",
     adhanMakkah: "Mescid-i Haram, Mekke",
     adhanMadinah: "Mescid-i Nebevî, Medine",
@@ -366,6 +380,8 @@ const messagesByLocale = {
   "ur-PK": {
     adhanRecording: "اذان کی ریکارڈنگ",
     adhanBundledRecordings: "شامل شدہ ریکارڈنگز",
+    adhanOnlineRecordings: "آن لائن ریکارڈنگز",
+    adhanOfflineFallback: "آف لائن متبادل",
     adhanImportedRecordings: "آپ کے آلے کی ریکارڈنگز",
     adhanMakkah: "مسجدِ حرام، مکّہ مکرمہ",
     adhanMadinah: "مسجدِ نبوی، مدینہ منورہ",
@@ -418,6 +434,8 @@ const messagesByLocale = {
   "az-AZ": {
     adhanRecording: "Azan yazısı",
     adhanBundledRecordings: "Daxili yazılar",
+    adhanOnlineRecordings: "Onlayn yazılar",
+    adhanOfflineFallback: "Oflayn alternativ",
     adhanImportedRecordings: "Cihazınızdakı yazılar",
     adhanMakkah: "Məscidül-Həram, Məkkə",
     adhanMadinah: "Peyğəmbər məscidi, Mədinə",
@@ -470,6 +488,8 @@ const messagesByLocale = {
   "bn-BD": {
     adhanRecording: "আজানের রেকর্ডিং",
     adhanBundledRecordings: "অ্যাপের সঙ্গে দেওয়া রেকর্ডিং",
+    adhanOnlineRecordings: "অনলাইন রেকর্ডিং",
+    adhanOfflineFallback: "অফলাইন বিকল্প",
     adhanImportedRecordings: "আপনার ডিভাইসের রেকর্ডিং",
     adhanMakkah: "মসজিদুল হারাম, মক্কা",
     adhanMadinah: "মসজিদে নববী, মদিনা",
@@ -522,6 +542,8 @@ const messagesByLocale = {
   "cs-CZ": {
     adhanRecording: "Nahrávka azánu",
     adhanBundledRecordings: "Vestavěné nahrávky",
+    adhanOnlineRecordings: "Online nahrávky",
+    adhanOfflineFallback: "Náhrada bez připojení",
     adhanImportedRecordings: "Nahrávky z vašeho zařízení",
     adhanMakkah: "Velká mešita, Mekka",
     adhanMadinah: "Prorokova mešita, Medína",
@@ -574,6 +596,8 @@ const messagesByLocale = {
   "de-DE": {
     adhanRecording: "Aufnahme des Gebetsrufs",
     adhanBundledRecordings: "Enthaltene Aufnahmen",
+    adhanOnlineRecordings: "Online-Aufnahmen",
+    adhanOfflineFallback: "Offline-Alternative",
     adhanImportedRecordings: "Aufnahmen von Ihrem Gerät",
     adhanMakkah: "Heilige Moschee, Mekka",
     adhanMadinah: "Prophetenmoschee, Medina",
@@ -626,6 +650,8 @@ const messagesByLocale = {
   "el-GR": {
     adhanRecording: "Ηχογράφηση της κλήσης στην προσευχή",
     adhanBundledRecordings: "Ενσωματωμένες ηχογραφήσεις",
+    adhanOnlineRecordings: "Διαδικτυακές ηχογραφήσεις",
+    adhanOfflineFallback: "Εναλλακτική εκτός σύνδεσης",
     adhanImportedRecordings: "Ηχογραφήσεις από τη συσκευή σας",
     adhanMakkah: "Μεγάλο Τέμενος, Μέκκα",
     adhanMadinah: "Τέμενος του Προφήτη, Μεδίνα",
@@ -678,6 +704,8 @@ const messagesByLocale = {
   "es-ES": {
     adhanRecording: "Grabación de la llamada a la oración",
     adhanBundledRecordings: "Grabaciones incluidas",
+    adhanOnlineRecordings: "Grabaciones en línea",
+    adhanOfflineFallback: "Alternativa sin conexión",
     adhanImportedRecordings: "Grabaciones de tu dispositivo",
     adhanMakkah: "Gran Mezquita, La Meca",
     adhanMadinah: "Mezquita del Profeta, Medina",
@@ -730,6 +758,8 @@ const messagesByLocale = {
   "fil-PH": {
     adhanRecording: "Recording ng adhan",
     adhanBundledRecordings: "Mga kasamang recording",
+    adhanOnlineRecordings: "Mga online na recording",
+    adhanOfflineFallback: "Alternatibo kapag offline",
     adhanImportedRecordings: "Mga recording mula sa iyong device",
     adhanMakkah: "Dakilang Moske, Mecca",
     adhanMadinah: "Moske ng Propeta, Medina",
@@ -782,6 +812,8 @@ const messagesByLocale = {
   "fr-FR": {
     adhanRecording: "Enregistrement de l’appel à la prière",
     adhanBundledRecordings: "Enregistrements inclus",
+    adhanOnlineRecordings: "Enregistrements en ligne",
+    adhanOfflineFallback: "Alternative hors ligne",
     adhanImportedRecordings: "Enregistrements de votre appareil",
     adhanMakkah: "Grande Mosquée, La Mecque",
     adhanMadinah: "Mosquée du Prophète, Médine",
@@ -834,6 +866,8 @@ const messagesByLocale = {
   "hi-IN": {
     adhanRecording: "अज़ान की रिकॉर्डिंग",
     adhanBundledRecordings: "शामिल रिकॉर्डिंग",
+    adhanOnlineRecordings: "ऑनलाइन रिकॉर्डिंग",
+    adhanOfflineFallback: "ऑफ़लाइन विकल्प",
     adhanImportedRecordings: "आपके डिवाइस की रिकॉर्डिंग",
     adhanMakkah: "मस्जिद अल-हरम, मक्का",
     adhanMadinah: "मस्जिद-ए-नबवी, मदीना",
@@ -886,6 +920,8 @@ const messagesByLocale = {
   "hu-HU": {
     adhanRecording: "Az imára hívás hangfelvétele",
     adhanBundledRecordings: "Beépített felvételek",
+    adhanOnlineRecordings: "Online felvételek",
+    adhanOfflineFallback: "Kapcsolat nélküli alternatíva",
     adhanImportedRecordings: "Felvételek a készülékéről",
     adhanMakkah: "Nagymecset, Mekka",
     adhanMadinah: "A Próféta mecsetje, Medina",
@@ -938,6 +974,8 @@ const messagesByLocale = {
   "id-ID": {
     adhanRecording: "Rekaman azan",
     adhanBundledRecordings: "Rekaman bawaan",
+    adhanOnlineRecordings: "Rekaman daring",
+    adhanOfflineFallback: "Cadangan saat luring",
     adhanImportedRecordings: "Rekaman dari perangkat Anda",
     adhanMakkah: "Masjidilharam, Makkah",
     adhanMadinah: "Masjid Nabawi, Madinah",
@@ -990,6 +1028,8 @@ const messagesByLocale = {
   "it-IT": {
     adhanRecording: "Registrazione dell’adhan",
     adhanBundledRecordings: "Registrazioni incluse",
+    adhanOnlineRecordings: "Registrazioni online",
+    adhanOfflineFallback: "Alternativa offline",
     adhanImportedRecordings: "Registrazioni dal tuo dispositivo",
     adhanMakkah: "Grande Moschea, La Mecca",
     adhanMadinah: "Moschea del Profeta, Medina",
@@ -1042,6 +1082,8 @@ const messagesByLocale = {
   "ja-JP": {
     adhanRecording: "アザーンの録音",
     adhanBundledRecordings: "内蔵の録音",
+    adhanOnlineRecordings: "オンライン録音",
+    adhanOfflineFallback: "オフライン時の代替音源",
     adhanImportedRecordings: "端末から追加する録音",
     adhanMakkah: "マスジド・ハラーム（メッカ）",
     adhanMadinah: "預言者のモスク（メディナ）",
@@ -1094,6 +1136,8 @@ const messagesByLocale = {
   "ko-KR": {
     adhanRecording: "아잔 녹음",
     adhanBundledRecordings: "내장 녹음",
+    adhanOnlineRecordings: "온라인 녹음",
+    adhanOfflineFallback: "오프라인 대체 녹음",
     adhanImportedRecordings: "기기에서 가져올 녹음",
     adhanMakkah: "마스지드 알하람(메카)",
     adhanMadinah: "예언자의 모스크(메디나)",
@@ -1146,6 +1190,8 @@ const messagesByLocale = {
   "ms-MY": {
     adhanRecording: "Rakaman azan",
     adhanBundledRecordings: "Rakaman terbina dalam",
+    adhanOnlineRecordings: "Rakaman dalam talian",
+    adhanOfflineFallback: "Alternatif luar talian",
     adhanImportedRecordings: "Rakaman daripada peranti anda",
     adhanMakkah: "Masjidil Haram, Makkah",
     adhanMadinah: "Masjid Nabawi, Madinah",
@@ -1198,6 +1244,8 @@ const messagesByLocale = {
   "my-MM": {
     adhanRecording: "အဇာန် အသံသွင်းချက်",
     adhanBundledRecordings: "ပါဝင်ပြီးသား အသံဖိုင်များ",
+    adhanOnlineRecordings: "အွန်လိုင်းအသံဖိုင်များ",
+    adhanOfflineFallback: "အင်တာနက်မရှိချိန် အစားထိုးအသံဖိုင်",
     adhanImportedRecordings: "သင့်စက်မှ အသံဖိုင်များ",
     adhanMakkah: "မတ်စ်ဂျစ် အလ်ဟရာမ်၊ မက္ကာ",
     adhanMadinah: "တမန်တော်၏ ဗလီ၊ မဒီနာ",
@@ -1250,6 +1298,8 @@ const messagesByLocale = {
   "nl-NL": {
     adhanRecording: "Opname van de oproep tot gebed",
     adhanBundledRecordings: "Inbegrepen opnamen",
+    adhanOnlineRecordings: "Onlineopnamen",
+    adhanOfflineFallback: "Alternatief zonder internet",
     adhanImportedRecordings: "Opnamen van je apparaat",
     adhanMakkah: "Grote Moskee, Mekka",
     adhanMadinah: "Moskee van de Profeet, Medina",
@@ -1302,6 +1352,8 @@ const messagesByLocale = {
   "pa-Guru-IN": {
     adhanRecording: "ਅਜ਼ਾਨ ਦੀ ਰਿਕਾਰਡਿੰਗ",
     adhanBundledRecordings: "ਐਪ ਨਾਲ ਮਿਲਦੀਆਂ ਰਿਕਾਰਡਿੰਗਾਂ",
+    adhanOnlineRecordings: "ਔਨਲਾਈਨ ਰਿਕਾਰਡਿੰਗਾਂ",
+    adhanOfflineFallback: "ਔਫਲਾਈਨ ਵਿਕਲਪ",
     adhanImportedRecordings: "ਤੁਹਾਡੇ ਡਿਵਾਈਸ ਦੀਆਂ ਰਿਕਾਰਡਿੰਗਾਂ",
     adhanMakkah: "ਮਸਜਿਦ ਅਲ-ਹਰਾਮ, ਮੱਕਾ",
     adhanMadinah: "ਪੈਗ਼ੰਬਰ ਦੀ ਮਸਜਿਦ, ਮਦੀਨਾ",
@@ -1354,6 +1406,8 @@ const messagesByLocale = {
   "pl-PL": {
     adhanRecording: "Nagranie azanu",
     adhanBundledRecordings: "Wbudowane nagrania",
+    adhanOnlineRecordings: "Nagrania online",
+    adhanOfflineFallback: "Nagranie zastępcze offline",
     adhanImportedRecordings: "Nagrania z urządzenia",
     adhanMakkah: "Wielki Meczet, Mekka",
     adhanMadinah: "Meczet Proroka, Medyna",
@@ -1406,6 +1460,8 @@ const messagesByLocale = {
   "pt-BR": {
     adhanRecording: "Gravação do chamado à oração",
     adhanBundledRecordings: "Gravações incluídas",
+    adhanOnlineRecordings: "Gravações on-line",
+    adhanOfflineFallback: "Alternativa sem conexão",
     adhanImportedRecordings: "Gravações do seu dispositivo",
     adhanMakkah: "Grande Mesquita, Meca",
     adhanMadinah: "Mesquita do Profeta, Medina",
@@ -1458,6 +1514,8 @@ const messagesByLocale = {
   "ro-RO": {
     adhanRecording: "Înregistrarea chemării la rugăciune",
     adhanBundledRecordings: "Înregistrări incluse",
+    adhanOnlineRecordings: "Înregistrări online",
+    adhanOfflineFallback: "Alternativă fără conexiune",
     adhanImportedRecordings: "Înregistrări de pe dispozitiv",
     adhanMakkah: "Marea Moschee, Mecca",
     adhanMadinah: "Moscheea Profetului, Medina",
@@ -1510,6 +1568,8 @@ const messagesByLocale = {
   "ru-RU": {
     adhanRecording: "Запись азана",
     adhanBundledRecordings: "Встроенные записи",
+    adhanOnlineRecordings: "Онлайн-записи",
+    adhanOfflineFallback: "Замена без интернета",
     adhanImportedRecordings: "Записи с вашего устройства",
     adhanMakkah: "Заповедная мечеть, Мекка",
     adhanMadinah: "Мечеть Пророка, Медина",
@@ -1562,6 +1622,8 @@ const messagesByLocale = {
   "sv-SE": {
     adhanRecording: "Inspelning av böneutropet",
     adhanBundledRecordings: "Inbyggda inspelningar",
+    adhanOnlineRecordings: "Inspelningar online",
+    adhanOfflineFallback: "Alternativ utan internet",
     adhanImportedRecordings: "Inspelningar från din enhet",
     adhanMakkah: "Stora moskén, Mecka",
     adhanMadinah: "Profetens moské, Medina",
@@ -1614,6 +1676,8 @@ const messagesByLocale = {
   "ta-IN": {
     adhanRecording: "அதான் பதிவு",
     adhanBundledRecordings: "செயலியில் உள்ள பதிவுகள்",
+    adhanOnlineRecordings: "இணையப் பதிவுகள்",
+    adhanOfflineFallback: "இணையமில்லா மாற்று",
     adhanImportedRecordings: "உங்கள் சாதனத்திலுள்ள பதிவுகள்",
     adhanMakkah: "மஸ்ஜிதுல் ஹராம், மக்கா",
     adhanMadinah: "நபியின் பள்ளிவாசல், மதீனா",
@@ -1666,6 +1730,8 @@ const messagesByLocale = {
   "th-TH": {
     adhanRecording: "ไฟล์เสียงอะซาน",
     adhanBundledRecordings: "เสียงบันทึกที่มาพร้อมแอป",
+    adhanOnlineRecordings: "เสียงบันทึกออนไลน์",
+    adhanOfflineFallback: "เสียงสำรองเมื่อออฟไลน์",
     adhanImportedRecordings: "เสียงบันทึกจากอุปกรณ์ของคุณ",
     adhanMakkah: "มัสยิดอัลฮะรอม มักกะฮ์",
     adhanMadinah: "มัสยิดของศาสนทูต มะดีนะฮ์",
@@ -1718,6 +1784,8 @@ const messagesByLocale = {
   "uk-UA": {
     adhanRecording: "Запис азану",
     adhanBundledRecordings: "Вбудовані записи",
+    adhanOnlineRecordings: "Онлайн-записи",
+    adhanOfflineFallback: "Заміна без інтернету",
     adhanImportedRecordings: "Записи з вашого пристрою",
     adhanMakkah: "Заповідна мечеть, Мекка",
     adhanMadinah: "Мечеть Пророка, Медіна",
@@ -1770,6 +1838,8 @@ const messagesByLocale = {
   "vi-VN": {
     adhanRecording: "Bản ghi lời gọi lễ Adhan",
     adhanBundledRecordings: "Bản thu có sẵn",
+    adhanOnlineRecordings: "Bản thu trực tuyến",
+    adhanOfflineFallback: "Bản thu thay thế khi ngoại tuyến",
     adhanImportedRecordings: "Bản thu từ thiết bị của bạn",
     adhanMakkah: "Đại Thánh đường, Mecca",
     adhanMadinah: "Thánh đường của Nhà tiên tri, Medina",
@@ -1822,6 +1892,8 @@ const messagesByLocale = {
   "zh-CN": {
     adhanRecording: "宣礼录音",
     adhanBundledRecordings: "内置录音",
+    adhanOnlineRecordings: "在线录音",
+    adhanOfflineFallback: "离线备用录音",
     adhanImportedRecordings: "来自设备的录音",
     adhanMakkah: "禁寺（麦加）",
     adhanMadinah: "先知清真寺（麦地那）",

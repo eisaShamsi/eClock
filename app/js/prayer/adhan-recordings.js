@@ -13,8 +13,16 @@ export const ISLAMHOUSE_ADHAN_VOICES = Object.freeze([
   ["035", "محمود خليل الحصري", "Mahmoud Khalil Al-Husary"],
   ["038", "مشاري راشد العفاسي", "Mishary Rashid Alafasy"],
 ].map(([number, ar, en, fajrOnly = false]) => ({
-  id: `islamhouse-${number}`, recording: `adhan-islamhouse-${number}.mp3`, ar, en, fajrOnly,
+  id: `islamhouse-${number}`, recording: `adhan-islamhouse-${number}.mp3`,
+  ar, en, fajrOnly, bundled: number === "035",
 })));
+
+const browserFallbacks = new Map(ISLAMHOUSE_ADHAN_VOICES.filter(({ bundled }) => !bundled)
+  .map(({ recording, fajrOnly }) => [recording, fajrOnly ? DEFAULT_FAJR_RECORDING : MAKKAH_ADHAN_RECORDING]));
+
+export function localAdhanRecording(recording) {
+  return browserFallbacks.get(recording) ?? recording;
+}
 
 const RECORDINGS = {
   makkah: { regular: MAKKAH_ADHAN_RECORDING, fajr: null },

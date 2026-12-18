@@ -72,10 +72,7 @@ jobs:
               "NSPrivacyAccessedAPITypeReasons": ["35F9.1"],
           } in privacy["NSPrivacyAccessedAPITypes"], privacy
           assert filecmp.cmp("LICENSE", app / "LICENSE", shallow=False)
-          adhan_recordings = {"adhan-fajr.mp3", "adhan-makkah.mp3"} | {
-              f"adhan-islamhouse-{identifier}.mp3"
-              for identifier in ("008", "010", "017", "019", "024", "031", "033", "034", "035", "038")
-          }
+          adhan_recordings = {"adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-islamhouse-035.mp3"}
           audio_directory = app / "app/assets/audio"
           packaged_recordings = {path.name for path in audio_directory.glob("adhan*.mp3")}
           assert packaged_recordings == adhan_recordings, (packaged_recordings, adhan_recordings)
@@ -86,6 +83,8 @@ jobs:
               source = Path("app/assets/audio/alarms") / tone
               assert filecmp.cmp(source, app / tone, shallow=False), tone
           print(f"Unsigned iPad device Release {info['CFBundleShortVersionString']} ({info['CFBundleVersion']}) passed package checks.")
+          audio_size = sum((audio_directory / name).stat().st_size for name in packaged_recordings)
+          print(f"Packaged offline adhan: {len(packaged_recordings)} MP3 files, {audio_size:,} bytes.")
           PY
 
   ipad-simulator:
@@ -276,6 +275,7 @@ jobs:
           assert set(smoke["fetched"]) == {
               "./js/main.js", "./css/clock.css",
               "./assets/audio/adhan-makkah.mp3", "./assets/audio/adhan-fajr.mp3",
+              "./assets/audio/adhan-islamhouse-035.mp3",
               "./assets/audio/alarms/twin-bell.wav", "./assets/audio/alarms/digital-beep.wav",
               "./assets/audio/alarms/rising-chime.wav",
               "./assets/audio/alarms/classic-bell.wav", "./assets/audio/alarms/westminster.wav",

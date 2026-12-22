@@ -14,6 +14,11 @@ const THEMES = ["dark", "light", "amber"];
 const ANALOG_FACES = ["classic", "instrument", "railway"];
 const FONT_SCALES = [90, 100, 115, 130];
 const FONT_FAMILIES = ["system", "dubai", "calibri", "arial", "noto-sans-arabic", "noto-naskh-arabic"];
+const LEGACY_ADHAN_IDS = new Map([
+  ["islamhouse-008", "ali-mulla"],
+  ["islamhouse-038", "mishary-alafasy"],
+  ["alafasy", "mishary-alafasy"],
+]);
 
 const DEFAULTS = Object.freeze({
   locale: getLocale().locale,
@@ -44,6 +49,10 @@ const DEFAULTS = Object.freeze({
   guidedAccessReminder: false,
 });
 
+function normalizeAdhanRecordingId(id) {
+  return getAdhanRecording(LEGACY_ADHAN_IDS.get(id) ?? id).id;
+}
+
 function normalize(values) {
   return {
     locale: getLocale(values.locale).locale,
@@ -69,7 +78,7 @@ function normalize(values) {
     showPrayerTimes: values.showPrayerTimes === true,
     showPrayerCountdown: values.showPrayerCountdown === true,
     playAdhan: values.playAdhan === true,
-    adhanRecordingId: getAdhanRecording(values.adhanRecordingId).id,
+    adhanRecordingId: normalizeAdhanRecordingId(values.adhanRecordingId),
     prayerCityId: getCity(values.prayerCityId)?.id ?? DEFAULTS.prayerCityId,
     clockStyle: values.clockStyle === "analog" ? "analog" : DEFAULTS.clockStyle,
     analogFace: ANALOG_FACES.includes(values.analogFace) ? values.analogFace : DEFAULTS.analogFace,
@@ -109,12 +118,15 @@ export function createPreferences(storage) {
   let resetting = false;
   let preferences = { ...DEFAULTS };
   let available;
+  let adhanMigrationPending = false;
 
   function synchronize() {
     const record = readRecord(storage);
     available = record !== null
       && (record.schemaVersion === undefined || record.schemaVersion === SCHEMA_VERSION);
     const saved = !resetting && available && record.schemaVersion === SCHEMA_VERSION ? record : undefined;
+    const savedAdhanId = saved?.calendar?.adhanRecordingId;
+    adhanMigrationPending = savedAdhanId !== undefined && savedAdhanId !== normalizeAdhanRecordingId(savedAdhanId);
     preferences = normalize({
       ...saved?.clock,
       locale: saved?.locale,
@@ -126,7 +138,7 @@ export function createPreferences(storage) {
       showPrayerTimes: saved?.calendar?.showPrayerTimes,
       showPrayerCountdown: saved?.calendar?.showPrayerCountdown,
       playAdhan: saved?.calendar?.playAdhan,
-      adhanRecordingId: saved?.calendar?.adhanRecordingId,
+      adhanRecordingId: savedAdhanId,
       prayerCityId: saved?.calendar?.prayerCityId,
       clockStyle: saved?.display?.clockStyle,
       analogFace: saved?.display?.analogFace,
@@ -179,19 +191,39 @@ export function createPreferences(storage) {
       resetting = false;
       available = true;
       pending = {};
+      adhanMigrationPending = false;
     } catch {
       // The current session retains the change until storage becomes writable.
     }
   }
 
-  synchronize();
+  function sync() {
+    const record = synchronize();
+    if (!adhanMigrationPending) return;
+
+    try {
+      // Migrate only the saved selection, preserving other stored preferences verbatim.
+      storage.setItem(PREFERENCES_KEY, JSON.stringify({
+        ...record,
+        calendar: {
+          ...record.calendar,
+          adhanRecordingId: normalizeAdhanRecordingId(record.calendar.adhanRecordingId),
+        },
+      }));
+      adhanMigrationPending = false;
+    } catch {
+      // The normalized selection remains available and a later sync can retry.
+    }
+  }
+
+  sync();
 
   return {
     get preferences() {
       return preferences;
     },
     get unsaved() {
-      return !available || Object.keys(pending).length > 0;
+      return !available || adhanMigrationPending || Object.keys(pending).length > 0;
     },
     update(name, value) {
       if (!Object.hasOwn(DEFAULTS, name)) return;
@@ -208,8 +240,6 @@ export function createPreferences(storage) {
       resetting = true;
       persist();
     },
-    sync() {
-      synchronize();
-    },
+    sync,
   };
 }

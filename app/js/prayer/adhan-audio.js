@@ -1,4 +1,5 @@
-import { DEFAULT_FAJR_RECORDING, getAdhanRecording, localAdhanRecording } from "./adhan-recordings.js";
+import { getAdhanRecording } from "./adhan-recordings.js";
+import { ADHAN_PRAYERS } from "./adhan-timing.js";
 import { createNativeAdhanAudio } from "./native-adhan-audio.js";
 
 const DEFAULT_RECORDING = getAdhanRecording();
@@ -11,12 +12,8 @@ function track({ profile, files }, kind) {
   return profile[kind] ?? files[kind];
 }
 
-function fajrTrack(selection) {
-  return track(selection, "fajr") ?? (selection.profile.useDefaultFajr === false ? null : DEFAULT_FAJR_RECORDING);
-}
-
-function hasRecording(selection) {
-  return Boolean(track(selection, "regular") || track(selection, "fajr"));
+function hasRecordingPair(selection) {
+  return Boolean(track(selection, "regular") && track(selection, "fajr"));
 }
 
 export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlayback, eventTarget }) {
@@ -28,11 +25,16 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
   let source;
   let selected = createSelection(DEFAULT_RECORDING);
   const selections = new Map();
+  let schedulePreparation;
+  let preparingSchedule = false;
 
   function status() {
     if (selected.reading || selected.saving || selected.decoding) return "adhanActivating";
-    if (!hasRecording(selected)) return "adhanRecordingUnavailable";
-    if (native) return native.failed ? "adhanUnavailable" : "adhanReady";
+    if (!hasRecordingPair(selected)) return "adhanRecordingUnavailable";
+    if (native) {
+      if (native.failed || schedulePreparation?.failed) return "adhanUnavailable";
+      return schedulePreparation && !schedulePreparation.recordings ? "adhanActivating" : "adhanReady";
+    }
     if (!AudioContext || resumeFailed || selected.decodeFailed) return "adhanUnavailable";
     if (selected.decoded && context.state === "running") return "adhanReady";
     return "adhanNeedsActivation";
@@ -51,7 +53,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
     if (trackSource instanceof Blob) {
       return audioContext().decodeAudioData(await trackSource.arrayBuffer());
     }
-    const url = new URL(`../../assets/audio/${localAdhanRecording(trackSource)}`, import.meta.url);
+    const url = new URL(`../../assets/audio/${trackSource}`, import.meta.url);
     const response = await fetch(url);
     if (!response.ok) throw new Error("Adhan audio is unavailable");
     return audioContext().decodeAudioData(await response.arrayBuffer());
@@ -59,10 +61,10 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
 
   function prepare(selection) {
     if (selected !== selection || !activated || selection.reading || selection.saving
-        || selection.decoding || selection.decoded || selection.decodeFailed || !hasRecording(selection)) return;
+        || selection.decoding || selection.decoded || selection.decodeFailed || !hasRecordingPair(selection)) return;
 
     const regular = track(selection, "regular");
-    const fajr = fajrTrack(selection);
+    const fajr = track(selection, "fajr");
     const request = Promise.all([decode(regular), decode(fajr)]);
     selection.decoding = request;
     request.then(([regular, fajr]) => {
@@ -77,12 +79,59 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
   }
 
   function recordingFor(name) {
-    return name === "fajr" ? fajrTrack(selected) : track(selected, "regular");
+    if (!ADHAN_PRAYERS.includes(name)) return null;
+    return track(selected, name === "fajr" ? "fajr" : "regular");
+  }
+
+  function matchesSelectedPair(preparation) {
+    return preparation?.selection === selected && !selected.reading && !selected.saving
+      && preparation.regular === track(selected, "regular") && preparation.fajr === track(selected, "fajr");
+  }
+
+  async function registerScheduledFiles() {
+    const preparation = schedulePreparation;
+    if (preparingSchedule || !matchesSelectedPair(preparation) || preparation.recordings || preparation.failed) return;
+    preparingSchedule = true;
+    const isCurrent = () => schedulePreparation === preparation && matchesSelectedPair(preparation);
+    try {
+      const recordings = await native.prepareScheduledAudio(preparation.files, isCurrent);
+      if (isCurrent()) {
+        preparation.recordings = recordings;
+        preparation.failed = !recordings;
+      }
+    } catch {
+      if (isCurrent()) preparation.failed = true;
+    } finally {
+      preparingSchedule = false;
+      if (isCurrent()) onChange();
+      else void registerScheduledFiles();
+    }
+  }
+
+  function prepareSchedule(enabled) {
+    const regular = track(selected, "regular");
+    const fajr = track(selected, "fajr");
+    if (!enabled || !native || selected.reading || selected.saving || !regular || !fajr
+        || (typeof regular === "string" && typeof fajr === "string")) {
+      schedulePreparation = undefined;
+      return;
+    }
+    if (matchesSelectedPair(schedulePreparation)) return;
+    const files = {};
+    if (typeof regular !== "string") files.regular = regular;
+    if (typeof fajr !== "string") files.fajr = fajr;
+    schedulePreparation = { selection: selected, regular, fajr, files };
+    void registerScheduledFiles();
+  }
+
+  function canPreview(name) {
+    const recording = recordingFor(name);
+    return typeof recording === "string" || (!selected.reading && !selected.saving && Boolean(recording));
   }
 
   function canPlay(name) {
-    if (!native) return status() === "adhanReady" && Boolean(recordingFor(name));
-    return !selected.reading && !selected.saving && hasRecording(selected) && Boolean(recordingFor(name));
+    if (!hasRecordingPair(selected)) return false;
+    return native ? canPreview(name) : status() === "adhanReady" && Boolean(recordingFor(name));
   }
 
   function stop() {
@@ -98,11 +147,16 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
   return {
     get status() { return status(); },
     get playing() { return native?.playing ?? Boolean(source); },
-    get preview() { return native && { regular: canPlay("dhuhr"), fajr: canPlay("fajr") }; },
+    get preview() { return native && { regular: canPreview("dhuhr"), fajr: canPreview("fajr") }; },
+    prepareSchedule,
     scheduledRecording(name) {
-      if (!canPlay(name)) return null;
+      const regular = track(selected, "regular");
+      const fajr = track(selected, "fajr");
+      if (!regular || !fajr || !ADHAN_PRAYERS.includes(name)) return null;
       const recording = recordingFor(name);
-      return typeof recording === "string" ? recording : null;
+      if (typeof regular === "string" && typeof fajr === "string") return recording;
+      if (!matchesSelectedPair(schedulePreparation) || !schedulePreparation.recordings) return null;
+      return typeof recording === "string" ? recording : schedulePreparation.recordings[name === "fajr" ? "fajr" : "regular"];
     },
     get fileFailed() { return Boolean(selected.fileFailed); },
     get files() {
@@ -111,13 +165,13 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
         fajr: {
           editable: !selected.reading && !selected.profile.fajr,
           present: Boolean(selected.files.fajr),
-          usesDefault: selected.profile.useDefaultFajr !== false,
         },
       };
     },
     select(id) {
       const profile = getAdhanRecording(id);
       if (profile.id === selected.profile.id && selections.has(profile.id)) return;
+      schedulePreparation = undefined;
       stop();
       native?.clearError();
       selected.decoded = null;
@@ -184,7 +238,7 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
       });
     },
     activate() {
-      if (native || !AudioContext || selected.reading || selected.saving || !hasRecording(selected)
+      if (native || !AudioContext || selected.reading || selected.saving || !hasRecordingPair(selected)
           || status() === "adhanReady") return;
       const attempt = ++resumeAttempt;
       resumeFailed = false;
@@ -205,10 +259,10 @@ export function createAdhanAudio({ AudioContext, fileStore, onChange, nativePlay
       onChange();
     },
     canPlay,
-    play(name, { preview = false, deadline } = {}) {
-      if (!canPlay(name)) return;
+    play(name, { preview = false, startsAt, deadline } = {}) {
+      if (!(preview && native ? canPreview(name) : canPlay(name))) return;
       if (native) {
-        native.play(recordingFor(name), preview, deadline);
+        native.play(recordingFor(name), { preview, startsAt, deadline });
         return;
       }
       const buffer = name === "fajr" ? selected.decoded.fajr : selected.decoded.regular;

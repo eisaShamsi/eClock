@@ -13,7 +13,7 @@ import { createDeviceLocation } from "./location/device-location.js";
 import { registerOfflineSupport } from "./offline.js";
 import { createPlatform } from "./platform.js";
 import { createAdhanAudio } from "./prayer/adhan-audio.js";
-import { createAdhanFileStore } from "./prayer/adhan-file-store.js";
+import { createAdhanFileStore, purgeLegacyAdhanFiles } from "./prayer/adhan-file-store.js";
 import { createAdhanTiming } from "./prayer/adhan-timing.js";
 import { createBundledAdhanSchedule } from "./prayer/bundled-adhan-schedule.js";
 import { findNearestCity, getCity, getCityName, searchCities } from "./prayer/cities.js";
@@ -148,9 +148,11 @@ const deviceLocation = createDeviceLocation(platform.geolocation, () => {
 deviceLocation.setEnabled(true);
 const projectPrayer = createPrayerSchedule();
 const isAdhanDue = createAdhanTiming();
+const adhanStorage = browserStorage("indexedDB");
+void purgeLegacyAdhanFiles(adhanStorage);
 const adhanAudio = createAdhanAudio({
   AudioContext: window.AudioContext ?? window.webkitAudioContext,
-  fileStore: createAdhanFileStore(browserStorage("indexedDB")),
+  fileStore: createAdhanFileStore(adhanStorage),
   nativePlayback: platform.adhan,
   eventTarget: window,
   onChange: () => controller.refresh(),
@@ -262,17 +264,19 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
   const prayerMessages = prayerMessagesFor(preferences.locale);
   const adhanEnabled = enabled && playAdhan;
   if (bundledAdhan) {
+    adhanAudio.prepareSchedule(adhanEnabled && liveSchedule.adhanEvents.length > 0);
     const calls = adhanEnabled ? liveSchedule.adhanEvents.flatMap(({ name, instantMs }) => {
       const recording = adhanAudio.scheduledRecording(name);
       return recording ? [{ instantMs, recording }] : [];
     }) : [];
     bundledAdhan.update(calls);
-  }
-  const enteredThisMinute = platform.adhan && adhanEntryMinute === Math.floor(instantMs / 60_000);
-  const canPlay = adhanEnabled && !enteredThisMinute && !document.hidden && adhanAudio.canPlay(liveActive?.name);
-  if (!bundledAdhan?.manages(liveActive?.instantMs) && isAdhanDue(liveActive, instantMs, canPlay)) {
-    const { name, instantMs: prayerInstant } = liveActive;
-    adhanAudio.play(name, { deadline: prayerInstant + 60_000 });
+  } else if (liveActive) {
+    const { name, instantMs: startsAt } = liveActive;
+    const deadline = startsAt + 1_000;
+    const now = Date.now();
+    const enteredThisMinute = platform.adhan && adhanEntryMinute === Math.floor(now / 60_000);
+    const canPlay = adhanEnabled && now < deadline && !enteredThisMinute && !document.hidden && adhanAudio.canPlay(name);
+    if (isAdhanDue(liveActive, now, canPlay)) adhanAudio.play(name, { startsAt, deadline });
   }
   if (position !== previousPrayerPosition) {
     previousPrayerPosition = position;

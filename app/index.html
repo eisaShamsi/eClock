@@ -260,27 +260,12 @@
                 <label class="field">
                   <span id="adhan-recording-label">تسجيل الأذان</span>
                   <select id="adhan-recording" name="adhanRecordingId">
-                    <optgroup id="adhan-bundled-recordings" label="التسجيلات المضمّنة">
-                      <option value="makkah" selected>المسجد الحرام</option>
-                    </optgroup>
-                    <optgroup id="adhan-online-recordings" label="تسجيلات عبر الإنترنت"></optgroup>
-                    <optgroup id="adhan-imported-recordings" label="تسجيلات من جهازك">
-                      <option value="madinah">المسجد النبوي</option>
-                      <option value="azhar">الجامع الأزهر</option>
-                      <option value="jerusalem">المسجد الأقصى</option>
-                      <option value="alafasy">مشاري راشد العفاسي</option>
-                    </optgroup>
+                    <option value="ali-mulla">علي بن أحمد الملا</option>
+                    <option value="abdulmajeed-yahya">عبدالمجيد السريحي</option>
+                    <option value="mishary-alafasy" selected>مشاري راشد العفاسي</option>
                   </select>
                 </label>
-                <p id="adhan-local-note" class="adhan-file-note" hidden>أضف تسجيلاتك لتشغيلها دون اتصال ما دام eClock مفتوحًا.</p>
-                <p id="adhan-online-fallback" class="adhan-file-note" hidden>
-                  <span id="adhan-online-fallback-label">عند تعذّر الاتصال</span> ·
-                  <bdi id="adhan-online-fallback-recording"></bdi>
-                </p>
-                <p id="adhan-regular-fallback" class="adhan-file-note" hidden>
-                  <span id="adhan-regular-fallback-kind">الأذان المعتاد</span> ·
-                  <span id="adhan-regular-fallback-recording">المسجد الحرام، مكة المكرمة</span>
-                </p>
+                <p id="adhan-local-note" class="adhan-file-note" hidden>أضف التسجيل الناقص لجدولة الأذان بصوت هذا المؤذن.</p>
                 <div id="adhan-regular-file-group" class="adhan-file-group" role="group" aria-labelledby="adhan-regular-file-label" hidden>
                   <span id="adhan-regular-file-label">تسجيل الأذان المعتاد</span>
                   <div class="prayer-controls">
@@ -289,6 +274,7 @@
                       <span id="adhan-regular-file-choose">اختر ملفًا صوتيًا</span>
                     </label>
                     <button id="adhan-remove-regular" type="button" hidden>إزالة الملف</button>
+                    <a id="adhan-regular-file-source" target="_blank" rel="noopener noreferrer" hidden>فتح مصدر التسجيل</a>
                   </div>
                 </div>
                 <div id="adhan-fajr-file-group" class="adhan-file-group" role="group" aria-labelledby="adhan-fajr-file-label" hidden>
@@ -299,8 +285,8 @@
                       <span id="adhan-fajr-file-choose">اختر ملفًا صوتيًا</span>
                     </label>
                     <button id="adhan-remove-fajr" type="button" hidden>إزالة الملف</button>
+                    <a id="adhan-fajr-file-source" target="_blank" rel="noopener noreferrer" hidden>فتح مصدر التسجيل</a>
                   </div>
-                  <p id="adhan-fajr-fallback" class="adhan-file-note" hidden>يُستخدم تسجيل أذان الفجر بصوت أحمد خلف حتى تضيف تسجيلًا آخر.</p>
                 </div>
                 <p id="adhan-file-status" class="status" role="status" aria-atomic="true" dir="auto"></p>
                 <div id="adhan-previews" class="prayer-controls" hidden>
@@ -328,8 +314,6 @@
                 <summary id="app-privacy">سياسة الخصوصية</summary>
                 <p lang="ar" dir="rtl">لا يتطلب eClock حسابًا ولا يجمع معلومات شخصية. يُستخدم موقعك بعد موافقتك لحساب أوقات الشروق والغروب والصلاة والوقت المتبقي للصلاة القادمة، وتوجيه وجه القمر، وحساب بداية سهيل على جهازك. تُحفظ الإعدادات وتسجيلات الأذان التي تضيفها في التطبيق، وتستطيع إزالة التسجيلات من الإعدادات. لا يرسل eClock موقعك أو تسجيلاتك إلى خادم.</p>
                 <p lang="en" dir="ltr">eClock requires no account and collects no personal information. With your permission, it uses your location to calculate sunrise, sunset, and prayer times, show the next-prayer countdown, orient the Moon face, and calculate the start of Suhail on your device. Preferences and imported adhan recordings stay in the app. You can remove imported recordings in Settings. eClock sends neither your location nor your recordings to a server.</p>
-                <p lang="ar" dir="rtl">عند معاينة تسجيل من مجموعة «تسجيلات عبر الإنترنت» أو حلول موعد تشغيله، يتصل التطبيق بدار الإسلام لجلب التسجيل المختار. يتلقّى المضيف عنوان الإنترنت ضمن طلب الاتصال.</p>
-                <p lang="en" dir="ltr">When you preview an online adhan recording or it is due to play, eClock requests the selected audio from IslamHouse. The host receives your IP address as part of the connection.</p>
                 <p><a id="app-privacy-link" href="https://github.com/eisaShamsi/eClock/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener noreferrer">سياسة الخصوصية</a></p>
               </details>
             </div>

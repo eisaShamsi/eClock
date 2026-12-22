@@ -4,7 +4,7 @@ import { setImmediate } from "node:timers/promises";
 import { createBundledAdhanSchedule } from "../../app/js/prayer/bundled-adhan-schedule.js";
 
 const calls = [
-  { instantMs: Date.parse("2026-02-18T01:33:00Z"), recording: "adhan-fajr.mp3" },
+  { instantMs: Date.parse("2026-02-18T01:33:00Z"), recording: "adhan-mishary-alafasy-fajr.mp3" },
   { instantMs: Date.parse("2026-02-18T08:36:00Z"), recording: "adhan-islamhouse-034.mp3" },
 ];
 

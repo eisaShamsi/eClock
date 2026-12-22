@@ -40,7 +40,7 @@ test("numeral selection survives a new session independently of zone and time fo
     showPrayerTimes: false,
     showPrayerCountdown: false,
     playAdhan: false,
-    adhanRecordingId: "makkah",
+    adhanRecordingId: "mishary-alafasy",
     prayerCityId: null,
     hijriAdjustment: 0,
     clockStyle: "digital",
@@ -204,7 +204,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     showPrayerTimes: false,
     showPrayerCountdown: false,
     playAdhan: false,
-    adhanRecordingId: "makkah",
+    adhanRecordingId: "mishary-alafasy",
     prayerCityId: null,
     clockStyle: "digital",
     analogFace: "classic",
@@ -223,7 +223,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     calendar: {
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
       showPrayerTimes: false, showPrayerCountdown: false, playAdhan: false,
-      adhanRecordingId: "makkah", prayerCityId: null,
+      adhanRecordingId: "mishary-alafasy", prayerCityId: null,
     },
     display: {
       clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
@@ -440,7 +440,7 @@ test("all calendar modes save independently of the signed Hijri adjustment and o
   assert.deepEqual(record.calendar, {
     calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false,
     showDuror: false, showPrayerTimes: false, showPrayerCountdown: false, playAdhan: false,
-    adhanRecordingId: "makkah", prayerCityId: null,
+    adhanRecordingId: "mishary-alafasy", prayerCityId: null,
   });
 });
 
@@ -510,16 +510,57 @@ test("CAL-019 prayer countdown is saved as a separate, default-off preference", 
   assert.equal(createPreferences(storage).preferences.showPrayerCountdown, false);
 });
 
-test("legacy and invalid adhan recording preferences resolve to Makkah", () => {
-  for (const adhanRecordingId of [undefined, "default", "unsupported", "__proto__", 1]) {
-    const raw = JSON.stringify({ schemaVersion: 1, calendar: { playAdhan: true, adhanRecordingId } });
-    const storage = storedPreferences(raw);
+test("saved Adhan IDs migrate without changing other stored settings", () => {
+  const replacements = [
+    ["islamhouse-008", "ali-mulla"], ["islamhouse-038", "mishary-alafasy"], ["alafasy", "mishary-alafasy"],
+    ["makkah", "mishary-alafasy"], ["islamhouse-035", "mishary-alafasy"], ["madinah", "mishary-alafasy"],
+    ["azhar", "mishary-alafasy"], ["jerusalem", "mishary-alafasy"], ["__proto__", "mishary-alafasy"], [1, "mishary-alafasy"],
+  ];
+  for (const [oldId, newId] of replacements) {
+    const original = {
+      schemaVersion: 1,
+      locale: "ar",
+      clock: { timeZoneChoice: "Asia/Dubai", unrelated: "kept" },
+      calendar: { playAdhan: true, adhanRecordingId: oldId, prayerCityId: "292968", extra: [1, 2] },
+      display: { theme: "amber", layout: "calendar-first" },
+      alarms: [{ unrelated: "unchanged" }],
+    };
+    const storage = storedPreferences(JSON.stringify(original));
     const settings = createPreferences(storage);
 
-    assert.equal(settings.preferences.adhanRecordingId, "makkah");
+    assert.equal(settings.preferences.adhanRecordingId, newId);
     assert.equal(settings.preferences.playAdhan, true);
-    assert.equal(storage.getItem(PREFERENCES_KEY), raw);
+    assert.equal(settings.preferences.prayerCityId, "292968");
+    assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), {
+      ...original,
+      calendar: { ...original.calendar, adhanRecordingId: newId },
+    });
   }
+});
+
+test("Adhan migration retries a failed write and leaves absent or newer schemas alone", () => {
+  for (const original of [
+    '{"schemaVersion":1,"calendar":{"playAdhan":true}}',
+    '{"schemaVersion":2,"calendar":{"adhanRecordingId":"islamhouse-038"}}',
+  ]) {
+    const storage = storedPreferences(original);
+    assert.equal(createPreferences(storage).preferences.adhanRecordingId, "mishary-alafasy");
+    assert.equal(storage.getItem(PREFERENCES_KEY), original);
+  }
+
+  const original = '{"schemaVersion":1,"calendar":{"adhanRecordingId":"islamhouse-038"}}';
+  const storage = storedPreferences(original);
+  const setItem = storage.setItem;
+  storage.setItem = () => { throw new Error("Storage is unavailable"); };
+  const settings = createPreferences(storage);
+  assert.equal(settings.preferences.adhanRecordingId, "mishary-alafasy");
+  assert.equal(settings.unsaved, true);
+  assert.equal(storage.getItem(PREFERENCES_KEY), original);
+
+  storage.setItem = setItem;
+  settings.sync();
+  assert.equal(settings.unsaved, false);
+  assert.equal(JSON.parse(storage.getItem(PREFERENCES_KEY)).calendar.adhanRecordingId, "mishary-alafasy");
 });
 
 test("adhan recordings persist with calendar preferences independently of playback and city", () => {
@@ -528,7 +569,7 @@ test("adhan recordings persist with calendar preferences independently of playba
   settings.update("prayerCityId", "292968");
   settings.update("timeZoneChoice", "Asia/Dubai");
 
-  for (const adhanRecordingId of ["makkah", "islamhouse-034", "madinah", "azhar", "jerusalem", "alafasy"]) {
+  for (const adhanRecordingId of ["ali-mulla", "abdulmajeed-yahya", "mishary-alafasy"]) {
     settings.update("adhanRecordingId", adhanRecordingId);
     const restored = createPreferences(storage).preferences;
     assert.equal(restored.adhanRecordingId, adhanRecordingId);
@@ -541,10 +582,10 @@ test("adhan recordings persist with calendar preferences independently of playba
   }
 
   settings.update("playAdhan", true);
-  assert.equal(createPreferences(storage).preferences.adhanRecordingId, "alafasy");
+  assert.equal(createPreferences(storage).preferences.adhanRecordingId, "mishary-alafasy");
   settings.update("adhanRecordingId", "unsupported");
   const restored = createPreferences(storage).preferences;
-  assert.equal(restored.adhanRecordingId, "makkah");
+  assert.equal(restored.adhanRecordingId, "mishary-alafasy");
   assert.equal(restored.playAdhan, true);
 });
 
@@ -605,7 +646,7 @@ test("restoring defaults replaces the settings record in one write", () => {
     schemaVersion: 1,
     locale: "en-US",
     display: { theme: "light", layout: "calendar-first" },
-    calendar: { showPrayerTimes: true, playAdhan: true, adhanRecordingId: "makkah" },
+    calendar: { showPrayerTimes: true, playAdhan: true, adhanRecordingId: "mishary-alafasy" },
   }));
   const originalSetItem = storage.setItem;
   const writes = [];

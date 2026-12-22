@@ -1054,7 +1054,8 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       if (typeof adhan?.postMessage !== "function" || window.eClockNative.bundledAdhanScheduler !== true) {
         throw new Error("The native adhan bridge did not load");
       }
-      const recordings = ["adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-islamhouse-035.mp3"];
+      const recordings = ["adhan-ali-mulla-regular.mp3", "adhan-abdulmajeed-yahya-fajr.mp3",
+        "adhan-mishary-alafasy-regular.mp3", "adhan-mishary-alafasy-fajr.mp3"];
       for (const [index, recording] of recordings.entries()) {
         const token = index + 1;
         const result = await bounded(adhan.postMessage({ action: "play", recording, token }));
@@ -1062,7 +1063,10 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (!result.ok || !stop.ok) throw new Error("Could not play and stop " + recording);
       }
       const nextMinute = (Math.floor(Date.now() / 60_000) + 1) * 60_000;
-      for (const recording of ["adhan.mp3", "adhan-madinah.mp3", "adhan-islamhouse-037.mp3", "https://example.com/adhan.mp3"]) {
+      const retiredRecordings = ["adhan.mp3", "adhan-madinah.mp3", "adhan-makkah.mp3", "adhan-fajr.mp3",
+        ...["008", "010", "017", "019", "024", "031", "033", "034", "035", "037", "038"]
+          .map(id => `adhan-islamhouse-${id}.mp3`), "https://example.com/adhan.mp3"];
+      for (const recording of retiredRecordings) {
         const removed = await bounded(adhan.postMessage({ action: "play", recording, token: recordings.length + 1 }));
         const removedCall = await bounded(adhan.postMessage({
           action: "schedule", calls: [{ instantMs: nextMinute, recording }],
@@ -1075,7 +1079,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         localStorage.setItem(settingsKey, JSON.stringify({
           ...settings, schemaVersion: 1,
           calendar: { ...settings.calendar, showPrayerTimes: true, playAdhan: true,
-            adhanRecordingId: "default", prayerCityId: "292968" },
+            adhanRecordingId: "mishary-alafasy", prayerCityId: "292968" },
         }));
         reloadSettings();
         let planned;
@@ -1088,7 +1092,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         if (!document.getElementById("adhan-enable-audio").hidden
             || document.getElementById("adhan-preview-regular").hidden
             || document.getElementById("adhan-preview-fajr").hidden) {
-          throw new Error("Saved adhan settings still require a browser audio gesture");
+          throw new Error("Adhan preview did not match the available recordings");
         }
       } finally {
         if (savedSettings === null) localStorage.removeItem(settingsKey);
@@ -1096,48 +1100,132 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         reloadSettings();
       }
 
+      const stopAdhan = document.getElementById("adhan-stop");
+      const scheduledStatus = () => bounded(adhan.postMessage({ action: "scheduledStatus", smoke: true }));
+      const scheduleAdhan = (calls, retrySinceMs) => bounded(adhan.postMessage({
+        action: "schedule", smoke: true, calls, ...(retrySinceMs === undefined ? {} : { retrySinceMs }),
+      }));
+      const resetScheduled = async () => {
+        const state = await bounded(adhan.postMessage({ action: "resetScheduledSmokeState", smoke: true }));
+        if (!state.ok || state.armed || state.playing || state.pendingCount !== 0) {
+          throw new Error("Could not reset the native adhan smoke plan");
+        }
+      };
+      const verifyScheduledOnset = async recording => {
+        const instantMs = Date.now() + 2_200;
+        const plan = await scheduleAdhan([{ instantMs, recording }]);
+        if (!plan.ok || plan.playing) throw new Error("Could not schedule the native adhan");
+        const deadline = performance.now() + 4_000;
+        let armedLeadMs = null;
+        let firstProgress, secondProgress;
+        while (performance.now() < deadline) {
+          const state = await scheduledStatus();
+          if (!Number.isFinite(state.sampledAtMs) || !Number.isFinite(state.audioSeconds)) {
+            throw new Error("Native adhan status did not contain a timestamped playhead");
+          }
+          if (state.sampledAtMs < instantMs) {
+            if (state.playing || state.audioSeconds > 0.005 || !stopAdhan.hidden) {
+              throw new Error("The native adhan started before its scheduled instant");
+            }
+            if (state.armed && armedLeadMs === null) {
+              armedLeadMs = Math.round(instantMs - state.sampledAtMs);
+            }
+          } else if (state.playing && state.recording === recording && state.audioSeconds > 0.02) {
+            if (!firstProgress) firstProgress = state;
+            else if (state.sampledAtMs > firstProgress.sampledAtMs
+                && state.audioSeconds > firstProgress.audioSeconds + 0.02) {
+              secondProgress ??= state;
+            }
+            if (secondProgress && !stopAdhan.hidden) break;
+          }
+          await new Promise(resolve => setTimeout(resolve, 25));
+        }
+        if (armedLeadMs === null || armedLeadMs <= 0) {
+          throw new Error("The native adhan was not armed with a stationary playhead before its scheduled instant");
+        }
+        if (!firstProgress || !secondProgress || stopAdhan.hidden) {
+          throw new Error("The selected recording did not advance its native playhead or expose Stop");
+        }
+        const progressObservedMs = Math.round(firstProgress.sampledAtMs - instantMs);
+        // Extrapolate to zero from adjacent native wall-clock and playhead samples, independently of play() returning.
+        const estimates = [firstProgress, secondProgress].map(sample => sample.sampledAtMs - sample.audioSeconds * 1_000 - instantMs);
+        const latencyMs = Math.round((estimates[0] + estimates[1]) / 2);
+        if (progressObservedMs < 0 || progressObservedMs >= 1_000 || latencyMs < -100 || latencyMs >= 1_000) {
+          throw new Error(`Native adhan onset was outside the first second: estimated ${latencyMs}ms, observed ${progressObservedMs}ms`);
+        }
+        return { armedLeadMs, latencyMs, progressObservedMs };
+      };
+      const stopScheduledAdhan = async () => {
+        stopAdhan.click();
+        for (let index = 0; index < 20; index++) {
+          const state = await scheduledStatus();
+          if (stopAdhan.hidden && !state.playing && !state.armed && state.audioSeconds === 0) return;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        throw new Error("Stop did not end the scheduled adhan");
+      };
+      let bundledOnset, importedOnset;
       checkpoint("adhan-scheduled");
       try {
-        const stopAdhan = document.getElementById("adhan-stop");
-        const plan = await bounded(adhan.postMessage({ action: "schedule", smoke: true, simulateOnlineUnavailable: true,
-          calls: [{ instantMs: Date.now() + 1_200, recording: "adhan-islamhouse-019.mp3" }] }));
-        if (!plan.ok || plan.playing) throw new Error("Could not arm the native timer for online Fajr");
-        let state;
-        for (let index = 0; index < 38; index++) {
-          await new Promise(resolve => setTimeout(resolve, 100));
-          state = await bounded(adhan.postMessage({ action: "scheduledStatus", smoke: true }));
-          if (state.playing && state.audioSeconds > 0.08 && !stopAdhan.hidden) break;
-        }
-        if (!state.playing || state.audioSeconds <= 0.08 || state.recording !== "adhan-fajr.mp3" || stopAdhan.hidden) {
-          throw new Error("The native timer did not fall back to the bundled Fajr recording or expose Stop");
-        }
+        const recording = "adhan-mishary-alafasy-fajr.mp3";
+        await resetScheduled();
+        bundledOnset = await verifyScheduledOnset(recording);
         checkpoint("adhan-interrupt");
         const paused = await bounded(adhan.postMessage({ action: "simulateScheduledInterruption", smoke: true, began: true }));
         await new Promise(resolve => setTimeout(resolve, 200));
-        const stillPaused = await bounded(adhan.postMessage({ action: "scheduledStatus", smoke: true }));
+        const stillPaused = await scheduledStatus();
         if (!paused.interrupted || !stillPaused.interrupted || stopAdhan.hidden
             || Math.abs(stillPaused.audioSeconds - paused.audioSeconds) > 0.05) {
-          throw new Error("An audio interruption did not pause the scheduled Fajr playback");
+          throw new Error("An audio interruption did not pause the scheduled adhan playback");
         }
         checkpoint("adhan-resume");
         await bounded(adhan.postMessage({ action: "simulateScheduledInterruption", smoke: true, began: false }));
+        let state;
         for (let index = 0; index < 25; index++) {
           await new Promise(resolve => setTimeout(resolve, 100));
-          state = await bounded(adhan.postMessage({ action: "scheduledStatus", smoke: true }));
+          state = await scheduledStatus();
           if (state.playing && state.audioSeconds > paused.audioSeconds + 0.08) break;
         }
         if (!state.playing || state.interrupted || state.audioSeconds <= paused.audioSeconds + 0.08
-            || state.recording !== "adhan-fajr.mp3" || stopAdhan.hidden) {
+            || state.recording !== recording || stopAdhan.hidden) {
           throw new Error("The scheduled adhan did not resume from its interrupted position");
         }
-        stopAdhan.click();
-        for (let index = 0; index < 20; index++) {
-          if (stopAdhan.hidden) break;
-          await new Promise(resolve => setTimeout(resolve, 100));
+        await stopScheduledAdhan();
+
+        checkpoint("adhan-expired");
+        await resetScheduled();
+        await scheduleAdhan([]);
+        const retrySinceMs = Date.now();
+        const expiredCall = { instantMs: retrySinceMs + 100, recording };
+        await new Promise(resolve => setTimeout(resolve, 1_250));
+        const expiredPlan = await scheduleAdhan([expiredCall], retrySinceMs);
+        const quiet = await scheduledStatus();
+        if (!expiredPlan.ok || quiet.sampledAtMs < expiredCall.instantMs + 1_000
+            || quiet.armed || quiet.playing || quiet.pendingCount !== 0 || quiet.audioSeconds !== 0 || !stopAdhan.hidden) {
+          throw new Error("A retried adhan started or stayed pending after its first second had expired");
         }
-        if (!stopAdhan.hidden) throw new Error("Stop did not end the scheduled adhan");
+
+        checkpoint("adhan-imported-scheduled");
+        await resetScheduled();
+        const response = await bounded(fetch(new URL(`./assets/audio/${recording}`, location.href)));
+        if (!response.ok) throw new Error("Could not load the local recording used for the import");
+        const file = await bounded(response.blob());
+        const audio = await bounded(new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(",") + 1));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        }));
+        const imported = await bounded(adhan.postMessage({ action: "prepareScheduledAudio", files: { fajr: audio } }));
+        const importedRecording = imported.recordings?.fajr;
+        if (!imported.ok || typeof importedRecording !== "string" || !importedRecording || importedRecording === recording) {
+          throw new Error("Native adhan did not register the imported recording under its own identifier");
+        }
+        importedOnset = await verifyScheduledOnset(importedRecording);
+        await stopScheduledAdhan();
       } finally {
         await bounded(adhan.postMessage({ action: "schedule", calls: [] }));
+        await resetScheduled();
       }
 
       checkpoint("assets");
@@ -1167,18 +1255,42 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
 
       checkpoint("file-store-module");
       const moduleURL = new URL("./js/prayer/adhan-file-store.js", location.href).href;
-      const { createAdhanFileStore } = await bounded(import(moduleURL));
-      checkpoint("indexed-db-write");
+      const { createAdhanFileStore, purgeLegacyAdhanFiles } = await bounded(import(moduleURL));
       await bounded((async () => {
-        const recordings = createAdhanFileStore(indexedDB);
+        checkpoint("indexed-db-legacy");
+        const legacyName = "eclock-adhan-files";
+        const legacyDatabase = await new Promise((resolve, reject) => {
+          const request = indexedDB.open(legacyName, 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("recordings");
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
         try {
-          await recordings.write(storageKey, "regular", new Blob(["check"], { type: "audio/mpeg" }));
+          await new Promise((resolve, reject) => {
+            const transaction = legacyDatabase.transaction("recordings", "readwrite");
+            transaction.oncomplete = resolve;
+            transaction.onabort = () => reject(transaction.error ?? new Error("Legacy seed failed"));
+            transaction.objectStore("recordings").put(new Blob(["retired"], { type: "audio/mpeg" }), ["madinah", "regular"]);
+          });
+        } finally {
+          legacyDatabase.close();
+        }
+        if (!await purgeLegacyAdhanFiles(indexedDB)) throw new Error("The legacy adhan database was not deleted");
+        if (typeof indexedDB.databases === "function" && (await indexedDB.databases()).some(db => db.name === legacyName)) {
+          throw new Error("The legacy adhan database remains after purge");
+        }
+
+        checkpoint("indexed-db-write");
+        const fileStore = createAdhanFileStore(indexedDB);
+        if ((await fileStore.read("madinah")).regular !== null) throw new Error("A retired recording survived migration");
+        try {
+          await fileStore.write(storageKey, "regular", new Blob(["check"], { type: "audio/mpeg" }));
           checkpoint("indexed-db-read");
-          const { regular } = await recordings.read(storageKey);
+          const { regular } = await fileStore.read(storageKey);
           if (!regular || await regular.text() !== "check") throw new Error("IndexedDB Blob did not round-trip");
         } finally {
           checkpoint("indexed-db-cleanup");
-          await recordings.write(storageKey, "regular", null);
+          await fileStore.write(storageKey, "regular", null);
         }
       })(), 15_000);
 
@@ -1187,7 +1299,14 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         locale: document.documentElement.lang, localStorage: true, indexedDB: true,
         nativeDisplayFit: true, nativeHeaderControls: true, nativeAlarm: true, nativeAdhan: true,
         nativeGuidedAccessStatus: true, nativePhotoScreensaver: true, nativeAppControlsProtection: true,
-        nativeScheduledAdhan: true, nativeAnalogClock: true, nativeDisplayOrientation: true, nativeQuartzTick: true,
+        nativeScheduledAdhan: true, nativeScheduledAdhanLatencyMs: bundledOnset.latencyMs,
+        nativeScheduledAdhanArmedLeadMs: bundledOnset.armedLeadMs,
+        nativeScheduledAdhanProgressObservedMs: bundledOnset.progressObservedMs,
+        nativeImportedScheduledAdhan: true, nativeImportedScheduledAdhanLatencyMs: importedOnset.latencyMs,
+        nativeImportedScheduledAdhanArmedLeadMs: importedOnset.armedLeadMs,
+        nativeImportedScheduledAdhanProgressObservedMs: importedOnset.progressObservedMs,
+        nativeExpiredScheduledAdhanIgnored: true,
+        nativeAnalogClock: true, nativeDisplayOrientation: true, nativeQuartzTick: true,
         nativeAstronomy: true
       };
     } catch (error) {

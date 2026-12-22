@@ -43,15 +43,16 @@ export function createNativeAdhanAudio(send, eventTarget, onChange) {
 
   async function start(pending, payload, attempt = 0) {
     if (playback !== pending) return;
-    const { token, deadline } = pending;
+    const { token, startsAt, deadline } = pending;
     const now = Date.now();
-    if (deadline !== undefined && (now < deadline - 60_000 || now >= deadline)) {
+    if (deadline !== undefined && (now < (startsAt ?? deadline - 60_000) || now >= deadline)) {
       fail(pending);
       return;
     }
 
     try {
       const response = await send({ action: "play", token, ...payload,
+        ...(startsAt === undefined ? {} : { startsAt }),
         ...(deadline === undefined ? {} : { deadline }) });
       if (playback !== pending) return;
       if (response?.ok === true) {
@@ -78,10 +79,27 @@ export function createNativeAdhanAudio(send, eventTarget, onChange) {
       const payload = await recordingPayload(recording);
       return (await send({ action: "validate", ...payload }))?.ok === true;
     },
-    async play(recording, preview, deadline) {
+    async prepareScheduledAudio(files, isCurrent) {
+      const encoded = Object.fromEntries(await Promise.all(Object.entries(files).map(async ([kind, file]) => {
+        const { audio } = await recordingPayload(file);
+        return [kind, audio];
+      })));
+      if (!isCurrent()) return null;
+      const response = await send({ action: "prepareScheduledAudio", files: encoded });
+      if (response?.ok !== true) return null;
+
+      const recordings = {};
+      for (const kind of Object.keys(files)) {
+        const id = response.recordings?.[kind];
+        if (typeof id !== "string" || id === "") return null;
+        recordings[kind] = id;
+      }
+      return recordings;
+    },
+    async play(recording, { preview, startsAt, deadline }) {
       if (preview && playback && !playback.preview) return;
       stop();
-      const pending = { token: ++nextToken, preview, deadline };
+      const pending = { token: ++nextToken, preview, startsAt, deadline };
       playback = pending;
       failed = false;
       try {

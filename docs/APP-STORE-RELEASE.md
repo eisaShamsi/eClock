@@ -6,7 +6,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ## Release status
 
-The first public release is Version 1.0. The current draft uses Apple’s version string `1.0.0` and build number `19`. The draft remains in review and its physical adhan timing is pending. The cause of the previously reported delay remains unverified on the physical iPad. [Apple bundle version format](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring)
+The first public release is Version 1.0. The current draft uses Apple’s version string `1.0.0` and build number `20`. The draft remains in review and its physical adhan timing is pending. The cause of the previously reported delay remains unverified on the physical iPad. [Apple bundle version format](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring)
 
 The planned release targets iPad only and requires iPadOS 17 or later. The acceptance matrix includes a legacy iPad Pro on iPadOS 17.7.11 and an iPad on a newer supported release. The Xcode target uses bundle identifier `ae.eisashamsi.eclock`. The owner confirmed the TestFlight upload of `0.5.0 (2)`, working alarm playback in build 6, and improved behavior in build 9. Signing, upload, and full physical iPad acceptance for this draft remain pending.
 

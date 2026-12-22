@@ -293,8 +293,12 @@ jobs:
           assert smoke["nativeStayAwake"] is True, smoke
           assert smoke["nativeAlarm"] is True, smoke
           assert smoke["nativeAdhan"] is True, smoke
-          assert smoke["nativeScheduledAdhan"] is True, smoke
-          assert 0 <= smoke["nativeScheduledAdhanLatencyMs"] <= 2_500, smoke
+          for schedule in ("nativeScheduledAdhan", "nativeImportedScheduledAdhan"):
+              assert smoke[schedule] is True, smoke
+              assert 0 < smoke[f"{schedule}ArmedLeadMs"], smoke
+              assert 0 <= smoke[f"{schedule}ProgressObservedMs"] < 1_000, smoke
+              assert -100 <= smoke[f"{schedule}LatencyMs"] < 1_000, smoke
+          assert smoke["nativeExpiredScheduledAdhanIgnored"] is True, smoke
           assert smoke["nativeAstronomy"] is True, smoke
           assert smoke["nativeGuidedAccessStatus"] is True, smoke
           assert smoke["nativePhotoScreensaver"] is True, smoke

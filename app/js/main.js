@@ -264,17 +264,19 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
   const prayerMessages = prayerMessagesFor(preferences.locale);
   const adhanEnabled = enabled && playAdhan;
   if (bundledAdhan) {
+    adhanAudio.prepareSchedule(adhanEnabled && liveSchedule.adhanEvents.length > 0);
     const calls = adhanEnabled ? liveSchedule.adhanEvents.flatMap(({ name, instantMs }) => {
       const recording = adhanAudio.scheduledRecording(name);
       return recording ? [{ instantMs, recording }] : [];
     }) : [];
     bundledAdhan.update(calls);
-  }
-  const enteredThisMinute = platform.adhan && adhanEntryMinute === Math.floor(instantMs / 60_000);
-  const canPlay = adhanEnabled && !enteredThisMinute && !document.hidden && adhanAudio.canPlay(liveActive?.name);
-  if (!bundledAdhan?.manages(liveActive?.instantMs) && isAdhanDue(liveActive, instantMs, canPlay)) {
-    const { name, instantMs: prayerInstant } = liveActive;
-    adhanAudio.play(name, { deadline: prayerInstant + 60_000 });
+  } else if (liveActive) {
+    const { name, instantMs: startsAt } = liveActive;
+    const deadline = startsAt + 1_000;
+    const now = Date.now();
+    const enteredThisMinute = platform.adhan && adhanEntryMinute === Math.floor(now / 60_000);
+    const canPlay = adhanEnabled && now < deadline && !enteredThisMinute && !document.hidden && adhanAudio.canPlay(name);
+    if (isAdhanDue(liveActive, now, canPlay)) adhanAudio.play(name, { startsAt, deadline });
   }
   if (position !== previousPrayerPosition) {
     previousPrayerPosition = position;

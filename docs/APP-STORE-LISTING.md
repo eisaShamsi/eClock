@@ -4,7 +4,7 @@
 
 Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
-هذه مسودة لأول إصدار رسمي **Version 1.0** ولبناء TestFlight `1.0.0 (19)`. في App Store Connect اختر **Arabic** و**English (U.S.)**. استخدم نصوص الحقول أدناه كنص عادي.
+هذه مسودة لأول إصدار رسمي **Version 1.0** ولبناء TestFlight `1.0.0 (20)`. في App Store Connect اختر **Arabic** و**English (U.S.)**. استخدم نصوص الحقول أدناه كنص عادي.
 
 ## صفحة المتجر — العربية (`ar`)
 
@@ -66,11 +66,11 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 alarm,analog,digital,hijri,gregorian,prayer,adhan,seasonal,offline
 
-## TestFlight — What to Test — البناء `1.0.0 (19)`
+## TestFlight — What to Test — البناء `1.0.0 (20)`
 
 ### العربية
 
-1. بعد تثبيت البناء، افصل Wi-Fi والاتصال الخلوي إن وُجد. افتح eClock من الشاشة الرئيسية وتحقّق من ظهور الإصدار 1.0.0 (19) في «الإعدادات ← حول eClock».
+1. بعد تثبيت البناء، افصل Wi-Fi والاتصال الخلوي إن وُجد. افتح eClock من الشاشة الرئيسية وتحقّق من ظهور الإصدار 1.0.0 (20) في «الإعدادات ← حول eClock».
 2. افتح «الإعدادات ← العرض»، وبدّل بين الساعة الرقمية والتناظرية. جرّب الوجوه الثلاثة وتحقّق من أن أول وجه عقربي هو «كلاسيكي». أدر iPad بين الوضعين العمودي والأفقي وتحقّق من وضوح الساعة والتاريخ والتقويم وزر المنبّه.
 3. عطّل إظهار الثواني في الساعة الرقمية، ثم انتقل إلى التناظرية. تحقّق من تقدّم عقرب الثواني خطوة كل ثانية في الوجوه الثلاثة. فعّل «صوت دقات الساعة» واسمعه من السماعة. ارجع إلى الرقمية وتحقّق من بقاء تفضيلها محفوظًا. تحقّق من أولوية الأذان والمنبّه عند تشغيلهما.
 4. اختر مدينة من **الإعدادات ← الموقع**. دون اتصال، عاين الأذان المعتاد بصوت علي بن أحمد الملا، وأذان الفجر بصوت عبدالمجيد السريحي، والتسجيلين بصوت مشاري راشد العفاسي. فعّل الأذان وابقَ في التطبيق إلى أن يحين وقت صلاة. دوّن موعد إضاءة الخانة وبدء الصوت. جرّب إضافة ملف شخصي لفجر الملا أو للأذان المعتاد للسريحي. تحقّق من بقائه بعد إعادة الفتح ومن إمكانية إزالته.
@@ -79,7 +79,7 @@ alarm,analog,digital,hijri,gregorian,prayer,adhan,seasonal,offline
 
 ### English (U.S.)
 
-1. Once the build is installed, turn off Wi-Fi and cellular data if available. Open eClock from the Home Screen and confirm version 1.0.0 (19) in Settings → About eClock.
+1. Once the build is installed, turn off Wi-Fi and cellular data if available. Open eClock from the Home Screen and confirm version 1.0.0 (20) in Settings → About eClock.
 2. In Settings → Display, switch between Digital and Analog. Try all three faces and confirm that Classic is the first analog face. Rotate the iPad and check that the clock, date, calendar, and Alarm button are easy to read and use.
 3. Turn off Show seconds in Digital, then switch to Analog. Check that the seconds hand advances one step per second on all three faces. Enable Clock ticking sound and listen through the speaker. Switch back to Digital to verify that it remembers its own seconds setting. Check that an alarm or adhan takes precedence over the tick.
 4. Choose a city in **Settings → Location**. Offline, preview Al-Mulla’s regular call, Al-Surayhi’s Fajr, and both Alafasy calls. Enable adhan and keep the app foregrounded through a prayer time. Record the tile highlight and audible start. Add a personal file for Al-Mulla’s Fajr or Al-Surayhi’s regular call. Reopen the app offline and verify that the file persists and can be removed.

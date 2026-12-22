@@ -4,7 +4,7 @@ eClock تطبيق مفتوح المصدر لأجهزة iPad يحوّل الجه�
 
 ## حالة المشروع
 
-يستهدف الإصدار **App Store لأجهزة iPad بنظام iPadOS 17 أو أحدث**. تتضمن خطة القبول جهاز iPad Pro قديمًا يعمل بنظام iPadOS 17.7.11. أفاد المالك بتحسّن البناء التاسع بعد تجربته. مسودة أول إصدار رسمي **Version 1.0** هو `1.0.0 (19)`، ويخضع لقبول على iPad فعلي قبل النشر. [خطة إصدار App Store](docs/APP-STORE-RELEASE.md) · [خطة الاختبار](docs/TEST-PLAN.md)
+يستهدف الإصدار **App Store لأجهزة iPad بنظام iPadOS 17 أو أحدث**. تتضمن خطة القبول جهاز iPad Pro قديمًا يعمل بنظام iPadOS 17.7.11. أفاد المالك بتحسّن البناء التاسع بعد تجربته. مسودة أول إصدار رسمي **Version 1.0** هو `1.0.0 (20)`، ويخضع لقبول على iPad فعلي قبل النشر. [خطة إصدار App Store](docs/APP-STORE-RELEASE.md) · [خطة الاختبار](docs/TEST-PLAN.md)
 
 يستخدم هذا البناء المراجعة `a35b13f` من Hijri Calendar. اعتمدنا دورة التقويم الهجري الحسابي المحدّثة ونموذج حساب مواقيت الصلاة، وراجعنا بيانات ديرة الدرور ومعادلة سهيل مقابل المصدر المحدّث. تعمل الحسابات على الجهاز دون اتصال. [حالة مصدر الحساب](docs/APP-STORE-RELEASE.md#release-status)
 
@@ -68,7 +68,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 eClock is an open-source iPad clock and calendar that gives older and current iPads a second use as a bedside or wall clock. Inspired by the functional simplicity of the Seiko DL212B, it defaults to Arabic and bundles the resources it needs to run offline after installation.
 
-The planned distribution is the App Store for **iPadOS 17 and later**, with a legacy iPad Pro on iPadOS 17.7.11 in the acceptance matrix. The owner reported improvements after testing build 9. Version 1.0 is the first public release. The current draft is build `1.0.0 (19)`, with iPad hardware acceptance pending. [App Store release plan](docs/APP-STORE-RELEASE.md) · [Test plan](docs/TEST-PLAN.md)
+The planned distribution is the App Store for **iPadOS 17 and later**, with a legacy iPad Pro on iPadOS 17.7.11 in the acceptance matrix. The owner reported improvements after testing build 9. Version 1.0 is the first public release. The current draft is build `1.0.0 (20)`, with iPad hardware acceptance pending. [App Store release plan](docs/APP-STORE-RELEASE.md) · [Test plan](docs/TEST-PLAN.md)
 
 This build uses Hijri Calendar revision `a35b13f`. It updates the tabular Hijri date cycle and the calculated prayer model, and verifies the Dirat Al-Duror and Suhail reference data against the supplied source. Calculations run offline on the device. [Calculation source status](docs/APP-STORE-RELEASE.md#release-status)
 

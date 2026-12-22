@@ -19,9 +19,10 @@ function createHarness(send = async () => ({ ok: true }), fileStore = { read: as
   return { audio, eventTarget, requests };
 }
 
-function mockFileReader(t) {
+function mockFileReader(t, beforeRead = () => {}) {
   globalThis.FileReader = class extends EventTarget {
     async readAsDataURL(blob) {
+      await beforeRead(blob);
       const bytes = Buffer.from(await blob.arrayBuffer());
       this.result = `data:${blob.type};base64,${bytes.toString("base64")}`;
       this.dispatchEvent(new Event("load"));
@@ -93,20 +94,22 @@ test("a file added to an empty slot stays with the selected voice after reopenin
   assert.equal(reopened.audio.scheduledRecording("fajr"), null);
 });
 
-test("each complete pair routes Fajr and the four regular prayers to the same voice", async (t) => {
+test("the native schedule uses the complete selected voice after registering any imported slot", async (t) => {
   mockFileReader(t);
-  const prayers = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
-  const imported = (text) => new Blob([text], { type: "audio/mpeg" });
+  const aliFajr = new Blob(["Ali Fajr"], { type: "audio/mpeg" });
+  const surayhiRegular = new Blob(["Al-Surayhi regular"], { type: "audio/mpeg" });
   const cases = [
-    ["ali-mulla", { fajr: imported("Ali Fajr") },
-      { audio: Buffer.from("Ali Fajr").toString("base64") }, { recording: "adhan-ali-mulla-regular.mp3" }],
-    ["abdulmajeed-yahya", { regular: imported("Al-Surayhi regular") },
-      { recording: "adhan-abdulmajeed-yahya-fajr.mp3" }, { audio: Buffer.from("Al-Surayhi regular").toString("base64") }],
-    ["mishary-alafasy", {},
-      { recording: "adhan-mishary-alafasy-fajr.mp3" }, { recording: "adhan-mishary-alafasy-regular.mp3" }],
+    { profile: "ali-mulla", files: { fajr: aliFajr }, fajr: "native-ali-fajr", regular: "adhan-ali-mulla-regular.mp3" },
+    { profile: "abdulmajeed-yahya", files: { regular: surayhiRegular },
+      fajr: "adhan-abdulmajeed-yahya-fajr.mp3", regular: "native-surayhi-regular" },
+    { profile: "mishary-alafasy", files: {},
+      fajr: "adhan-mishary-alafasy-fajr.mp3", regular: "adhan-mishary-alafasy-regular.mp3" },
   ];
-  for (const [profile, files, fajr, regular] of cases) {
-    const { audio, requests } = createHarness(undefined, {
+  for (const { profile, files, fajr, regular } of cases) {
+    const importedKind = Object.keys(files)[0];
+    const { audio, requests } = createHarness(async () => ({
+      ok: true, recordings: { [importedKind]: importedKind === "fajr" ? fajr : regular },
+    }), {
       async read(id) {
         assert.equal(id, profile);
         return { regular: null, fajr: null, ...files };
@@ -114,21 +117,68 @@ test("each complete pair routes Fajr and the four regular prayers to the same vo
     });
     audio.select(profile);
     await setImmediate();
+    audio.prepareSchedule(true);
+    if (importedKind) {
+      assert.equal(audio.status, "adhanActivating", profile);
+      assert.equal(audio.scheduledRecording("fajr"), null);
+      assert.equal(audio.scheduledRecording("dhuhr"), null);
+    }
+    await setImmediate();
+    audio.prepareSchedule(true);
     assert.equal(audio.status, "adhanReady", profile);
-    for (const prayer of prayers) {
-      const expected = prayer === "fajr" ? fajr : regular;
-      assert.equal(audio.canPlay(prayer), true, `${profile}: ${prayer}`);
-      assert.equal(audio.scheduledRecording(prayer), expected.recording ?? null);
-      audio.play(prayer);
-      await setImmediate();
-      const { action, token, ...payload } = requests.at(-1);
-      assert.equal(action, "play");
-      assert.equal(token, prayers.indexOf(prayer) + 1);
-      assert.deepEqual(payload, expected, `${profile}: ${prayer}`);
+    assert.equal(audio.scheduledRecording("fajr"), fajr);
+    for (const prayer of ["dhuhr", "asr", "maghrib", "isha"]) {
+      assert.equal(audio.scheduledRecording(prayer), regular);
     }
     assert.equal(audio.scheduledRecording("sunrise"), null);
     assert.equal(audio.canPlay("sunrise"), false);
+    const expected = importedKind ? [{ action: "prepareScheduledAudio", files: {
+      [importedKind]: Buffer.from(await files[importedKind].arrayBuffer()).toString("base64"),
+    } }] : [];
+    assert.deepEqual(requests, expected);
   }
+});
+
+test("a stale selected recording cannot register after its file serialization finishes", async (t) => {
+  const ali = new Blob(["Ali Fajr"], { type: "audio/mpeg" });
+  const surayhi = new Blob(["Al-Surayhi regular"], { type: "audio/mpeg" });
+  const staleRead = Promise.withResolvers();
+  mockFileReader(t, file => file === ali ? staleRead.promise : undefined);
+  const { audio, requests } = createHarness(async () => ({ ok: true, recordings: { regular: "current" } }), {
+    async read(id) {
+      return id === "ali-mulla" ? { regular: null, fajr: ali } : { regular: surayhi, fajr: null };
+    },
+  });
+  audio.select("ali-mulla");
+  await setImmediate();
+  audio.prepareSchedule(true);
+  audio.select("abdulmajeed-yahya");
+  await setImmediate();
+  audio.prepareSchedule(true);
+  assert.deepEqual(requests, []);
+  staleRead.resolve();
+  await setImmediate();
+  assert.deepEqual(requests, [{ action: "prepareScheduledAudio", files: {
+    regular: Buffer.from("Al-Surayhi regular").toString("base64"),
+  } }]);
+  assert.equal(audio.scheduledRecording("fajr"), "adhan-abdulmajeed-yahya-fajr.mp3");
+  assert.equal(audio.scheduledRecording("dhuhr"), "current");
+});
+
+test("a failed import registration keeps the entire native schedule unavailable", async (t) => {
+  mockFileReader(t);
+  const { audio, requests } = createHarness(async () => ({ ok: true, recordings: {} }), {
+    async read() { return { regular: null, fajr: new Blob(["Ali Fajr"], { type: "audio/mpeg" }) }; },
+  });
+  audio.select("ali-mulla");
+  await setImmediate();
+  audio.prepareSchedule(true);
+  await setImmediate();
+  audio.prepareSchedule(true);
+  assert.equal(audio.status, "adhanUnavailable");
+  assert.equal(audio.scheduledRecording("fajr"), null);
+  assert.equal(audio.scheduledRecording("dhuhr"), null);
+  assert.deepEqual(requests.map(({ action }) => action), ["prepareScheduledAudio"]);
 });
 
 test("the browser development harness loads only files belonging to the selected voice", async (t) => {
@@ -288,4 +338,25 @@ test("a transient failure after the retry window or during a preview is a single
   await setImmediate();
   assert.equal(requests.length, 2);
   assert.equal(requests.at(-1).deadline, undefined);
+});
+
+test("native direct fallback accepts only the explicitly timed first second", async (t) => {
+  const startsAt = 60_000;
+  const deadline = startsAt + 1_000;
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: startsAt - 1 });
+  const { audio, requests } = createHarness();
+
+  audio.play("dhuhr", { startsAt, deadline });
+  await setImmediate();
+  assert.deepEqual(requests, []);
+
+  t.mock.timers.setTime(startsAt);
+  audio.play("dhuhr", { startsAt, deadline });
+  await setImmediate();
+  assert.deepEqual(requests, [{ action: "play", token: 2, startsAt, deadline, recording: "adhan-mishary-alafasy-regular.mp3" }]);
+
+  t.mock.timers.setTime(deadline);
+  audio.play("dhuhr", { startsAt, deadline });
+  await setImmediate();
+  assert.deepEqual(requests.map(({ action }) => action), ["play", "stop"]);
 });

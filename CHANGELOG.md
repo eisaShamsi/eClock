@@ -44,7 +44,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 ### Changed
 
 - Replace the previous adhan catalog with three offline voices. Bundle re-encoded regular calls by Ali bin Ahmed Al-Mulla and Mishary Rashid Alafasy, and Fajr calls by Abdulmajeed Al-Surayhi and Mishary Rashid Alafasy. Alafasy is the default. Link to the recording sources for Al-Mulla’s Fajr and Al-Surayhi’s regular call and keep on-device import for those slots. Schedule each selected muezzin only after both calls are available. Remove the old audio database and stale cached recordings at upgrade, and migrate saved selections while keeping other settings. [Recording credits](app/assets/audio/credits.html)
-- Preload the next bundled adhan before the timetable’s prayer minute and check the live time and foreground state before starting playback. Physical iPad timing remains pending. [Adhan tests](docs/TEST-PLAN.md#t-cal-016)
+- Prepare the next bundled or imported adhan and schedule playback on the iPad audio device clock at the start of the timetable’s minute. Skip new starts after the first second. Physical iPad timing remains pending. [Adhan tests](docs/TEST-PLAN.md#t-cal-016)
 
 - Build 15 sizes the next-prayer countdown at 50% of the fitted primary date's font size and leaves 30 CSS px below the preceding element. Visible and spoken Arabic use «تحين صلاة {prayer} بعد {duration}». [Countdown design](docs/SDD.md#next-prayer-countdown)
 - The Alarm launcher and title bar hide together after five seconds of inactivity. Touch brings them back. The dashboard keeps enabled alarm times visible and the Alarm editor lists all saved alarms.

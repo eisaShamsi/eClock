@@ -110,7 +110,7 @@
   cursor: pointer;
 }
 
-.prayer-controls a,
+.prayer-controls a:not([hidden]),
 .adhan-file-button {
   display: inline-flex;
   align-items: center;

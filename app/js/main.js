@@ -13,7 +13,7 @@ import { createDeviceLocation } from "./location/device-location.js";
 import { registerOfflineSupport } from "./offline.js";
 import { createPlatform } from "./platform.js";
 import { createAdhanAudio } from "./prayer/adhan-audio.js";
-import { createAdhanFileStore } from "./prayer/adhan-file-store.js";
+import { createAdhanFileStore, purgeLegacyAdhanFiles } from "./prayer/adhan-file-store.js";
 import { createAdhanTiming } from "./prayer/adhan-timing.js";
 import { createBundledAdhanSchedule } from "./prayer/bundled-adhan-schedule.js";
 import { findNearestCity, getCity, getCityName, searchCities } from "./prayer/cities.js";
@@ -148,9 +148,11 @@ const deviceLocation = createDeviceLocation(platform.geolocation, () => {
 deviceLocation.setEnabled(true);
 const projectPrayer = createPrayerSchedule();
 const isAdhanDue = createAdhanTiming();
+const adhanStorage = browserStorage("indexedDB");
+void purgeLegacyAdhanFiles(adhanStorage);
 const adhanAudio = createAdhanAudio({
   AudioContext: window.AudioContext ?? window.webkitAudioContext,
-  fileStore: createAdhanFileStore(browserStorage("indexedDB")),
+  fileStore: createAdhanFileStore(adhanStorage),
   nativePlayback: platform.adhan,
   eventTarget: window,
   onChange: () => controller.refresh(),

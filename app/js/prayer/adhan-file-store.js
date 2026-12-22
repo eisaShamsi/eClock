@@ -1,5 +1,21 @@
-const DATABASE_NAME = "eclock-adhan-files";
+const DATABASE_NAME = "eclock-muezzin-files";
 const STORE_NAME = "recordings";
+const LEGACY_DATABASE_NAME = "eclock-adhan-files";
+
+export function purgeLegacyAdhanFiles(indexedDB) {
+  return new Promise((resolve) => {
+    if (typeof indexedDB?.deleteDatabase !== "function") {
+      resolve(false);
+      return;
+    }
+
+    const request = indexedDB.deleteDatabase(LEGACY_DATABASE_NAME);
+    request.onsuccess = () => resolve(true);
+    request.onerror = () => resolve(false);
+    // IndexedDB keeps the request queued until another tab closes its connection.
+    request.onblocked = () => resolve(false);
+  }).catch(() => false);
+}
 
 export function createAdhanFileStore(indexedDB) {
   let databasePromise;

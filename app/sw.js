@@ -8,6 +8,11 @@ const cachePrefix = `eclock-offline:${scope.pathname}:`;
 const releaseCache = cachePrefix + revision;
 const controlCache = `${cachePrefix}control`;
 const activeReleaseKey = new URL("sw.js", scope).href;
+const obsoleteAdhanAssets = [
+  "adhan.mp3", "adhan-makkah.mp3", "adhan-madinah.mp3", "adhan-fajr.mp3",
+  ...["008", "010", "017", "019", "024", "031", "033", "034", "035", "038"]
+    .map((number) => `adhan-islamhouse-${number}.mp3`),
+].map((file) => new URL(`assets/audio/${file}`, scope).href).filter((url) => !assetHashes.has(url));
 
 async function fetchVerifiedAsset(url, expectedHash) {
   const response = await fetch(url, { cache: "reload", redirect: "error" });
@@ -45,6 +50,14 @@ async function activateRelease() {
   if (previousRevision && previousRevision !== revision && /^[a-f0-9]{64}$/.test(previousRevision)) {
     await caches.delete(cachePrefix + previousRevision);
   }
+
+  // Older interrupted installs may have left retired recordings in other release caches.
+  const otherReleaseCaches = (await caches.keys()).filter((key) => key !== releaseCache
+    && key.startsWith(cachePrefix) && /^[a-f0-9]{64}$/.test(key.slice(cachePrefix.length)));
+  await Promise.all(otherReleaseCaches.map(async (key) => {
+    const cache = await caches.open(key);
+    await Promise.all(obsoleteAdhanAssets.map((url) => cache.delete(url)));
+  }));
 
   if (!previousRevision) await self.clients.claim();
 }

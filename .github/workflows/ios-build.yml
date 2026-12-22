@@ -72,7 +72,10 @@ jobs:
               "NSPrivacyAccessedAPITypeReasons": ["35F9.1"],
           } in privacy["NSPrivacyAccessedAPITypes"], privacy
           assert filecmp.cmp("LICENSE", app / "LICENSE", shallow=False)
-          adhan_recordings = {"adhan-fajr.mp3", "adhan-makkah.mp3", "adhan-islamhouse-035.mp3"}
+          adhan_recordings = {
+                "adhan-ali-mulla-regular.mp3", "adhan-abdulmajeed-yahya-fajr.mp3",
+                "adhan-mishary-alafasy-regular.mp3", "adhan-mishary-alafasy-fajr.mp3",
+            }
           audio_directory = app / "app/assets/audio"
           packaged_recordings = {path.name for path in audio_directory.glob("adhan*.mp3")}
           assert packaged_recordings == adhan_recordings, (packaged_recordings, adhan_recordings)
@@ -173,7 +176,8 @@ jobs:
           source = inventory(Path("app"))
           packaged = inventory(bundle / "app")
           for name in ("index.html", "js/main.js", "assets/uae-flag.svg",
-                       "assets/audio/adhan-makkah.mp3", "assets/audio/adhan-fajr.mp3"):
+                       "assets/audio/adhan-ali-mulla-regular.mp3", "assets/audio/adhan-abdulmajeed-yahya-fajr.mp3",
+                       "assets/audio/adhan-mishary-alafasy-regular.mp3", "assets/audio/adhan-mishary-alafasy-fajr.mp3"):
               assert Path(name) in source, f"Expected application asset {name}"
           missing = sorted(source.keys() - packaged.keys())
           extra = sorted(packaged.keys() - source.keys())
@@ -274,8 +278,8 @@ jobs:
           assert smoke["locale"] == "ar-AE", smoke
           assert set(smoke["fetched"]) == {
               "./js/main.js", "./css/clock.css",
-              "./assets/audio/adhan-makkah.mp3", "./assets/audio/adhan-fajr.mp3",
-              "./assets/audio/adhan-islamhouse-035.mp3",
+              "./assets/audio/adhan-ali-mulla-regular.mp3", "./assets/audio/adhan-abdulmajeed-yahya-fajr.mp3",
+              "./assets/audio/adhan-mishary-alafasy-regular.mp3", "./assets/audio/adhan-mishary-alafasy-fajr.mp3",
               "./assets/audio/alarms/twin-bell.wav", "./assets/audio/alarms/digital-beep.wav",
               "./assets/audio/alarms/rising-chime.wav",
               "./assets/audio/alarms/classic-bell.wav", "./assets/audio/alarms/westminster.wav",
@@ -290,6 +294,7 @@ jobs:
           assert smoke["nativeAlarm"] is True, smoke
           assert smoke["nativeAdhan"] is True, smoke
           assert smoke["nativeScheduledAdhan"] is True, smoke
+          assert 0 <= smoke["nativeScheduledAdhanLatencyMs"] <= 2_500, smoke
           assert smoke["nativeAstronomy"] is True, smoke
           assert smoke["nativeGuidedAccessStatus"] is True, smoke
           assert smoke["nativePhotoScreensaver"] is True, smoke

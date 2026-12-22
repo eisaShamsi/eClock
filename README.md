@@ -4,7 +4,7 @@ eClock تطبيق مفتوح المصدر لأجهزة iPad يحوّل الجه�
 
 ## حالة المشروع
 
-يستهدف الإصدار **App Store لأجهزة iPad بنظام iPadOS 17 أو أحدث**. تتضمن خطة القبول جهاز iPad Pro قديمًا يعمل بنظام iPadOS 17.7.11. أفاد المالك بتحسّن البناء التاسع بعد تجربته. مرشح أول إصدار رسمي **Version 1.0** هو `1.0.0 (12)`، ويخضع لقبول على iPad فعلي قبل النشر. [خطة إصدار App Store](docs/APP-STORE-RELEASE.md) · [خطة الاختبار](docs/TEST-PLAN.md)
+يستهدف الإصدار **App Store لأجهزة iPad بنظام iPadOS 17 أو أحدث**. تتضمن خطة القبول جهاز iPad Pro قديمًا يعمل بنظام iPadOS 17.7.11. أفاد المالك بتحسّن البناء التاسع بعد تجربته. مسودة أول إصدار رسمي **Version 1.0** هو `1.0.0 (19)`، ويخضع لقبول على iPad فعلي قبل النشر. [خطة إصدار App Store](docs/APP-STORE-RELEASE.md) · [خطة الاختبار](docs/TEST-PLAN.md)
 
 يستخدم هذا البناء المراجعة `a35b13f` من Hijri Calendar. اعتمدنا دورة التقويم الهجري الحسابي المحدّثة ونموذج حساب مواقيت الصلاة، وراجعنا بيانات ديرة الدرور ومعادلة سهيل مقابل المصدر المحدّث. تعمل الحسابات على الجهاز دون اتصال. [حالة مصدر الحساب](docs/APP-STORE-RELEASE.md#release-status)
 
@@ -24,7 +24,7 @@ eClock تطبيق مفتوح المصدر لأجهزة iPad يحوّل الجه�
 
 لتشغيل الأذان، اختر مدينة أو اسمح للتطبيق باستخدام موقعك، ثم فعّل «تشغيل الأذان» من إعدادات أوقات الصلاة. في تطبيق iPad المثبّت، يتولّى التطبيق الأصلي تشغيل الأذان وفق الخيار المحفوظ عند حلول وقت الصلاة ما دام التطبيق في المقدّمة. يتوقّف الأذان عند مغادرة المقدّمة وتُتجاوز الصلوات التي فات موعدها. تبقى التسجيلات التي تضيفها محليًا وتعمل في المقدّمة. يمكنك معاينة التسجيل المعتاد أو تسجيل الفجر بحسب ما يتوفّر للاختيار. إذا لم تسمع المعاينة، افحص مستوى صوت الوسائط وجهاز الإخراج، مثل سماعة Bluetooth. [اختبار الأذان على iPad](docs/TEST-PLAN.md#t-cal-016) · [مصادر التسجيلات وتراخيصها](app/assets/audio/credits.html)
 
-تعمل تسجيلات **المسجد الحرام، مكة المكرمة** و**محمود خليل الحصري** وأذان الفجر بصوت **أحمد خلف** دون اتصال. تسجيل المسجد الحرام هو الخيار الافتراضي للصلوات المعتادة. تتوفر تسعة تسجيلات أخرى من دار الإسلام عبر الإنترنت عند المعاينة أو تشغيل الأذان في موعده. إذا تعذّر تشغيل التسجيل المختار عبر الإنترنت، يشغّل التطبيق تسجيل المسجد الحرام للصلوات المعتادة أو تسجيل أحمد خلف للفجر في خيار سامي ديولي. يمكنك إضافة تسجيل فجر للخيارات التي تتيح خانة محلية. تشغّل خيارات التسجيلات المحلية الملفات التي تضيفها من جهازك. [مصادر التسجيلات](app/assets/audio/credits.html)
+تتوفر ثلاثة أصوات للأذان دون اتصال. الاختيار الافتراضي **مشاري راشد العفاسي**، ويتوفر بصوته التسجيلان المعتاد والفجر. يتوفر التسجيل المعتاد بصوت **علي بن أحمد الملا**، وتسجيل الفجر بصوت **عبدالمجيد السريحي**. يمكنك إضافة ملف شخصي لفجر الملا أو للصلوات المعتادة بصوت السريحي. عند غياب الملف، يبقى ذلك الأذان صامتًا. تحذف هذه الترقية ملفات الأذان المخزنة في الإصدارات السابقة وتحافظ على بقية التفضيلات. [مصادر التسجيلات](app/assets/audio/credits.html)
 
 ### استخدام iPad كشاشة مخصّصة
 
@@ -68,7 +68,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 eClock is an open-source iPad clock and calendar that gives older and current iPads a second use as a bedside or wall clock. Inspired by the functional simplicity of the Seiko DL212B, it defaults to Arabic and bundles the resources it needs to run offline after installation.
 
-The planned distribution is the App Store for **iPadOS 17 and later**, with a legacy iPad Pro on iPadOS 17.7.11 in the acceptance matrix. The owner reported improvements after testing build 9. Version 1.0 is the first public release. Its current candidate is build `1.0.0 (12)`, with iPad hardware acceptance pending. [App Store release plan](docs/APP-STORE-RELEASE.md) · [Test plan](docs/TEST-PLAN.md)
+The planned distribution is the App Store for **iPadOS 17 and later**, with a legacy iPad Pro on iPadOS 17.7.11 in the acceptance matrix. The owner reported improvements after testing build 9. Version 1.0 is the first public release. The current draft is build `1.0.0 (19)`, with iPad hardware acceptance pending. [App Store release plan](docs/APP-STORE-RELEASE.md) · [Test plan](docs/TEST-PLAN.md)
 
 This build uses Hijri Calendar revision `a35b13f`. It updates the tabular Hijri date cycle and the calculated prayer model, and verifies the Dirat Al-Duror and Suhail reference data against the supplied source. Calculations run offline on the device. [Calculation source status](docs/APP-STORE-RELEASE.md#release-status)
 
@@ -88,7 +88,7 @@ Turn on **Show time until the next prayer** in **Settings → Prayer times** to 
 
 Select a city or allow location access, then enable adhan in Prayer times settings. On iPad, the native app plays the selected adhan recording at prayer time while the app is in the foreground. Playback stops when eClock leaves the foreground, and missed calls are skipped. Recordings you import stay on the device and play in the foreground. Preview the regular or Fajr recording when available for the selected source. If the preview is inaudible, check the media volume and the audio output, such as a Bluetooth speaker. [Adhan tests on iPad](docs/TEST-PLAN.md#t-cal-016) · [Recording credits and licenses](app/assets/audio/credits.html#credits-en)
 
-The **Masjid al-Haram, Makkah** and **Mahmoud Khalil Al-Husary** recordings and **Ahmed Khalaf’s Fajr** recording work offline. Masjid al-Haram is the regular default. Nine additional IslamHouse recordings are available online at preview or prayer time. If an online recording is unavailable, eClock uses Masjid al-Haram for regular prayers or Ahmed Khalaf for Fajr in the Sami Diwali profile. You can import a Fajr track for profiles that provide that slot. Local recording profiles play the files you import. [Recording credits](app/assets/audio/credits.html#credits-en)
+Three voices are available offline. **Mishary Rashid Alafasy** is the default and includes both the regular and Fajr calls. **Ali bin Ahmed Al-Mulla** includes the regular call. **Abdulmajeed Al-Surayhi** includes Fajr. You can add a personal file for Al-Mulla’s Fajr or Al-Surayhi’s regular call. An empty slot is silent. This upgrade clears previously stored adhan audio and keeps other preferences. [Recording credits](app/assets/audio/credits.html#credits-en)
 
 ### Use iPad as a dedicated display
 

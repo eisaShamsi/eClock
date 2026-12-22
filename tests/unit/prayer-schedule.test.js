@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createBundledAdhanSchedule } from "../../app/js/prayer/bundled-adhan-schedule.js";
 import { getCity } from "../../app/js/prayer/cities.js";
+import { projectNextPrayerCountdown } from "../../app/js/prayer/next-prayer-countdown.js";
 import { createPrayerSchedule } from "../../app/js/prayer/schedule.js";
 
 const preferences = { locale: "en-GB", numberingSystem: "latn", hourCycle: "h23" };
@@ -77,6 +79,38 @@ test("marks only the prayer's actual minute in a saved city's zone", () => {
   const sunriseSample = project(sunrise, dubai, preferences);
   assert.equal(sunriseSample.times.sunrise, "0648");
   assert.equal(sunriseSample.active, null);
+});
+
+test("the timetable, countdown and native adhan agree at each displayed prayer minute", async () => {
+  const project = createPrayerSchedule({ resolveTimeZone: () => "America/Los_Angeles" });
+  const abuDhabi = getCity("292968");
+  const start = Date.parse("2026-12-21T20:00:00Z");
+  const end = Date.parse("2026-12-22T20:00:00Z");
+  const { times, adhanEvents } = project(start, abuDhabi, preferences);
+  const display = new Intl.DateTimeFormat("en-GB", {
+    timeZone: abuDhabi.timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  });
+  const requests = [];
+  const native = createBundledAdhanSchedule(async request => {
+    requests.push(request);
+    return { ok: true, playing: false, failed: false };
+  }, new EventTarget(), () => {});
+  await native.update(adhanEvents.map(({ instantMs }) => ({ instantMs, recording: "fixture.mp3" })));
+  const [{ calls }] = requests;
+  const prayers = adhanEvents.filter(({ instantMs }) => instantMs >= start && instantMs < end);
+  assert.deepEqual(prayers.map(({ name }) => name), ["fajr", "dhuhr", "asr", "maghrib", "isha"]);
+  for (const prayer of prayers) {
+    const { name, instantMs } = prayer;
+    assert.equal(instantMs % 60_000, 0);
+    assert.equal(display.format(instantMs).replace(":", ""), times[name]);
+    assert.equal(project(instantMs - 1, abuDhabi, preferences).active, null);
+    assert.equal(projectNextPrayerCountdown(instantMs - 1, adhanEvents).instantMs, instantMs);
+    assert.deepEqual(project(instantMs, abuDhabi, preferences).active, prayer);
+    assert.equal(project(instantMs + 60_000, abuDhabi, preferences).active, null);
+    assert.ok(calls.some(call => call.instantMs === instantMs));
+    assert.ok(native.manages(instantMs));
+    assert.equal(native.manages(instantMs + 60_000), false);
+  }
 });
 
 test("a prayer date preview uses the city's civil date independently of live Adhan", () => {

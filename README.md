@@ -24,7 +24,7 @@ eClock تطبيق مفتوح المصدر لأجهزة iPad يحوّل الجه�
 
 لتشغيل الأذان، اختر مدينة أو اسمح للتطبيق باستخدام موقعك، ثم فعّل «تشغيل الأذان» من إعدادات أوقات الصلاة. في تطبيق iPad المثبّت، يتولّى التطبيق الأصلي تشغيل الأذان وفق الخيار المحفوظ عند حلول وقت الصلاة ما دام التطبيق في المقدّمة. يتوقّف الأذان عند مغادرة المقدّمة وتُتجاوز الصلوات التي فات موعدها. تبقى التسجيلات التي تضيفها محليًا وتعمل في المقدّمة. يمكنك معاينة التسجيل المعتاد أو تسجيل الفجر بحسب ما يتوفّر للاختيار. إذا لم تسمع المعاينة، افحص مستوى صوت الوسائط وجهاز الإخراج، مثل سماعة Bluetooth. [اختبار الأذان على iPad](docs/TEST-PLAN.md#t-cal-016) · [مصادر التسجيلات وتراخيصها](app/assets/audio/credits.html)
 
-تتوفر ثلاثة أصوات للأذان دون اتصال. الاختيار الافتراضي **مشاري راشد العفاسي**، ويتوفر بصوته التسجيلان المعتاد والفجر. يتوفر التسجيل المعتاد بصوت **علي بن أحمد الملا**، وتسجيل الفجر بصوت **عبدالمجيد السريحي**. يمكنك إضافة ملف شخصي لفجر الملا أو للصلوات المعتادة بصوت السريحي. عند غياب الملف، يبقى ذلك الأذان صامتًا. تحذف هذه الترقية ملفات الأذان المخزنة في الإصدارات السابقة وتحافظ على بقية التفضيلات. [مصادر التسجيلات](app/assets/audio/credits.html)
+تتوفر ثلاثة أصوات للأذان دون اتصال. الاختيار الافتراضي **مشاري راشد العفاسي**، ويتوفر بصوته التسجيلان المعتاد والفجر. يتوفر التسجيل المعتاد بصوت **علي بن أحمد الملا**، وتسجيل الفجر بصوت **عبدالمجيد السريحي**. افتح رابط المصدر من خانة فجر الملا أو الأذان المعتاد للسريحي لإضافة ملف شخصي من جهازك. تبدأ الجدولة بعد توفر الأذان المعتاد وأذان الفجر للمؤذن المختار. تحذف هذه الترقية ملفات الأذان المخزنة في الإصدارات السابقة وتحافظ على بقية التفضيلات. [مصادر التسجيلات](app/assets/audio/credits.html)
 
 ### استخدام iPad كشاشة مخصّصة
 
@@ -88,7 +88,7 @@ Turn on **Show time until the next prayer** in **Settings → Prayer times** to 
 
 Select a city or allow location access, then enable adhan in Prayer times settings. On iPad, the native app plays the selected adhan recording at prayer time while the app is in the foreground. Playback stops when eClock leaves the foreground, and missed calls are skipped. Recordings you import stay on the device and play in the foreground. Preview the regular or Fajr recording when available for the selected source. If the preview is inaudible, check the media volume and the audio output, such as a Bluetooth speaker. [Adhan tests on iPad](docs/TEST-PLAN.md#t-cal-016) · [Recording credits and licenses](app/assets/audio/credits.html#credits-en)
 
-Three voices are available offline. **Mishary Rashid Alafasy** is the default and includes both the regular and Fajr calls. **Ali bin Ahmed Al-Mulla** includes the regular call. **Abdulmajeed Al-Surayhi** includes Fajr. You can add a personal file for Al-Mulla’s Fajr or Al-Surayhi’s regular call. An empty slot is silent. This upgrade clears previously stored adhan audio and keeps other preferences. [Recording credits](app/assets/audio/credits.html#credits-en)
+Three voices are available offline. **Mishary Rashid Alafasy** is the default and includes both the regular and Fajr calls. **Ali bin Ahmed Al-Mulla** includes the regular call. **Abdulmajeed Al-Surayhi** includes Fajr. The settings link to the sources for Al-Mulla’s Fajr and Al-Surayhi’s regular call and accept personal imports. Scheduled playback starts once both calls are available for the selected muezzin. This upgrade clears previously stored adhan audio and keeps other preferences. [Recording credits](app/assets/audio/credits.html#credits-en)
 
 ### Use iPad as a dedicated display
 

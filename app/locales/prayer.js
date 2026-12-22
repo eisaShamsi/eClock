@@ -1,7 +1,8 @@
 const messagesByLocale = {
   "ar-AE": {
     adhanRecording: "تسجيل الأذان",
-    adhanLocalRecording: "أضف تسجيلاتك لتشغيلها دون اتصال ما دام eClock مفتوحًا.",
+    adhanRecordingSource: "فتح مصدر التسجيل",
+    adhanLocalRecording: "أضف التسجيل الناقص لجدولة الأذان بصوت هذا المؤذن.",
     adhanStop: "إيقاف الأذان",
     adhanChooseFile: "إضافة تسجيل",
     adhanRemoveFile: "إزالة التسجيل",
@@ -9,7 +10,7 @@ const messagesByLocale = {
     adhanFajrFile: "أذان الفجر",
     adhanPreviewLabel: "استمع إلى {recording}",
     adhanFileError: "تعذّر حفظ الملف الصوتي.",
-    adhanRecordingUnavailable: "أضف تسجيلًا لهذا الخيار.",
+    adhanRecordingUnavailable: "أضف التسجيل الناقص ليعمل الأذان المجدول بصوت هذا المؤذن.",
     adhanSetting: "تشغيل الأذان",
     adhanActivate: "تفعيل الصوت لهذه الجلسة",
     adhanNeedsActivation: "فعّل الصوت قبل الصلاة التالية.",
@@ -45,7 +46,8 @@ const messagesByLocale = {
   },
   "en-US": {
     adhanRecording: "Adhan recording",
-    adhanLocalRecording: "Add your recordings to play them offline while eClock is open.",
+    adhanRecordingSource: "Open recording source",
+    adhanLocalRecording: "Add the missing recording to schedule this muezzin’s adhan.",
     adhanStop: "Stop adhan",
     adhanChooseFile: "Add recording",
     adhanRemoveFile: "Remove recording",
@@ -53,7 +55,7 @@ const messagesByLocale = {
     adhanFajrFile: "Fajr adhan",
     adhanPreviewLabel: "Listen to {recording}",
     adhanFileError: "Could not save the audio file.",
-    adhanRecordingUnavailable: "Add a recording for this option.",
+    adhanRecordingUnavailable: "Add the missing recording to schedule this muezzin’s adhan.",
     adhanSetting: "Play the adhan",
     adhanActivate: "Activate audio for this session",
     adhanNeedsActivation: "Activate audio before the next prayer.",

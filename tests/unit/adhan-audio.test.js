@@ -19,25 +19,38 @@ function createHarness(send = async () => ({ ok: true }), fileStore = { read: as
   return { audio, eventTarget, requests };
 }
 
-test("only the selected three profiles are available and each uses its own recording", async () => {
+function mockFileReader(t) {
+  globalThis.FileReader = class extends EventTarget {
+    async readAsDataURL(blob) {
+      const bytes = Buffer.from(await blob.arrayBuffer());
+      this.result = `data:${blob.type};base64,${bytes.toString("base64")}`;
+      this.dispatchEvent(new Event("load"));
+    }
+  };
+  t.after(() => { delete globalThis.FileReader; });
+}
+
+test("an incomplete voice can preview its file but cannot schedule any prayer", async () => {
   assert.deepEqual(ADHAN_RECORDINGS.map(({ id }) => id),
     ["ali-mulla", "abdulmajeed-yahya", "mishary-alafasy"]);
   const cases = [
-    ["ali-mulla", "adhan-ali-mulla-regular.mp3", null],
-    ["abdulmajeed-yahya", null, "adhan-abdulmajeed-yahya-fajr.mp3"],
-    ["mishary-alafasy", "adhan-mishary-alafasy-regular.mp3", "adhan-mishary-alafasy-fajr.mp3"],
+    ["ali-mulla", "dhuhr", "adhan-ali-mulla-regular.mp3", { regular: true, fajr: false }],
+    ["abdulmajeed-yahya", "fajr", "adhan-abdulmajeed-yahya-fajr.mp3", { regular: false, fajr: true }],
   ];
-  for (const [profile, regular, fajr] of cases) {
+  for (const [profile, prayer, recording, preview] of cases) {
     const { audio, requests } = createHarness();
     audio.select(profile);
-    // Native bundled calls can be scheduled before local file loading completes.
-    assert.equal(audio.scheduledRecording("dhuhr"), regular);
-    assert.equal(audio.scheduledRecording("fajr"), fajr);
+    assert.equal(audio.scheduledRecording(prayer), null);
     await setImmediate();
-    assert.deepEqual(audio.preview, { regular: Boolean(regular), fajr: Boolean(fajr) });
-    if (!regular) audio.play("maghrib");
-    if (!fajr) audio.play("fajr");
+    assert.equal(audio.status, "adhanRecordingUnavailable");
+    assert.deepEqual(audio.preview, preview);
+    assert.equal(audio.scheduledRecording(prayer), null);
+    assert.equal(audio.canPlay(prayer), false);
+    audio.play(prayer);
     assert.deepEqual(requests, []);
+    audio.play(prayer, { preview: true });
+    await setImmediate();
+    assert.deepEqual(requests.at(-1), { action: "play", token: 1, recording });
   }
 });
 
@@ -51,14 +64,7 @@ test("a file added to an empty slot stays with the selected voice after reopenin
       (saved[id] ??= {})[kind] = file;
     },
   };
-  globalThis.FileReader = class extends EventTarget {
-    async readAsDataURL(blob) {
-      const bytes = Buffer.from(await blob.arrayBuffer());
-      this.result = `data:${blob.type};base64,${bytes.toString("base64")}`;
-      this.dispatchEvent(new Event("load"));
-    }
-  };
-  t.after(() => { delete globalThis.FileReader; });
+  mockFileReader(t);
   const { audio } = createHarness(undefined, fileStore);
   audio.select("ali-mulla");
   await setImmediate();
@@ -77,10 +83,52 @@ test("a file added to an empty slot stays with the selected voice after reopenin
   assert.deepEqual(reopened.requests.at(-1), {
     action: "play", token: 1, audio: Buffer.from("Ali Fajr fixture").toString("base64"),
   });
+  reopened.audio.setFile("fajr", null);
+  await setImmediate();
+  assert.equal(reopened.audio.status, "adhanRecordingUnavailable");
+  assert.equal(reopened.audio.scheduledRecording("dhuhr"), null);
   reopened.audio.select("abdulmajeed-yahya");
   await setImmediate();
   assert.equal(reopened.audio.files.fajr.present, false);
-  assert.equal(reopened.audio.scheduledRecording("fajr"), "adhan-abdulmajeed-yahya-fajr.mp3");
+  assert.equal(reopened.audio.scheduledRecording("fajr"), null);
+});
+
+test("each complete pair routes Fajr and the four regular prayers to the same voice", async (t) => {
+  mockFileReader(t);
+  const prayers = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+  const imported = (text) => new Blob([text], { type: "audio/mpeg" });
+  const cases = [
+    ["ali-mulla", { fajr: imported("Ali Fajr") },
+      { audio: Buffer.from("Ali Fajr").toString("base64") }, { recording: "adhan-ali-mulla-regular.mp3" }],
+    ["abdulmajeed-yahya", { regular: imported("Al-Surayhi regular") },
+      { recording: "adhan-abdulmajeed-yahya-fajr.mp3" }, { audio: Buffer.from("Al-Surayhi regular").toString("base64") }],
+    ["mishary-alafasy", {},
+      { recording: "adhan-mishary-alafasy-fajr.mp3" }, { recording: "adhan-mishary-alafasy-regular.mp3" }],
+  ];
+  for (const [profile, files, fajr, regular] of cases) {
+    const { audio, requests } = createHarness(undefined, {
+      async read(id) {
+        assert.equal(id, profile);
+        return { regular: null, fajr: null, ...files };
+      },
+    });
+    audio.select(profile);
+    await setImmediate();
+    assert.equal(audio.status, "adhanReady", profile);
+    for (const prayer of prayers) {
+      const expected = prayer === "fajr" ? fajr : regular;
+      assert.equal(audio.canPlay(prayer), true, `${profile}: ${prayer}`);
+      assert.equal(audio.scheduledRecording(prayer), expected.recording ?? null);
+      audio.play(prayer);
+      await setImmediate();
+      const { action, token, ...payload } = requests.at(-1);
+      assert.equal(action, "play");
+      assert.equal(token, prayers.indexOf(prayer) + 1);
+      assert.deepEqual(payload, expected, `${profile}: ${prayer}`);
+    }
+    assert.equal(audio.scheduledRecording("sunrise"), null);
+    assert.equal(audio.canPlay("sunrise"), false);
+  }
 });
 
 test("the browser development harness loads only files belonging to the selected voice", async (t) => {
@@ -97,8 +145,8 @@ test("the browser development harness loads only files belonging to the selected
   });
 
   const cases = [
-    ["ali-mulla", ["adhan-ali-mulla-regular.mp3"]],
-    ["abdulmajeed-yahya", ["adhan-abdulmajeed-yahya-fajr.mp3"]],
+    ["ali-mulla", []],
+    ["abdulmajeed-yahya", []],
     ["mishary-alafasy", ["adhan-mishary-alafasy-regular.mp3", "adhan-mishary-alafasy-fajr.mp3"]],
   ];
   for (const [profile, recordings] of cases) {
@@ -108,7 +156,7 @@ test("the browser development harness loads only files belonging to the selected
     audio.activate();
     await setImmediate();
 
-    assert.equal(audio.status, "adhanReady", profile);
+    assert.equal(audio.status, recordings.length ? "adhanReady" : "adhanRecordingUnavailable", profile);
     assert.deepEqual(fetch.mock.calls.map(({ arguments: [url] }) => url.pathname.split("/").at(-1)),
       recordings, profile);
   }

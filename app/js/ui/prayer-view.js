@@ -1,4 +1,4 @@
-import { ADHAN_RECORDINGS, DEFAULT_ADHAN_RECORDING_ID } from "../prayer/adhan-recordings.js";
+import { DEFAULT_ADHAN_RECORDING_ID, getAdhanRecording } from "../prayer/adhan-recordings.js";
 
 function updateText(element, text) {
   if (element.textContent !== text) element.textContent = text;
@@ -36,6 +36,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     remove: document.getElementById(`adhan-remove-${kind}`),
     label: document.getElementById(`adhan-${kind}-file-label`),
     choose: document.getElementById(`adhan-${kind}-file-choose`),
+    source: document.getElementById(`adhan-${kind}-file-source`),
     labelKey,
   }));
   const previewControls = [
@@ -64,7 +65,7 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
   ];
   const recordingOptions = Array.from(adhanRecording.options, (option) => ({
     option,
-    voice: ADHAN_RECORDINGS.find(({ id }) => option.value === id),
+    voice: getAdhanRecording(option.value),
   }));
   const entries = Array.from(schedule.querySelectorAll("[data-prayer]"), (tile) => {
     const name = tile.dataset.prayer;
@@ -221,13 +222,15 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
       for (const [element, key] of labels) updateText(element, messages[key]);
       const useArabic = document.documentElement.lang === "ar-AE";
       for (const { option, voice } of recordingOptions) {
-        if (!voice) continue;
         option.lang = useArabic ? "ar" : "en";
         option.dir = useArabic ? "rtl" : "ltr";
         updateText(option, useArabic ? voice.ar : voice.en);
       }
       for (const { button, labelKey } of previewControls) {
         updateText(button, messages.adhanPreviewLabel.replace("{recording}", () => messages[labelKey]));
+      }
+      for (const { source } of fileControls) {
+        updateText(source, messages.adhanRecordingSource ?? messages.adhanCredits);
       }
       for (const { name, label } of entries) updateText(label, messages[name]);
       citySearch.placeholder = messages.cityPlaceholder;
@@ -261,13 +264,18 @@ export function createPrayerView(document, { searchCities, cityLabel, onSelectCi
     }
     adhanPreviews.hidden = previewControls.every(({ button }) => button.hidden);
     updateText(adhanAudioStatus, adhanEnabled ? messages[adhanStatus] ?? "" : "");
-    for (const { kind, group, input, remove } of fileControls) {
+    const { sources } = getAdhanRecording(adhanRecordingId);
+    for (const { kind, group, input, remove, source } of fileControls) {
       const { editable = false, present = false } = adhanFiles?.[kind] ?? {};
       group.hidden = !editable;
       if (adhanEnabled && editable && !present && document.activeElement === remove) {
         input.focus({ preventScroll: true });
       }
       remove.hidden = !present;
+      const sourceUrl = editable && !present ? sources?.[kind] : null;
+      source.hidden = !sourceUrl;
+      if (sourceUrl && source.getAttribute("href") !== sourceUrl) source.setAttribute("href", sourceUrl);
+      if (!sourceUrl && source.hasAttribute("href")) source.removeAttribute("href");
     }
     adhanLocalNote.hidden = !fileControls.some(({ kind }) => adhanFiles[kind]?.editable && !adhanFiles[kind]?.present);
     updateText(adhanFileStatus, adhanEnabled && adhanFileFailed ? messages.adhanFileError : "");

@@ -393,7 +393,11 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
             return
         }
         decisionHandler(.cancel)
-        if navigationAction.navigationType == .linkActivated, url.scheme?.lowercased() == "https" {
+        guard navigationAction.navigationType == .linkActivated else { return }
+        let isDeveloperEmail = url.absoluteString == "mailto:eisa.alshamsi@gmail.com"
+            && navigationAction.sourceFrame.isMainFrame
+            && BundledWebHandler.owns(navigationAction.sourceFrame.request.url)
+        if url.scheme?.lowercased() == "https" || isDeveloperEmail {
             UIApplication.shared.open(url)
         }
     }
@@ -568,6 +572,14 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       const versionLabel = document.getElementById("app-version-number")?.textContent.trim();
       if (!version || !build || versionLabel !== `${version} (${build})`) {
         throw new Error("The native app version did not render");
+      }
+      const developerEmail = document.getElementById("app-developer-email");
+      const emailLine = developerEmail?.parentElement;
+      if (developerEmail?.textContent !== "eisa.alshamsi@gmail.com"
+          || developerEmail.getAttribute("href") !== "mailto:eisa.alshamsi@gmail.com"
+          || emailLine?.dir !== "ltr"
+          || !emailLine.previousElementSibling?.matches('.app-about-content > p[lang="en"]')) {
+        throw new Error("About did not show the developer email below the attribution");
       }
       const guidedAccessStatus = document.getElementById("app-guided-access-status");
       if (typeof window.eClockNative.guidedAccess !== "boolean" || guidedAccessStatus?.hidden

@@ -3,10 +3,15 @@ import test from "node:test";
 import { astronomyMessagesFor } from "../../app/locales/astronomy.js";
 import { clockDisplayLabelsFor } from "../../app/locales/clock-display.js";
 import { getLocale, LOCALES, resolveNumberingSystem } from "../../app/js/i18n/locales.js";
+import { DISPLAY_PRESETS } from "../../app/js/settings/display-presets.js";
 import {
   PREFERENCES_KEY,
   createPreferences,
 } from "../../app/js/settings/preferences.js";
+
+const NIGHT_THEME_DEFAULTS = {
+  nightThemeEnabled: false, nightThemeMode: "fixed", nightThemeStart: "22:00", nightThemeEnd: "06:00",
+};
 
 function storedPreferences(initial) {
   let raw = initial;
@@ -51,6 +56,7 @@ test("numeral selection survives a new session independently of zone and time fo
     fontScale: 100,
     fontFamily: "system",
     autoDim: false,
+    ...NIGHT_THEME_DEFAULTS,
     alarms: [],
     photoScreensaver: false,
     guidedAccessReminder: false,
@@ -167,6 +173,7 @@ test("T-UI-003 and T-UI-005 preserve themes and font sizes on reload", () => {
     assert.deepEqual(record.display, {
       clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
       theme, fontScale, fontFamily: "system", autoDim: false, photoScreensaver: false, guidedAccessReminder: false,
+      ...NIGHT_THEME_DEFAULTS,
     });
   }
 });
@@ -214,6 +221,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     fontScale: 115,
     fontFamily: "system",
     autoDim: false,
+    ...NIGHT_THEME_DEFAULTS,
     alarms: [],
     photoScreensaver: false,
     guidedAccessReminder: false,
@@ -228,6 +236,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     display: {
       clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
       theme: "amber", fontScale: 115, fontFamily: "system", autoDim: false,
+      ...NIGHT_THEME_DEFAULTS,
       photoScreensaver: false, guidedAccessReminder: false,
     },
     alarms: [],
@@ -256,6 +265,7 @@ test("legacy layouts are ignored and dropped on the next save while other settin
     assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)).display, {
       clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
       theme: "light", fontScale: 115, fontFamily: "dubai", autoDim: true, futureField: 7,
+      ...NIGHT_THEME_DEFAULTS,
       photoScreensaver: false, guidedAccessReminder: false,
     });
     const restored = createPreferences(storage).preferences;
@@ -285,6 +295,48 @@ test("clock style and analog face persist independently and reset to digital", (
   const restored = createPreferences(storage).preferences;
   assert.equal(restored.clockStyle, "digital");
   assert.equal(restored.analogFace, "classic");
+});
+
+test("T-UI-013 applies each preset in one write and preserves independent settings", () => {
+  const record = {
+    schemaVersion: 1,
+    locale: "fr-FR",
+    clock: { showSeconds: true, timeZoneChoice: "Asia/Dubai", numberingSystem: "latn" },
+    calendar: { playAdhan: true, prayerCityId: "292672", firstWeekday: 1, calendarSystem: "hijri" },
+    display: { theme: "light", analogFace: "railway", nightThemeEnabled: true, nightThemeMode: "solar" },
+    alarms: [{ id: "wake-up", time: "06:30", repeat: "daily", enabled: true }],
+  };
+  for (const choice of Object.values(DISPLAY_PRESETS)) {
+    const storage = storedPreferences(JSON.stringify(record));
+    const write = storage.setItem;
+    let writes = 0;
+    storage.setItem = (key, value) => {
+      writes += 1;
+      write(key, value);
+    };
+    const settings = createPreferences(storage);
+    const previous = settings.preferences;
+    settings.updateMany(choice);
+    assert.equal(writes, 1);
+    assert.deepEqual(createPreferences(storage).preferences, { ...previous, ...choice });
+  }
+});
+
+test("T-UI-014 preserves an enabled night theme through reload and restores defaults", () => {
+  const storage = storedPreferences(JSON.stringify({
+    schemaVersion: 1, display: { theme: "amber", nightThemeStart: "25:00", nightThemeMode: "unrecognized" },
+  }));
+  const settings = createPreferences(storage);
+  for (const [key, value] of Object.entries(NIGHT_THEME_DEFAULTS)) assert.equal(settings.preferences[key], value);
+  settings.updateMany({ nightThemeEnabled: true, nightThemeMode: "solar", nightThemeStart: "20:15", nightThemeEnd: "07:30" });
+  const restored = createPreferences(storage);
+  assert.equal(restored.preferences.theme, "amber");
+  assert.equal(restored.preferences.nightThemeEnabled, true);
+  assert.equal(restored.preferences.nightThemeMode, "solar");
+  assert.equal(restored.preferences.nightThemeStart, "20:15");
+  assert.equal(restored.preferences.nightThemeEnd, "07:30");
+  restored.reset();
+  for (const [key, value] of Object.entries(NIGHT_THEME_DEFAULTS)) assert.equal(restored.preferences[key], value);
 });
 
 test("clock ticking defaults to silent and retains its opt-in across display and seconds settings", () => {

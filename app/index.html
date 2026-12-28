@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#131b19">
   <title>eClock</title>
   <link rel="stylesheet" href="./css/clock.css">
+  <link rel="stylesheet" href="./css/display-settings.css">
   <link rel="stylesheet" href="./css/analog-clock.css">
   <link rel="stylesheet" href="./css/astronomy.css">
   <link rel="stylesheet" href="./css/fonts.css">
@@ -121,8 +122,108 @@
             </label>
           </div>
         </fieldset>
-        <fieldset class="settings-group">
+        <fieldset class="settings-group display-settings-group">
           <legend data-label="display">العرض</legend>
+          <fieldset id="display-preset-settings" class="display-preset-settings">
+            <legend data-display-settings-message="presets">الإعدادات الجاهزة</legend>
+            <div class="display-preset-options">
+              <label class="display-preset">
+                <input type="radio" name="displayPreset" value="wall" aria-labelledby="display-preset-wall" aria-describedby="display-preset-wall-note">
+                <span class="display-preset-sample" aria-hidden="true">
+                  <span class="display-preset-dial">
+                    <span class="dial-top" data-preset-number="12">١٢</span>
+                    <span class="dial-right" data-preset-number="3">٣</span>
+                    <span class="dial-bottom" data-preset-number="6">٦</span>
+                    <span class="dial-left" data-preset-number="9">٩</span>
+                  </span>
+                </span>
+                <strong id="display-preset-wall" data-display-settings-message="wall">ساعة حائط</strong>
+                <span id="display-preset-wall-note" class="display-preset-description" data-display-settings-message="wallNote">وجه كلاسيكي بعقارب مضيئة</span>
+              </label>
+              <label class="display-preset">
+                <input type="radio" name="displayPreset" value="bedside" aria-labelledby="display-preset-bedside" aria-describedby="display-preset-bedside-note">
+                <span class="display-preset-sample" aria-hidden="true">
+                  <span class="display-preset-digital">
+                    <bdi class="display-preset-time" dir="ltr" data-preset-number="2316">٢٣١٦</bdi>
+                    <span class="display-preset-date">السبت، ٢٦ ديسمبر</span>
+                  </span>
+                </span>
+                <strong id="display-preset-bedside" data-display-settings-message="bedside">ساعة جانبية</strong>
+                <span id="display-preset-bedside-note" class="display-preset-description" data-display-settings-message="bedsideNote">رقمية داكنة، بلا ثوانٍ</span>
+              </label>
+              <label class="display-preset">
+                <input type="radio" name="displayPreset" value="calendar" aria-labelledby="display-preset-calendar" aria-describedby="display-preset-calendar-note">
+                <span class="display-preset-sample" aria-hidden="true">
+                  <span class="display-preset-combined">
+                    <bdi class="display-preset-time" dir="ltr" data-preset-number="2316">٢٣١٦</bdi>
+                    <span class="display-preset-grid">
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                    </span>
+                    <span class="display-preset-prayers">
+                      <span></span><span></span><span></span><span></span><span></span><span></span>
+                    </span>
+                  </span>
+                </span>
+                <strong id="display-preset-calendar" data-display-settings-message="calendar">ساعة وتقويم مع مواقيت الصلاة</strong>
+                <span id="display-preset-calendar-note" class="display-preset-description" data-display-settings-message="calendarNote">عرض التقويمين والمواقيت</span>
+              </label>
+            </div>
+            <div class="display-preset-actions">
+              <p id="display-preset-status" class="display-settings-note" role="status" aria-atomic="true"></p>
+              <button id="apply-display-preset" type="button" data-display-settings-message="apply" disabled>تطبيق الإعداد</button>
+            </div>
+          </fieldset>
+          <section id="night-theme-settings" class="night-theme-settings" aria-labelledby="night-theme-title">
+            <div class="night-theme-heading">
+              <h3 id="night-theme-title" data-display-settings-message="nightTheme">السمة الليلية المجدولة</h3>
+              <label class="night-theme-switch">
+                <input name="nightThemeEnabled" type="checkbox" role="switch" aria-labelledby="night-theme-title"
+                       aria-describedby="night-theme-description" aria-controls="night-theme-details">
+              </label>
+            </div>
+            <p id="night-theme-description" class="display-settings-note" data-display-settings-message="nightDescription">تتحوّل الساعة إلى السمة الداكنة أثناء الجدول.</p>
+            <fieldset id="night-theme-details" hidden>
+              <legend class="visually-hidden" data-display-settings-message="mode">طريقة الجدولة</legend>
+              <div class="night-theme-options">
+                <label class="choice">
+                  <input type="radio" name="nightThemeMode" value="fixed" checked>
+                  <span data-display-settings-message="fixed">أوقات ثابتة</span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="nightThemeMode" value="solar">
+                  <span data-display-settings-message="solar">من الغروب إلى الشروق</span>
+                </label>
+              </div>
+              <div id="night-theme-fixed">
+                <div class="night-theme-times">
+                  <label class="field">
+                    <span data-display-settings-message="starts">تبدأ عند</span>
+                    <input name="nightThemeStart" type="time" value="22:00" aria-describedby="night-theme-time-zone" required>
+                  </label>
+                  <label class="field">
+                    <span data-display-settings-message="ends">تنتهي عند</span>
+                    <input name="nightThemeEnd" type="time" value="06:00" aria-describedby="night-theme-time-zone" required>
+                  </label>
+                </div>
+                <p id="night-theme-time-zone" class="display-settings-note" data-display-settings-message="timeZone">حسب المنطقة الزمنية للساعة.</p>
+              </div>
+              <div id="night-theme-solar" hidden>
+                <p class="night-theme-location-label" data-display-settings-message="location">موقع حساب الشروق والغروب</p>
+                <p id="night-theme-location" class="night-theme-location" dir="auto" hidden></p>
+                <p id="night-theme-location-note" class="display-settings-note" data-display-settings-message="locationSource" hidden>يُستخدم الموقع المحدّد في إعدادات «الموقع».</p>
+                <p id="night-theme-location-missing" class="display-settings-note" data-display-settings-message="locationMissing" role="status" hidden>اختر مدينة أو استخدم موقعك من إعدادات «الموقع» لتفعيل هذا الجدول.</p>
+              </div>
+            </fieldset>
+            <label class="field night-theme-base-theme">
+              <span data-display-settings-message="baseTheme">السمة الأساسية</span>
+              <select name="theme">
+                <option value="dark" data-label="themeDark" selected>داكنة</option>
+                <option value="light" data-label="themeLight">فاتحة</option>
+                <option value="amber" data-label="themeAmber">كهرمانية</option>
+              </select>
+            </label>
+          </section>
           <div class="display-options">
             <label class="field">
               <span data-clock-display-label>نوع عرض الساعة</span>
@@ -145,14 +246,6 @@
                 <span id="play-clock-tick-label">صوت دقات الساعة</span>
               </label>
             </div>
-            <label class="field">
-              <span data-label="theme">السمة</span>
-              <select name="theme">
-                <option value="dark" data-label="themeDark" selected>داكنة</option>
-                <option value="light" data-label="themeLight">فاتحة</option>
-                <option value="amber" data-label="themeAmber">كهرمانية</option>
-              </select>
-            </label>
             <label class="field">
               <span data-label="fontScale">حجم الخط</span>
               <select name="fontScale">

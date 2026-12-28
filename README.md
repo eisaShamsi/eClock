@@ -4,11 +4,15 @@ eClock تطبيق مفتوح المصدر لأجهزة iPad يحوّل الجه�
 
 ## حالة المشروع
 
-يستهدف الإصدار **App Store لأجهزة iPad بنظام iPadOS 17 أو أحدث**. تتضمن خطة القبول جهاز iPad Pro قديمًا يعمل بنظام iPadOS 17.7.11. أفاد المالك بتحسّن البناء التاسع بعد تجربته. مسودة أول إصدار رسمي **Version 1.0** هو `1.0.0 (20)`، ويخضع لقبول على iPad فعلي قبل النشر. [خطة إصدار App Store](docs/APP-STORE-RELEASE.md) · [خطة الاختبار](docs/TEST-PLAN.md)
+يستهدف الإصدار **App Store لأجهزة iPad بنظام iPadOS 17 أو أحدث**. تتضمن خطة القبول جهاز iPad Pro قديمًا يعمل بنظام iPadOS 17.7.11. أفاد المالك بتحسّن البناء التاسع بعد تجربته. البناء `1.0.0 (20)` مسودة Version 1.0، والبناء `1.1.0 (21)` مرشح تطوير قيد المراجعة. يتطلب النشر التوقيع والقبول على iPad فعلي. [خطة إصدار App Store](docs/APP-STORE-RELEASE.md) · [خطة الاختبار](docs/TEST-PLAN.md)
 
 يستخدم هذا البناء المراجعة `a35b13f` من Hijri Calendar. اعتمدنا دورة التقويم الهجري الحسابي المحدّثة ونموذج حساب مواقيت الصلاة، وراجعنا بيانات ديرة الدرور ومعادلة سهيل مقابل المصدر المحدّث. تعمل الحسابات على الجهاز دون اتصال. [حالة مصدر الحساب](docs/APP-STORE-RELEASE.md#release-status)
 
 من **الإعدادات ← العرض**، اختر الساعة الرقمية أو التناظرية. تبدأ التناظرية بوجه **كلاسيكي**، ويمكن تبديله إلى **عدّاد** أو **محطة القطار**. يتقدّم عقرب الثواني دائمًا خطوة كل ثانية، ويمكن تفعيل صوت حركته. يظل إظهار الثواني في الساعة الرقمية خيارًا مستقلًا. يعرض iPad الساعة أعلى التقويم في الوضع العمودي. [تصميم أوجه الساعة](docs/SDD.md#analog-clock)
+
+في مرشح **Version 1.1**، اختر إعدادًا جاهزًا من **الإعدادات ← العرض** واضغط **تطبيق الإعداد**. يعرض خيار **ساعة حائط** الوجه التناظري الكلاسيكي، ويعرض خيار **ساعة جانبية** ساعة رقمية داكنة دون ثوانٍ. يعرض خيار **ساعة وتقويم مع مواقيت الصلاة** الساعة الرقمية والتاريخ الميلادي والهجري وجدول الصلاة، حسب الموقع المختار. بعد التطبيق يمكنك تخصيص الإعدادات كلًّا على حدة. [اختبار الإعدادات الجاهزة](docs/TEST-PLAN.md#t-ui-013)
+
+يمكنك أيضًا جدولة السمة الداكنة بساعات ثابتة حسب توقيت الساعة، أو من الغروب إلى الشروق حسب المدينة المختارة أو موقع الجهاز بعد الإذن. تبدأ الساعات الثابتة افتراضيًا عند ٢٢:٠٠ وتنتهي عند ٠٦:٠٠. يبدأ خيار الجدولة متوقفًا. خارج الجدول تتحكّم السمة الأساسية والتعتيم التلقائي في العرض. تُحسب أوقات الشمس على الجهاز دون اتصال. [اختبار الجدولة](docs/TEST-PLAN.md#t-ui-014)
 
 فعّل **عرض القمر والشمس** من **الإعدادات ← العرض** لإظهار رسم القمر واسم الطور أسفل المنبّه في الساعة الرقمية أو أسفل مركز الميناء في الساعة التناظرية. يتكيّف حجم الرسم والاسم مع المساحة المتاحة. يبدأ الخيار متوقّفًا ويُحفظ اختيارك. اختر مدينة أو استخدم موقع الجهاز من **الإعدادات ← الموقع** لعرض وقتَي الشروق والغروب لليوم الجاري في المنطقة الزمنية للموقع. تستخدم مواقيت الصلاة الموقع نفسه. يبقى طور القمر متاحًا دون موقع، وتُحسب هذه المعلومات على الجهاز دون اتصال. [تصميم عرض القمر والشمس](docs/SDD.md#lunar-phase-and-local-solar-events)
 
@@ -68,11 +72,15 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 eClock is an open-source iPad clock and calendar that gives older and current iPads a second use as a bedside or wall clock. Inspired by the functional simplicity of the Seiko DL212B, it defaults to Arabic and bundles the resources it needs to run offline after installation.
 
-The planned distribution is the App Store for **iPadOS 17 and later**, with a legacy iPad Pro on iPadOS 17.7.11 in the acceptance matrix. The owner reported improvements after testing build 9. Version 1.0 is the first public release. The current draft is build `1.0.0 (20)`, with iPad hardware acceptance pending. [App Store release plan](docs/APP-STORE-RELEASE.md) · [Test plan](docs/TEST-PLAN.md)
+The planned distribution is the App Store for **iPadOS 17 and later**, with a legacy iPad Pro on iPadOS 17.7.11 in the acceptance matrix. The owner reported improvements after testing build 9. Build `1.0.0 (20)` is the Version 1.0 draft, and `1.1.0 (21)` is a development candidate under review. Release requires signing and physical iPad acceptance. [App Store release plan](docs/APP-STORE-RELEASE.md) · [Test plan](docs/TEST-PLAN.md)
 
 This build uses Hijri Calendar revision `a35b13f`. It updates the tabular Hijri date cycle and the calculated prayer model, and verifies the Dirat Al-Duror and Suhail reference data against the supplied source. Calculations run offline on the device. [Calculation source status](docs/APP-STORE-RELEASE.md#release-status)
 
 Under **Settings → Display**, choose a digital or analog clock. Analog starts with **Classic**, and you can switch to **Instrument** or **Railway**. The seconds hand always advances one step per second, with an optional audible tick. Showing seconds on the digital clock remains a separate choice. In iPad portrait orientation, the clock pane sits above the calendar. [Clock-face design](docs/SDD.md#analog-clock)
+
+In the **Version 1.1** candidate, select a preset under **Settings → Display** and tap **Apply preset**. **Wall clock** uses the Classic analog face. **Bedside clock** uses a dark digital clock without seconds. **Clock, calendars, and prayer times** uses the digital clock, Gregorian and Hijri dates, and the prayer timetable for the selected location. You can fine-tune individual settings after applying a preset. [Preset acceptance](docs/TEST-PLAN.md#t-ui-013)
+
+You can also schedule the dark theme for fixed hours in the clock's time zone or from sunset to sunrise at the saved city or authorized device location. Fixed hours default to 22:00–06:00. The schedule starts off. The base theme and automatic dimming govern the display outside scheduled hours. Solar times are calculated offline on the device. [Schedule acceptance](docs/TEST-PLAN.md#t-ui-014)
 
 Turn on **Show moon and sun** in **Settings → Display**. The Moon graphic and phase name fit the space below Alarm on the digital clock or below the center of the analog dial. The setting starts off and saves your choice. In **Settings → Location**, choose a city or use your device location to see astronomical sunrise and sunset for that site's current day. The prayer schedule uses the same location. The lunar phase is available without a location, and the app runs the calculations offline. [Lunar and solar display](docs/SDD.md#lunar-phase-and-local-solar-events)
 

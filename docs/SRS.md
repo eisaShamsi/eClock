@@ -93,6 +93,13 @@ The native app bundles the shared WebKit frontend. Browser builds remain availab
 
 The project owner adopted Hijri Calendar as the reference for prayer times and superseded `CAL-012`, the earlier Salatuk iOS comparison requirement.
 
+## Owner-approved Version 1.1 display options
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| UI-013 | Ready-made display presets | Display settings offer Wall Clock, Bedside Clock, and Calendar within the existing balanced layout. Users explicitly apply a preset and can customize individual settings afterward. Wall Clock uses the Classic analog face. Bedside Clock uses the dark digital clock with digital seconds off. Calendar uses the digital clock, Gregorian primary and Hijri secondary dates, and shows the prayer timetable. The preset changes persist locally. Applying a preset preserves unrelated settings, including language, time zone, city, alarms, the night schedule, and adhan preferences. Wall Clock and Bedside Clock preserve the timetable setting. Existing installations keep their preferences until a preset is applied. |
+| UI-014 | Optional scheduled dark theme | Display settings offer an off-by-default schedule with fixed hours or sunset to sunrise. Fixed hours start at `22:00` and end at `06:00` by default, follow the effective clock time zone, include the start, and exclude the end. Equal start and end times are inactive. The solar option uses local astronomical transitions calculated offline for the saved city or an authorized device location. Without valid transitions, it applies no override. A schedule must apply and expire while the foreground clock runs, reflect the live time after relaunch or return, and persist independently of presets and the saved theme. During scheduled hours the effective theme is dark. Outside them the saved theme and automatic dimming apply. Restoring defaults turns the schedule off. |
+
 ## Owner-approved foreground behavior
 
 | ID | Requirement | Acceptance criterion |

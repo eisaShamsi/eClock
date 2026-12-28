@@ -4,6 +4,7 @@ import { CLOCK_TIME_ZONES } from "../clock/time-zones.js";
 import { getLocale } from "../i18n/locales.js";
 import { getAdhanRecording } from "../prayer/adhan-recordings.js";
 import { getCity } from "../prayer/cities.js";
+import { isNightThemeTime } from "./night-theme.js";
 
 export const PREFERENCES_KEY = "eclock.preferences";
 const SCHEMA_VERSION = 1;
@@ -44,6 +45,10 @@ const DEFAULTS = Object.freeze({
   fontScale: 100,
   fontFamily: "system",
   autoDim: false,
+  nightThemeEnabled: false,
+  nightThemeMode: "fixed",
+  nightThemeStart: "22:00",
+  nightThemeEnd: "06:00",
   alarms: Object.freeze([]),
   photoScreensaver: false,
   guidedAccessReminder: false,
@@ -88,6 +93,10 @@ function normalize(values) {
     fontScale: FONT_SCALES.includes(values.fontScale) ? values.fontScale : DEFAULTS.fontScale,
     fontFamily: FONT_FAMILIES.includes(values.fontFamily) ? values.fontFamily : DEFAULTS.fontFamily,
     autoDim: values.autoDim === true,
+    nightThemeEnabled: values.nightThemeEnabled === true,
+    nightThemeMode: values.nightThemeMode === "solar" ? "solar" : DEFAULTS.nightThemeMode,
+    nightThemeStart: isNightThemeTime(values.nightThemeStart) ? values.nightThemeStart : DEFAULTS.nightThemeStart,
+    nightThemeEnd: isNightThemeTime(values.nightThemeEnd) ? values.nightThemeEnd : DEFAULTS.nightThemeEnd,
     alarms: normalizeAlarmRecords(values.alarms, values.legacyAlarm),
     photoScreensaver: values.photoScreensaver === true,
     guidedAccessReminder: values.guidedAccessReminder === true,
@@ -148,6 +157,10 @@ export function createPreferences(storage) {
       fontScale: saved?.display?.fontScale,
       fontFamily: saved?.display?.fontFamily,
       autoDim: saved?.display?.autoDim,
+      nightThemeEnabled: saved?.display?.nightThemeEnabled,
+      nightThemeMode: saved?.display?.nightThemeMode,
+      nightThemeStart: saved?.display?.nightThemeStart,
+      nightThemeEnd: saved?.display?.nightThemeEnd,
       alarms: saved?.alarms,
       legacyAlarm: saved?.alarm,
       photoScreensaver: saved?.display?.photoScreensaver,
@@ -167,10 +180,12 @@ export function createPreferences(storage) {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
         showPrayerTimes, showPrayerCountdown, playAdhan, adhanRecordingId, prayerCityId,
         clockStyle, analogFace, playClockTick, showAstronomy, theme, fontScale, fontFamily, autoDim,
+        nightThemeEnabled, nightThemeMode, nightThemeStart, nightThemeEnd,
         photoScreensaver, guidedAccessReminder, alarms, ...clock
       } = preferences;
       const display = {
         ...record.display, clockStyle, analogFace, playClockTick, showAstronomy, theme, fontScale, fontFamily, autoDim,
+        nightThemeEnabled, nightThemeMode, nightThemeStart, nightThemeEnd,
         photoScreensaver, guidedAccessReminder,
       };
       delete display.layout;
@@ -216,6 +231,13 @@ export function createPreferences(storage) {
     }
   }
 
+  function updateMany(changes) {
+    const entries = Object.entries(changes).filter(([name]) => Object.hasOwn(DEFAULTS, name));
+    if (!entries.length) return;
+    pending = { ...pending, ...Object.fromEntries(entries) };
+    persist();
+  }
+
   sync();
 
   return {
@@ -226,10 +248,9 @@ export function createPreferences(storage) {
       return !available || adhanMigrationPending || Object.keys(pending).length > 0;
     },
     update(name, value) {
-      if (!Object.hasOwn(DEFAULTS, name)) return;
-      pending[name] = value;
-      persist();
+      updateMany({ [name]: value });
     },
+    updateMany,
     updateAlarms(edit) {
       synchronize();
       pending.alarms = edit(preferences.alarms);

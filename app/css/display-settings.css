@@ -1,0 +1,308 @@
+.display-settings-group {
+  grid-column: 1 / -1;
+}
+
+.display-preset-settings,
+.night-theme-settings fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.display-preset-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(10.5rem * var(--font-scale))), 1fr));
+  gap: 0.625rem;
+}
+
+.display-preset {
+  position: relative;
+  display: block;
+  padding: 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-bg);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.display-preset:has(input:checked) {
+  border-color: var(--color-accent);
+}
+
+.display-preset input {
+  position: absolute;
+  inset-block-start: 1.125rem;
+  inset-inline-start: 1.125rem;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.display-preset strong,
+.display-preset-description {
+  display: block;
+  margin-block-start: 0.375rem;
+}
+
+.display-preset-description,
+.display-settings-note {
+  color: var(--color-muted);
+  font-size: 0.875em;
+}
+
+.display-preset-sample {
+  --preset-sample-accent: #b8df9b;
+
+  display: grid;
+  place-items: center;
+  min-block-size: 6.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #506357;
+  border-radius: 0.375rem;
+  background: #19231e;
+  color: #f1f4e8;
+  text-align: center;
+}
+
+.display-preset-dial {
+  position: relative;
+  inline-size: 4.625rem;
+  block-size: 4.625rem;
+  border: 1px solid #788b70;
+  border-radius: 50%;
+  color: var(--preset-sample-accent);
+  font-size: 0.625rem;
+}
+
+.display-preset-dial::before,
+.display-preset-dial::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 50%;
+  left: 50%;
+  inline-size: 0.125rem;
+  block-size: 1.5rem;
+  border-radius: 0.125rem;
+  background: currentColor;
+  transform-origin: bottom center;
+  transform: rotate(45deg);
+}
+
+.display-preset-dial::after {
+  inline-size: 0.1875rem;
+  block-size: 1.125rem;
+  transform: rotate(-58deg);
+}
+
+.display-preset-dial span {
+  position: absolute;
+}
+
+.display-preset-dial :is(.dial-top, .dial-bottom) {
+  left: 50%;
+  translate: -50% 0;
+}
+
+.display-preset-dial .dial-top { inset-block-start: 0.125rem; }
+.display-preset-dial .dial-bottom { inset-block-end: 0.125rem; }
+.display-preset-dial .dial-left { left: 0.375rem; top: 40%; }
+.display-preset-dial .dial-right { right: 0.375rem; top: 40%; }
+
+.display-preset-digital,
+.display-preset-combined {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.display-preset-combined {
+  inline-size: 55%;
+}
+
+.display-preset-time {
+  font-size: 1.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.display-preset-combined .display-preset-time {
+  font-size: 1.125rem;
+}
+
+.display-preset-date {
+  color: #c1cdc3;
+  font-size: 0.7rem;
+}
+
+.display-preset-grid,
+.display-preset-prayers {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  inline-size: 100%;
+  gap: 0.1875rem;
+}
+
+.display-preset-grid span {
+  block-size: 0.4375rem;
+  border-radius: 0.125rem;
+  background: #506357;
+}
+
+.display-preset-grid span:nth-child(11) {
+  background: var(--preset-sample-accent);
+}
+
+.display-preset-prayers {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.display-preset-prayers span {
+  block-size: 0.25rem;
+  border-radius: 0.125rem;
+  background: #85cce2;
+}
+
+.display-preset-actions,
+.night-theme-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+.display-preset-actions {
+  flex-wrap: wrap;
+  margin-block-start: 0.625rem;
+}
+
+#apply-display-preset {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.5rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+#apply-display-preset:disabled {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.night-theme-settings {
+  margin-block: 1rem;
+  padding-block: 0.75rem 1rem;
+  border-block: 1px solid var(--color-border);
+}
+
+.night-theme-heading h3,
+.display-settings-note {
+  margin: 0;
+}
+
+.night-theme-heading h3 {
+  font-size: 1em;
+  overflow-wrap: anywhere;
+}
+
+.night-theme-switch {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 3rem;
+  min-block-size: 2.75rem;
+  cursor: pointer;
+}
+
+.night-theme-switch input {
+  appearance: none;
+  inline-size: 2.75rem;
+  block-size: 1.5625rem;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 2rem;
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.night-theme-switch input:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.night-theme-switch::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.375rem;
+  inline-size: 1.0625rem;
+  block-size: 1.0625rem;
+  border-radius: 50%;
+  background: var(--color-muted);
+  pointer-events: none;
+}
+
+.night-theme-switch:has(input:checked)::after {
+  inset-inline-start: 1.5625rem;
+  background: var(--color-on-accent);
+}
+
+.night-theme-options,
+.night-theme-times,
+.display-settings-group .display-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(12rem * var(--font-scale))), 1fr));
+  gap: 0.625rem;
+}
+
+.night-theme-options,
+.night-theme-times,
+#night-theme-solar {
+  margin-block-start: 0.75rem;
+}
+
+.night-theme-times input,
+.night-theme-location {
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.night-theme-location-label {
+  margin: 0 0 0.25rem;
+  color: var(--color-muted);
+}
+
+.night-theme-location {
+  margin: 0;
+}
+
+#night-theme-details .display-settings-note {
+  margin-block-start: 0.375rem;
+}
+
+.night-theme-base-theme {
+  inline-size: min(100%, 18rem);
+  margin-block-start: 0.75rem;
+}
+
+.display-settings-group .display-options > :is(#font-family-note, #ipad-display-settings) {
+  grid-column: 1 / -1;
+}

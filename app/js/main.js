@@ -19,6 +19,8 @@ import { createBundledAdhanSchedule } from "./prayer/bundled-adhan-schedule.js";
 import { findNearestCity, getCity, getCityName, searchCities } from "./prayer/cities.js";
 import { projectNextPrayerCountdown } from "./prayer/next-prayer-countdown.js";
 import { createPrayerSchedule } from "./prayer/schedule.js";
+import { DISPLAY_PRESETS } from "./settings/display-presets.js";
+import { createNightThemeSchedule } from "./settings/night-theme.js";
 import {
   PREFERENCES_KEY,
   createPreferences,
@@ -34,6 +36,7 @@ import { createCalendarView, formatHijriDate, formatSecondaryCalendarDate } from
 import { createClockDateFit } from "./ui/clock-date-fit.js";
 import { createClockView } from "./ui/clock-view.js";
 import { createDisplayView } from "./ui/display-view.js";
+import { createDisplaySettings } from "./ui/display-settings.js";
 import { createDurorPage } from "./ui/duror-page.js";
 import { enableHeaderControls } from "./ui/header-controls.js";
 import { createLanguageView } from "./ui/language-view.js";
@@ -77,8 +80,13 @@ if (platform.native) {
   updateOrientation();
 }
 const applyDisplayPreferences = createDisplayView(document);
+const displaySettings = createDisplaySettings(document);
+const isScheduledNight = createNightThemeSchedule();
+let darkBySchedule = false;
+let darkByRoom = false;
 const applyRoomDimming = createRoomDimming(document.documentElement, window, platform, (useDarkTheme) => {
-  applyDisplayPreferences(settings.preferences, useDarkTheme);
+  darkByRoom = useDarkTheme;
+  applyDisplayPreferences(settings.preferences, darkBySchedule || darkByRoom);
 });
 const form = document.getElementById("clock-settings");
 const settingsStatus = document.getElementById("settings-status");
@@ -143,7 +151,11 @@ const renderPrayer = createPrayerView(document, {
 });
 const deviceLocation = createDeviceLocation(platform.geolocation, () => {
   if (deviceLocation.state.position && prayerCity) updatePreference("prayerCityId", null);
-  else controller.refresh();
+  else {
+    const preferences = settings.preferences;
+    displaySettings.render(preferences, locationLabel(preferences.locale));
+    controller.refresh();
+  }
 });
 deviceLocation.setEnabled(true);
 const projectPrayer = createPrayerSchedule();
@@ -212,6 +224,7 @@ function synchronizeControls(requestAlarmPermission = false) {
   const nextPrayerCity = getCity(prayerCityId);
   if (nextPrayerCity && nextPrayerCity !== prayerCity) deviceLocation.clear();
   prayerCity = nextPrayerCity;
+  displaySettings.render(resolvedPreferences, locationLabel(resolvedPreferences.locale));
   hourCycleSelect.value = hourCycle;
   for (const option of hourCycleSelect.options) {
     const label = messages.hourFormats[numberingSystem][option.value];
@@ -240,7 +253,8 @@ function synchronizeControls(requestAlarmPermission = false) {
     const label = convertDigits(percent.format(Number(option.value) / 100), numberingSystem);
     if (option.textContent !== label) option.textContent = label;
   }
-  applyDisplayPreferences(settings.preferences, applyRoomDimming(autoDim));
+  darkByRoom = applyRoomDimming(autoDim);
+  applyDisplayPreferences(settings.preferences, darkBySchedule || darkByRoom);
   applicationView.setGuidedAccessReminder(settings.preferences.guidedAccessReminder);
   photoScreensaver.applySettings(settings.preferences);
   durorPage.applySettings(settings.preferences);
@@ -248,6 +262,20 @@ function synchronizeControls(requestAlarmPermission = false) {
 
   const status = settings.unsaved ? messages.saveUnavailable : "";
   if (settingsStatus.textContent !== status) settingsStatus.textContent = status;
+}
+
+function locationLabel(locale) {
+  const { position } = deviceLocation.state;
+  if (position !== previousPrayerPosition) {
+    previousPrayerPosition = position;
+    nearbyPrayerCity = position ? findNearestCity(position.latitude, position.longitude) : null;
+  }
+  if (prayerCity) return getCityName(prayerCity, locale);
+  if (!position) return null;
+  const messages = prayerMessagesFor(locale);
+  return nearbyPrayerCity
+    ? messages.nearbyCity.replace("{city}", getCityName(nearbyPrayerCity, locale))
+    : messages.unknownCity;
 }
 
 function renderPrayerTimes(instantMs, preferences, selectedDate) {
@@ -278,19 +306,7 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
     const canPlay = adhanEnabled && now < deadline && !enteredThisMinute && !document.hidden && adhanAudio.canPlay(name);
     if (isAdhanDue(liveActive, now, canPlay)) adhanAudio.play(name, { startsAt, deadline });
   }
-  if (position !== previousPrayerPosition) {
-    previousPrayerPosition = position;
-    nearbyPrayerCity = position ? findNearestCity(position.latitude, position.longitude) : null;
-  }
-
-  let cityName = "";
-  if (prayerCity) {
-    cityName = getCityName(prayerCity, preferences.locale);
-  } else if (position) {
-    cityName = nearbyPrayerCity
-      ? prayerMessages.nearbyCity.replace("{city}", getCityName(nearbyPrayerCity, preferences.locale))
-      : prayerMessages.unknownCity;
-  }
+  const cityName = locationLabel(preferences.locale) ?? "";
   const settled = status === "idle" || status === "ready";
   const audioStatus = bundledAdhan?.failed ? "adhanUnavailable" : adhanAudio.status;
   const scheduleStatus = !location ? "adhanLocationRequired"
@@ -330,6 +346,12 @@ const controller = createClockController({
   projectClock,
   render(snapshot) {
     const preferences = effectivePreferences();
+    const location = prayerCity ?? deviceLocation.state.position;
+    const scheduledDark = isScheduledNight(snapshot.instantMs, snapshot.effectiveTimeZone, location, preferences);
+    if (scheduledDark !== darkBySchedule) {
+      darkBySchedule = scheduledDark;
+      applyDisplayPreferences(settings.preferences, darkBySchedule || darkByRoom);
+    }
     preferences.calendarSystem = calendarSettings.displayMode(preferences.calendarSystem);
     const {
       calendarSystem, firstWeekday, numberingSystem, hourCycle, hijriAdjustment,
@@ -365,9 +387,7 @@ const controller = createClockController({
       analogClock.setNumberingSystem(numberingSystem);
       analogClock.render(snapshot);
     }
-    renderAstronomy(showAstronomy
-      ? projectAstronomy(snapshot.instantMs, prayerCity ?? deviceLocation.state.position, preferences)
-      : null);
+    renderAstronomy(showAstronomy ? projectAstronomy(snapshot.instantMs, location, preferences) : null);
     renderPrayerCountdown(countdown, preferences);
     renderCalendar(calendar.getView(firstWeekday), preferences, calendar.selectedOrdinal);
     durorPage.render(gregorianDate, preferences, messages);
@@ -390,7 +410,9 @@ function updatePreference(name, value) {
   settings.update(name, value);
   synchronizeControls();
   controller.refresh();
-  if (["showAstronomy", "showPrayerTimes", "showPrayerCountdown"].includes(name)) restoreDeviceLocation();
+  if (["showAstronomy", "showPrayerTimes", "showPrayerCountdown", "nightThemeEnabled", "nightThemeMode"].includes(name)) {
+    restoreDeviceLocation();
+  }
 }
 
 function updateAlarmRecords(edit, requestAlarmPermission = false) {
@@ -400,9 +422,18 @@ function updateAlarmRecords(edit, requestAlarmPermission = false) {
 }
 
 form.addEventListener("submit", (event) => event.preventDefault());
+document.getElementById("apply-display-preset").addEventListener("click", () => {
+  const preset = displaySettings.selectedPreset;
+  if (!Object.hasOwn(DISPLAY_PRESETS, preset)) return;
+  settings.updateMany(DISPLAY_PRESETS[preset]);
+  synchronizeControls();
+  controller.refresh();
+  displaySettings.announceApplied();
+  if (preset === "calendar") restoreDeviceLocation();
+});
 form.addEventListener("change", (event) => {
   const { target } = event;
-  if (!target.name) return;
+  if (!target.name || target.name === "displayPreset") return;
   if (target === primaryCalendarSelect || target === secondaryCalendarSelect) {
     updatePreference("calendarSystem", calendarSettings.getSelection());
     return;
@@ -508,8 +539,9 @@ updateVisibility();
 
 async function restoreDeviceLocation() {
   const needsLocation = () => {
-    const { showAstronomy, showPrayerTimes, showPrayerCountdown } = settings.preferences;
-    return (showAstronomy || showPrayerTimes || showPrayerCountdown) && !document.hidden && !prayerCity
+    const { showAstronomy, showPrayerTimes, showPrayerCountdown, nightThemeEnabled, nightThemeMode } = settings.preferences;
+    const solarSchedule = nightThemeEnabled && nightThemeMode === "solar";
+    return (showAstronomy || showPrayerTimes || showPrayerCountdown || solarSchedule) && !document.hidden && !prayerCity
       && !["locating", "ready"].includes(deviceLocation.state.status);
   };
   if (checkingLocationPermission || !needsLocation()) return;

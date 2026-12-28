@@ -33,7 +33,9 @@ test("the offset at each prayer instant applies on a daylight-saving transition 
   assert.equal(beforeTransition.times.fajr, "0548");
   assert.equal(beforeTransition.times.isha, "2021");
   assert.equal(afterTransition, beforeTransition);
-  assert.deepEqual(project(Date.parse("2026-03-08T14:00:00Z"), null, preferences), { times: null, active: null, adhanEvents: [] });
+  assert.deepEqual(project(Date.parse("2026-03-08T14:00:00Z"), null, preferences), {
+    times: null, active: null, adhanEvents: [], prayerEvents: [],
+  });
 });
 
 test("a saved city supplies its own zone and prayer times use both clock formats", () => {
@@ -149,4 +151,72 @@ test("pairs an overnight adjacent-day active event with the time displayed in it
   const after = project(lateMaghrib + 60_000, reykjavik, preferences);
   assert.equal(after.active, null);
   assert.equal(after.times.maghrib, "0004");
+});
+
+test("Sharjah adjustments update live and preview times and share canonical instants with Adhan", () => {
+  const project = createPrayerSchedule();
+  const sharjah = getCity("292672");
+  const instant = Date.parse("2026-12-26T08:26:00Z");
+  const date = { year: 2026, month: 12, day: 26 };
+  const base = project(instant, sharjah, preferences);
+  const basePreview = project(instant, sharjah, preferences, date);
+  assert.equal(base.method, "uae");
+  assert.deepEqual(base.times, {
+    fajr: "0539", sunrise: "0658", dhuhr: "1221", asr: "1517", maghrib: "1739", isha: "1858",
+  });
+
+  const prayerAdjustments = { fajr: -5, dhuhr: 7, asr: 3, maghrib: -2, isha: 5, sunrise: 30 };
+  const adjusted = { ...preferences, prayerAdjustments };
+  const live = project(instant, sharjah, adjusted);
+  const preview = project(instant, sharjah, adjusted, date);
+  const expected = { fajr: "0534", sunrise: "0658", dhuhr: "1228", asr: "1520", maghrib: "1737", isha: "1903" };
+  assert.deepEqual(live.times, expected);
+  assert.deepEqual(preview.times, expected);
+  assert.notEqual(preview, basePreview);
+  assert.equal(preview.method, "uae");
+  assert.equal(preview.active, null);
+  assert.deepEqual(preview.adhanEvents, []);
+  assert.deepEqual(preview.prayerEvents, []);
+  assert.equal(project(instant, sharjah, adjusted), live);
+
+  const dhuhr = { name: "dhuhr", instantMs: Date.parse("2026-12-26T08:28:00Z") };
+  assert.ok(live.adhanEvents.some(event => event.name === dhuhr.name && event.instantMs === dhuhr.instantMs));
+  assert.ok(live.prayerEvents.some(event => event.name === dhuhr.name && event.instantMs === dhuhr.instantMs));
+  assert.deepEqual(projectNextPrayerCountdown(instant, live.adhanEvents), { ...dhuhr, hours: 0, minutes: 2 });
+  assert.equal(project(dhuhr.instantMs - 1, sharjah, adjusted).active, null);
+  assert.deepEqual(project(dhuhr.instantMs, sharjah, adjusted).active, dhuhr);
+  assert.equal(project(dhuhr.instantMs + 60_000, sharjah, adjusted).active, null);
+  assert.deepEqual(project(instant, sharjah, preferences).times, base.times);
+});
+
+test("an adjusted adjacent-day prayer stays active at its new minute and collisions preserve both alarm events", () => {
+  const project = createPrayerSchedule();
+  const reykjavik = { latitude: 64.1466, longitude: -21.9426, timeZone: "Atlantic/Reykjavik" };
+  const adjusted = { ...preferences, prayerAdjustments: { maghrib: 19, isha: -30 } };
+  const instantMs = Date.parse("2026-06-20T00:22:00Z");
+  const due = project(instantMs, reykjavik, adjusted);
+  assert.equal(project(instantMs - 1, reykjavik, adjusted).active, null);
+  assert.equal(project(Date.parse("2026-06-20T00:03:00Z"), reykjavik, adjusted).active, null);
+  assert.deepEqual(due.active, { name: "maghrib", instantMs });
+  assert.equal(due.times.maghrib, "0022");
+  assert.deepEqual(due.prayerEvents.filter(event => event.instantMs === instantMs), [
+    { name: "maghrib", instantMs }, { name: "isha", instantMs },
+  ]);
+  assert.deepEqual(due.adhanEvents.filter(event => event.instantMs === instantMs), [{ name: "maghrib", instantMs }]);
+  assert.equal(project(instantMs + 60_000, reykjavik, adjusted).times.maghrib, "0023");
+});
+
+test("only enabled prayer-linked alarms extend the sorted event horizon", () => {
+  const project = createPrayerSchedule();
+  const sharjah = getCity("292672");
+  const instant = Date.parse("2026-12-26T19:00:00Z");
+  const ordinary = project(instant, sharjah, { ...preferences, alarms: [{ enabled: false, repeat: "prayer" }] });
+  const extended = project(instant, sharjah, { ...preferences, alarms: [{ enabled: true, repeat: "prayer" }] });
+  assert.equal(ordinary.prayerEvents.length, 15);
+  assert.equal(extended.prayerEvents.length, 25);
+  assert.deepEqual(extended.times, ordinary.times);
+  assert.deepEqual(extended.adhanEvents, ordinary.adhanEvents);
+  assert.equal(extended.prayerEvents.filter(event => event.name === "isha" && event.instantMs > instant).length, 3);
+  assert.deepEqual(extended.prayerEvents, [...extended.prayerEvents].sort((a, b) => a.instantMs - b.instantMs));
+  assert.deepEqual(project(instant, sharjah, preferences).prayerEvents, ordinary.prayerEvents);
 });

@@ -42,6 +42,7 @@ import { enableHeaderControls } from "./ui/header-controls.js";
 import { createLanguageView } from "./ui/language-view.js";
 import { createPhotoScreensaver } from "./ui/photo-screensaver.js";
 import { createPrayerCountdownView } from "./ui/prayer-countdown-view.js";
+import { createPrayerAdjustmentsView } from "./ui/prayer-adjustments-view.js";
 import { createPrayerView } from "./ui/prayer-view.js";
 import { createRoomDimming } from "./ui/room-dimming.js";
 import { createTimeZoneSelect } from "./ui/time-zone-view.js";
@@ -159,6 +160,14 @@ const deviceLocation = createDeviceLocation(platform.geolocation, () => {
 });
 deviceLocation.setEnabled(true);
 const projectPrayer = createPrayerSchedule();
+const prayerAdjustmentsView = createPrayerAdjustmentsView(document, {
+  onAdjust(name, value) {
+    settings.updatePrayerAdjustment(name, value);
+    synchronizeControls();
+    controller.refresh();
+  },
+  onReset() { updatePreference("prayerAdjustments", {}); },
+});
 const isAdhanDue = createAdhanTiming();
 const adhanStorage = browserStorage("indexedDB");
 void purgeLegacyAdhanFiles(adhanStorage);
@@ -208,6 +217,7 @@ function synchronizeControls(requestAlarmPermission = false) {
   }
 
   const resolvedPreferences = effectivePreferences();
+  prayerAdjustmentsView.synchronize(resolvedPreferences.locale, resolvedPreferences.prayerAdjustments);
   const {
     hourCycle, numberingSystem, showSeconds, timeZoneChoice, calendarSystem, firstWeekday,
     theme, fontScale, fontFamily, autoDim, hijriAdjustment, showWeekNumbers,
@@ -282,10 +292,10 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
   const { status, position } = deviceLocation.state;
   const location = prayerCity ?? position;
   const { showPrayerTimes: enabled, showPrayerCountdown, playAdhan } = preferences;
-  const prayerPosition = enabled || showPrayerCountdown ? location : null;
-  const liveSchedule = projectPrayer(instantMs, prayerPosition, preferences);
+  const liveSchedule = projectPrayer(instantMs, location, preferences);
   const tableSchedule = enabled && selectedDate
-    ? projectPrayer(instantMs, prayerPosition, preferences, selectedDate) : liveSchedule;
+    ? projectPrayer(instantMs, location, preferences, selectedDate) : liveSchedule;
+  prayerAdjustmentsView.setMethod(liveSchedule.method ?? null);
   const times = enabled ? tableSchedule.times : null;
   const liveActive = enabled ? liveSchedule.active : null;
   const countdown = showPrayerCountdown ? projectNextPrayerCountdown(instantMs, liveSchedule.adhanEvents) : null;
@@ -328,7 +338,7 @@ function renderPrayerTimes(instantMs, preferences, selectedDate) {
     messages: prayerMessages,
     timeDirection: preferences.hourCycle === "h23" ? "ltr" : "auto",
   });
-  return countdown;
+  return { countdown, prayerEvents: liveSchedule.prayerEvents };
 }
 
 const calendar = createCalendarState();
@@ -362,7 +372,7 @@ const controller = createClockController({
     calendar.setToday(gregorianDate);
     calendar.setCalendar(calendarSystem, hijriAdjustment);
     const selectedDate = calendar.selectedDate;
-    const countdown = renderPrayerTimes(snapshot.instantMs, preferences, selectedDate);
+    const { countdown, prayerEvents } = renderPrayerTimes(snapshot.instantMs, preferences, selectedDate);
     const displayDate = selectedDate ?? gregorianDate;
     const gregorianText = selectedDate ? formatCivilDate(selectedDate, preferences) : snapshot;
     const { dateOnlyText } = gregorianText;
@@ -391,7 +401,7 @@ const controller = createClockController({
     renderPrayerCountdown(countdown, preferences);
     renderCalendar(calendar.getView(firstWeekday), preferences, calendar.selectedOrdinal);
     durorPage.render(gregorianDate, preferences, messages);
-    alarm.tick(snapshot);
+    alarm.tick(snapshot, prayerEvents);
     fitClockDates();
     const photoClock = preferences.photoScreensaver && clockStyle === "analog" && !showSeconds ? {
       instantMs: snapshot.instantMs,
@@ -419,6 +429,7 @@ function updateAlarmRecords(edit, requestAlarmPermission = false) {
   settings.updateAlarms(edit);
   synchronizeControls(requestAlarmPermission);
   controller.refresh();
+  if (alarm.hasPrayerAlarms) restoreDeviceLocation();
 }
 
 form.addEventListener("submit", (event) => event.preventDefault());
@@ -541,7 +552,8 @@ async function restoreDeviceLocation() {
   const needsLocation = () => {
     const { showAstronomy, showPrayerTimes, showPrayerCountdown, nightThemeEnabled, nightThemeMode } = settings.preferences;
     const solarSchedule = nightThemeEnabled && nightThemeMode === "solar";
-    return (showAstronomy || showPrayerTimes || showPrayerCountdown || solarSchedule) && !document.hidden && !prayerCity
+    return (showAstronomy || showPrayerTimes || showPrayerCountdown || solarSchedule || alarm.hasPrayerAlarms)
+      && !document.hidden && !prayerCity
       && !["locating", "ready"].includes(deviceLocation.state.status);
   };
   if (checkingLocationPermission || !needsLocation()) return;

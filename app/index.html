@@ -394,6 +394,15 @@
               </div>
             </div>
           </div>
+          <details id="prayer-time-adjustments" class="prayer-time-adjustments">
+            <summary data-prayer-settings-message="adjustments">ضبط مواقيت الصلاة</summary>
+            <p class="prayer-method"><span data-prayer-settings-message="method">طريقة الحساب</span> <bdi id="prayer-calculation-method" dir="auto"></bdi></p>
+            <p id="prayer-adjustment-note" class="prayer-location-note" data-prayer-settings-message="adjustmentNote">القيم بالدقائق. السالب يُقدّم الموعد، والموجب يؤخّره.</p>
+            <div id="prayer-adjustment-fields" class="prayer-adjustment-fields"></div>
+            <div class="prayer-controls">
+              <button id="reset-prayer-adjustments" type="button" data-prayer-settings-message="resetAdjustments" disabled>إعادة الضبط إلى صفر</button>
+            </div>
+          </details>
         </fieldset>
         <div class="app-information">
           <details>
@@ -619,7 +628,7 @@
       <div id="alarm-dialog-alert"></div>
     </header>
     <div class="alarm-editor-body">
-      <p id="alarm-schedule-note" class="alarm-note">تتبع المنبّهات المنطقة الزمنية المختارة للساعة.</p>
+      <p id="alarm-schedule-note" class="alarm-note">تتبع المنبّهات ذات الوقت الثابت المنطقة الزمنية المختارة للساعة.</p>
       <p id="alarm-empty" class="alarm-note" hidden>لا توجد منبّهات.</p>
       <div id="alarm-list" class="alarm-list"></div>
       <div class="alarm-record-actions">
@@ -652,7 +661,7 @@
           <span data-alarm-label="name">الاسم</span>
           <input name="alarmName" type="text" dir="auto" data-alarm-field="name">
         </label>
-        <label class="field">
+        <label class="field" data-alarm-fixed-field>
           <span data-alarm-label="time">وقت المنبّه</span>
           <input name="alarmTime" type="time" dir="ltr" required data-alarm-field="time">
         </label>
@@ -662,6 +671,7 @@
             <option value="once" data-alarm-label="once">مرة واحدة</option>
             <option value="daily" data-alarm-label="daily">يوميًا</option>
             <option value="weekly" data-alarm-label="weekly">أيام محددة</option>
+            <option value="prayer" data-alarm-prayer-label="alarmRepeatPrayer">حسب صلاة</option>
           </select>
         </label>
         <label class="field">
@@ -681,6 +691,27 @@
         <legend data-alarm-label="pickDays">اختر يومًا أو أكثر</legend>
         <div class="alarm-weekday-options" data-alarm-weekday-options></div>
       </fieldset>
+      <div data-alarm-prayer-fields hidden>
+        <div class="alarm-fields">
+          <label class="field">
+            <span data-alarm-prayer-label="alarmPrayer">الصلاة</span>
+            <select name="alarmPrayer" data-alarm-field="prayer" disabled>
+              <option value="fajr">الفجر</option>
+              <option value="dhuhr">الظهر</option>
+              <option value="asr">العصر</option>
+              <option value="maghrib">المغرب</option>
+              <option value="isha">العشاء</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-alarm-prayer-label="alarmPrayerOffset">التعديل بالدقائق</span>
+            <input name="alarmPrayerOffset" type="number" dir="ltr" step="1" data-alarm-field="prayerOffset" disabled>
+          </label>
+        </div>
+        <p class="alarm-note" data-alarm-offset-note data-alarm-prayer-label="alarmPrayerOffsetNote">السالب قبل الصلاة، والموجب بعدها، والصفر وقت الصلاة.</p>
+        <p class="alarm-note" data-alarm-prayer-summary></p>
+        <p class="alarm-note" data-alarm-prayer-missing data-alarm-prayer-label="alarmPrayerUnavailable" hidden>اختر مدينة أو استخدم موقعك لتحديد وقت المنبّه.</p>
+      </div>
       <div class="alarm-record-actions">
         <button type="button" data-alarm-preview data-alarm-label="preview">معاينة النغمة</button>
         <button type="button" data-alarm-delete data-alarm-label="remove">حذف المنبّه</button>

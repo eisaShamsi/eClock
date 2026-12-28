@@ -104,7 +104,8 @@ export function hasMissedOneTimeAlarm(alarm, minute) {
   return `${civilDay(minute.year, minute.month, minute.day)}T${clockTime(minute)}` > `${alarm.date}T${alarm.time}`;
 }
 
-export function alarmScheduleKey({ time, repeat = "daily", weekdays, date }) {
+export function alarmScheduleKey({ time, repeat = "daily", weekdays, date, prayer, prayerOffset }) {
+  if (repeat === "prayer") return JSON.stringify([repeat, prayer, prayerOffset]);
   return JSON.stringify([time, repeat, repeat === "weekly" ? weekdays : null, repeat === "once" ? date : null]);
 }
 
@@ -120,11 +121,45 @@ export function createAlarmTiming({ storage, alarmId = "alarm-1" } = {}) {
   const receiptKey = alarmId === "alarm-1" ? RECEIPT_KEY : `${RECEIPT_KEY}.${alarmId}`;
   const handled = new Set();
   let armed = false;
+  let armedPrayerInstant;
   let configuration;
 
   function suspend() {
     armed = false;
+    armedPrayerInstant = undefined;
     configuration = undefined;
+  }
+
+  function observeConfiguration(key) {
+    if (configuration === key) return;
+    suspend();
+    configuration = key;
+  }
+
+  function recordOccurrence(occurrence) {
+    if (handled.has(occurrence) || readReceipt(storage, receiptKey) === occurrence) return false;
+    handled.add(occurrence);
+    if (handled.size > MAX_SESSION_OCCURRENCES) handled.delete(handled.values().next().value);
+    try {
+      storage?.setItem(receiptKey, occurrence);
+    } catch {
+      // A restricted storage session can still prevent duplicate playback in memory.
+    }
+    return true;
+  }
+
+  function isPrayerAlarmDue(instantMs, alarm, canPlay, prayerInstants) {
+    observeConfiguration(alarmScheduleKey(alarm));
+    const minute = Math.floor(instantMs / MILLISECONDS_PER_MINUTE) * MILLISECONDS_PER_MINUTE;
+    const next = prayerInstants.find(instant => instant >= minute);
+    if (next !== minute) {
+      armedPrayerInstant = canPlay === true ? next : undefined;
+      return false;
+    }
+    // Require an earlier visible sample with this same forecast, including after a location change.
+    const wasArmed = armedPrayerInstant === next;
+    armedPrayerInstant = undefined;
+    return recordOccurrence(`prayer:${next}`) && wasArmed && canPlay === true;
   }
 
   function isRepeatedMinute(instantMs, zone, minute) {
@@ -139,11 +174,16 @@ export function createAlarmTiming({ storage, alarmId = "alarm-1" } = {}) {
     return earlier !== null && civilMinuteNumber(earlier) === civil;
   }
 
-  function isDue(snapshot, alarm = {}, canPlay = true) {
+  function isDue(snapshot, alarm = {}, canPlay = true, prayerInstants = []) {
     const { enabled, time, repeat, weekdays, date } = alarm;
-    const alarmTime = normalizeAlarmTime(time);
     const { instantMs, effectiveTimeZone: zone } = snapshot ?? {};
-    if (enabled !== true || !alarmTime || !Number.isFinite(instantMs) || typeof zone !== "string") {
+    if (enabled !== true || !Number.isFinite(instantMs)) {
+      suspend();
+      return false;
+    }
+    if (repeat === "prayer") return isPrayerAlarmDue(instantMs, alarm, canPlay, prayerInstants);
+    const alarmTime = normalizeAlarmTime(time);
+    if (!alarmTime || typeof zone !== "string") {
       suspend();
       return false;
     }
@@ -153,11 +193,7 @@ export function createAlarmTiming({ storage, alarmId = "alarm-1" } = {}) {
       return false;
     }
 
-    const currentConfiguration = `${zone} ${alarmScheduleKey(alarm)}`;
-    if (currentConfiguration !== configuration) {
-      armed = false;
-      configuration = currentConfiguration;
-    }
+    observeConfiguration(`${zone} ${alarmScheduleKey(alarm)}`);
     const day = civilDay(minute.year, minute.month, minute.day);
     const selected = repeat === "once" ? day === date
       : repeat !== "weekly" || weekdays?.includes(weekdayFromOrdinal(gregorianCivilOrdinal(minute)));
@@ -167,18 +203,9 @@ export function createAlarmTiming({ storage, alarmId = "alarm-1" } = {}) {
     }
 
     // A repeated wall-clock minute shares the same receipt, including during a DST fold.
-    const occurrence = `${day}T${alarmTime}`;
-    if (handled.has(occurrence) || readReceipt(storage, receiptKey) === occurrence) return false;
-    handled.add(occurrence);
-    if (handled.size > MAX_SESSION_OCCURRENCES) handled.delete(handled.values().next().value);
-    try {
-      storage?.setItem(receiptKey, occurrence);
-    } catch {
-      // A restricted storage session can still prevent duplicate playback in memory.
-    }
-
     // Background system delivery can already have sounded before this first sample.
-    return armed && canPlay === true && !isRepeatedMinute(instantMs, zone, minute);
+    return recordOccurrence(`${day}T${alarmTime}`) && armed && canPlay === true
+      && !isRepeatedMinute(instantMs, zone, minute);
   }
 
   function forget() {

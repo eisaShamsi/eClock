@@ -1,13 +1,15 @@
 import { gregorianCivilOrdinal, ordinalToGregorian } from "../calendar/gregorian.js";
 import { hijriDateOnCivilDay } from "../calendar/modes.js";
 import { createClockProjector } from "../clock/format.js";
+import { normalizePrayerAdjustments } from "./adjustments.js";
 import { ADHAN_PRAYERS } from "./adhan-timing.js";
 import { calculatePrayerHours, PRAYER_EVENTS } from "./hijri-calculator.js";
 
 const UNIX_EPOCH = gregorianCivilOrdinal({ year: 1970, month: 1, day: 1 });
 const MILLISECONDS_PER_DAY = 86_400_000;
 const MILLISECONDS_PER_MINUTE = 60_000;
-const EMPTY_SCHEDULE = Object.freeze({ times: null, active: null, adhanEvents: Object.freeze([]) });
+const EMPTY_EVENTS = Object.freeze([]);
+const EMPTY_SCHEDULE = Object.freeze({ times: null, active: null, adhanEvents: EMPTY_EVENTS, prayerEvents: EMPTY_EVENTS });
 
 // Country defaults from the v5.1 source for the local calculation profiles in eClock.
 const COUNTRY_METHODS = new Map([
@@ -37,7 +39,7 @@ function readDeviceTimeZone() {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-function prayerInstants(date, ordinal, position, { method, timeZone, asrFactor }) {
+function prayerInstants(date, ordinal, position, { method, timeZone, asrFactor }, adjustments) {
   const hours = calculatePrayerHours(date, position, {
     method,
     timeZone,
@@ -49,9 +51,13 @@ function prayerInstants(date, ordinal, position, { method, timeZone, asrFactor }
   return Object.fromEntries(PRAYER_EVENTS.map((event) => {
     const hour = hours[event];
     const eventInstant = Number.isFinite(hour)
-      ? midnightUtc + Math.round(hour * 60) * MILLISECONDS_PER_MINUTE : null;
+      ? midnightUtc + (Math.round(hour * 60) + (adjustments[event] ?? 0)) * MILLISECONDS_PER_MINUTE : null;
     return [event, eventInstant];
   }));
+}
+
+function prayerEventsFor(instants) {
+  return ADHAN_PRAYERS.flatMap(name => instants[name] === null ? [] : [{ name, instantMs: instants[name] }]);
 }
 
 function localCivilDate(formatter, instantMs) {
@@ -67,7 +73,7 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
   let cached;
   let cachedPreview;
 
-  return function projectSchedule(instantMs, position, { locale, numberingSystem, hourCycle, dayPeriods }, previewDate = null) {
+  return function projectSchedule(instantMs, position, preferences, previewDate = null) {
     if (!position) {
       cached = null;
       cachedPreview = null;
@@ -93,8 +99,14 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
     const ordinal = gregorianCivilOrdinal(date);
     if (ordinal === null) return EMPTY_SCHEDULE;
 
+    const { locale, numberingSystem, hourCycle, dayPeriods, prayerAdjustments, alarms } = preferences;
+    const adjustments = normalizePrayerAdjustments(prayerAdjustments);
+    const includeAlarmDays = !previewDate && Array.isArray(alarms)
+      && alarms.some(alarm => alarm.enabled && alarm.repeat === "prayer");
     const minuteStart = Math.floor(instantMs / MILLISECONDS_PER_MINUTE) * MILLISECONDS_PER_MINUTE;
-    const formatKey = JSON.stringify([locale, numberingSystem, hourCycle, dayPeriods?.am, dayPeriods?.pm]);
+    const formatKey = JSON.stringify([
+      locale, numberingSystem, hourCycle, dayPeriods?.am, dayPeriods?.pm, adjustments, includeAlarmDays,
+    ]);
     const previous = previewDate ? cachedPreview : cached;
     if (previous?.ordinal === ordinal && previous.position === position && previous.formatKey === formatKey) {
       return previous.activeSchedules?.get(minuteStart) ?? previous.inactiveSchedule;
@@ -113,43 +125,47 @@ export function createPrayerSchedule({ resolveTimeZone = readDeviceTimeZone } = 
       return timeParts.map(({ value }) => value).join("");
     }
 
-    const dailyInstants = prayerInstants(date, ordinal, position, calculation);
+    const dailyInstants = prayerInstants(date, ordinal, position, calculation, adjustments);
     const times = Object.fromEntries(PRAYER_EVENTS.map((name) => [
       name, dailyInstants[name] === null ? null : formatTime(dailyInstants[name]),
     ]));
-    const inactiveSchedule = Object.values(times).some(Boolean) ? { times, active: null, adhanEvents: [] } : EMPTY_SCHEDULE;
+    const inactiveSchedule = Object.values(times).some(Boolean) ? { ...EMPTY_SCHEDULE, times, method } : EMPTY_SCHEDULE;
     if (previewDate) {
       cachedPreview = { ordinal, position, formatKey, inactiveSchedule };
       return inactiveSchedule;
     }
 
     const activeSchedules = new Map();
-    for (const name of ADHAN_PRAYERS) {
-      const eventInstant = dailyInstants[name];
-      if (eventInstant !== null && !activeSchedules.has(eventInstant)) {
-        activeSchedules.set(eventInstant, { times, active: { name, instantMs: eventInstant } });
-      }
+    const prayerEvents = prayerEventsFor(dailyInstants);
+    for (const active of prayerEvents) {
+      if (activeSchedules.has(active.instantMs)) continue;
+      activeSchedules.set(active.instantMs, { times, active, method });
     }
 
-    // A solar event for an adjacent date can fall after midnight in the location's civil day.
-    for (const adjacent of [ordinal - 1, ordinal + 1]) {
+    // Prayers from adjacent dates can fall across midnight. Prayer-linked alarms also prepare several occurrences ahead.
+    const offsets = includeAlarmDays ? [-1, 1, 2, 3] : [-1, 1];
+    for (const offset of offsets) {
+      const adjacent = ordinal + offset;
       const adjacentDate = ordinalToGregorian(adjacent);
       if (!adjacentDate) continue;
-      const neighboringInstants = prayerInstants(adjacentDate, adjacent, position, calculation);
-      for (const name of ADHAN_PRAYERS) {
-        const eventInstant = neighboringInstants[name];
-        if (eventInstant === null || activeSchedules.has(eventInstant)) continue;
-        activeSchedules.set(eventInstant, {
-          times: { ...times, [name]: formatTime(eventInstant) },
-          active: { name, instantMs: eventInstant },
+      const neighboringInstants = prayerInstants(adjacentDate, adjacent, position, calculation, adjustments);
+      const neighboringEvents = prayerEventsFor(neighboringInstants);
+      prayerEvents.push(...neighboringEvents);
+      if (offset > 1) continue;
+      for (const active of neighboringEvents) {
+        const { name, instantMs } = active;
+        if (activeSchedules.has(instantMs)) continue;
+        activeSchedules.set(instantMs, {
+          times: { ...times, [name]: formatTime(instantMs) }, active, method,
         });
       }
     }
 
     const adhanEvents = [...activeSchedules.values()].map(({ active }) => active)
       .sort((first, second) => first.instantMs - second.instantMs);
-    for (const schedule of activeSchedules.values()) schedule.adhanEvents = adhanEvents;
-    cached = { ordinal, position, formatKey, activeSchedules, inactiveSchedule: { ...inactiveSchedule, adhanEvents } };
+    prayerEvents.sort((first, second) => first.instantMs - second.instantMs);
+    for (const schedule of activeSchedules.values()) Object.assign(schedule, { adhanEvents, prayerEvents });
+    cached = { ordinal, position, formatKey, activeSchedules, inactiveSchedule: { ...inactiveSchedule, adhanEvents, prayerEvents } };
     return activeSchedules.get(minuteStart) ?? cached.inactiveSchedule;
   };
 }

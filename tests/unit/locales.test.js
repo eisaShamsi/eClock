@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getLocale, LOCALES } from "../../app/js/i18n/locales.js";
 import { displaySettingsMessagesFor } from "../../app/locales/display-settings.js";
+import { prayerSettingsMessagesFor } from "../../app/locales/prayer-settings.js";
 
 test("each bundled locale supplies the interface labels and calendar names", () => {
   const markup = readFileSync(new URL("../../app/index.html", import.meta.url), "utf8");
@@ -25,6 +26,19 @@ test("each bundled locale supplies the interface labels and calendar names", () 
       assert.ok(pack[key].every((name) => name.trim()), `${pack.locale}: ${key}`);
     }
     assert.ok(pack.zones["abu-dhabi"], pack.locale);
+  }
+});
+
+test("T-CAL-020 and T-CLK-006 localize prayer adjustments and prayer-linked alarms", () => {
+  const english = prayerSettingsMessagesFor("en-US");
+  for (const { locale } of LOCALES) {
+    const pack = prayerSettingsMessagesFor(locale);
+    if (locale !== "en-US") assert.notEqual(pack, english, locale);
+    assert.deepEqual(Object.keys(pack).sort(), Object.keys(english).sort(), locale);
+    for (const [key, label] of Object.entries(pack)) {
+      assert.ok(label.trim(), `${locale}: ${key}`);
+      assert.deepEqual(label.match(/\{\w+\}/g)?.sort(), english[key].match(/\{\w+\}/g)?.sort(), `${locale}: ${key}`);
+    }
   }
 });
 

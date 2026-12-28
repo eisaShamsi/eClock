@@ -305,7 +305,7 @@
 
 .prayer-adjustment-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.25rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(8.5rem * var(--font-scale))), 1fr));
   gap: 0.625rem;
   margin-block: 0.625rem;
 }

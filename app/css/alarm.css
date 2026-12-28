@@ -212,6 +212,10 @@
   min-inline-size: 0;
 }
 
+.alarm-fields [data-alarm-fixed-field][hidden] {
+  display: none;
+}
+
 .alarm-fields .field:has(input[type="text"]),
 .alarm-fields .field:has(select) {
   flex: 2 1 11rem;

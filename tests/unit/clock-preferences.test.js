@@ -12,6 +12,7 @@ import {
 const NIGHT_THEME_DEFAULTS = {
   nightThemeEnabled: false, nightThemeMode: "fixed", nightThemeStart: "22:00", nightThemeEnd: "06:00",
 };
+const NO_PRAYER_ADJUSTMENTS = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
 
 function storedPreferences(initial) {
   let raw = initial;
@@ -47,6 +48,7 @@ test("numeral selection survives a new session independently of zone and time fo
     playAdhan: false,
     adhanRecordingId: "mishary-alafasy",
     prayerCityId: null,
+    prayerAdjustments: NO_PRAYER_ADJUSTMENTS,
     hijriAdjustment: 0,
     clockStyle: "digital",
     analogFace: "classic",
@@ -213,6 +215,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     playAdhan: false,
     adhanRecordingId: "mishary-alafasy",
     prayerCityId: null,
+    prayerAdjustments: NO_PRAYER_ADJUSTMENTS,
     clockStyle: "digital",
     analogFace: "classic",
     playClockTick: false,
@@ -231,7 +234,7 @@ test("display defaults extend legacy preferences while display edits preserve ex
     calendar: {
       ...legacy.calendar, hijriAdjustment: 0, showWeekNumbers: false, showDuror: false,
       showPrayerTimes: false, showPrayerCountdown: false, playAdhan: false,
-      adhanRecordingId: "mishary-alafasy", prayerCityId: null,
+      adhanRecordingId: "mishary-alafasy", prayerCityId: null, prayerAdjustments: NO_PRAYER_ADJUSTMENTS,
     },
     display: {
       clockStyle: "digital", analogFace: "classic", playClockTick: false, showAstronomy: false,
@@ -492,8 +495,46 @@ test("all calendar modes save independently of the signed Hijri adjustment and o
   assert.deepEqual(record.calendar, {
     calendarSystem: "gregory-hijri", firstWeekday: 1, hijriAdjustment: 0, showWeekNumbers: false,
     showDuror: false, showPrayerTimes: false, showPrayerCountdown: false, playAdhan: false,
-    adhanRecordingId: "mishary-alafasy", prayerCityId: null,
+    adhanRecordingId: "mishary-alafasy", prayerCityId: null, prayerAdjustments: NO_PRAYER_ADJUSTMENTS,
   });
+});
+
+test("prayer-minute adjustments extend legacy records and preserve concurrent edits for other prayers", () => {
+  const legacy = { schemaVersion: 1, calendar: { showPrayerTimes: true, prayerCityId: "292672" } };
+  const storage = storedPreferences(JSON.stringify(legacy));
+  const first = createPreferences(storage);
+  const second = createPreferences(storage);
+  assert.deepEqual(first.preferences.prayerAdjustments, NO_PRAYER_ADJUSTMENTS);
+  assert.deepEqual(JSON.parse(storage.getItem(PREFERENCES_KEY)), legacy);
+
+  first.updatePrayerAdjustment("fajr", -30);
+  second.updatePrayerAdjustment("isha", 30);
+  second.updatePrayerAdjustment("sunrise", 10);
+  first.sync();
+  const expected = { ...NO_PRAYER_ADJUSTMENTS, fajr: -30, isha: 30 };
+  assert.deepEqual(first.preferences.prayerAdjustments, expected);
+  assert.deepEqual(second.preferences.prayerAdjustments, expected);
+  const record = JSON.parse(storage.getItem(PREFERENCES_KEY));
+  assert.deepEqual(record.calendar.prayerAdjustments, expected);
+  assert.equal(record.calendar.prayerCityId, "292672");
+  assert.equal(record.clock.prayerAdjustments, undefined);
+
+  first.update("prayerAdjustments", {});
+  const restored = createPreferences(storage).preferences;
+  assert.deepEqual(restored.prayerAdjustments, NO_PRAYER_ADJUSTMENTS);
+  assert.equal(restored.prayerCityId, "292672");
+  assert.equal(restored.showPrayerTimes, true);
+});
+
+test("only valid signed whole-minute prayer adjustments are loaded", () => {
+  const storage = storedPreferences(JSON.stringify({
+    schemaVersion: 1,
+    calendar: { prayerAdjustments: { fajr: -31, dhuhr: 1.5, asr: 30, maghrib: "-2", isha: 31, sunrise: 5 } },
+  }));
+  const settings = createPreferences(storage);
+  assert.deepEqual(settings.preferences.prayerAdjustments, { ...NO_PRAYER_ADJUSTMENTS, asr: 30 });
+  settings.reset();
+  assert.deepEqual(createPreferences(storage).preferences.prayerAdjustments, NO_PRAYER_ADJUSTMENTS);
 });
 
 test("prayer times visibility is opt-in and persists independently of the clock zone", () => {

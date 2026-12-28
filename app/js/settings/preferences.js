@@ -2,6 +2,7 @@ import { normalizeAlarmRecords } from "../alarm/records.js";
 import { CALENDAR_MODES, isHijriAdjustment } from "../calendar/modes.js";
 import { CLOCK_TIME_ZONES } from "../clock/time-zones.js";
 import { getLocale } from "../i18n/locales.js";
+import { normalizePrayerAdjustments } from "../prayer/adjustments.js";
 import { getAdhanRecording } from "../prayer/adhan-recordings.js";
 import { getCity } from "../prayer/cities.js";
 import { isNightThemeTime } from "./night-theme.js";
@@ -37,6 +38,7 @@ const DEFAULTS = Object.freeze({
   playAdhan: false,
   adhanRecordingId: getAdhanRecording().id,
   prayerCityId: null,
+  prayerAdjustments: normalizePrayerAdjustments(),
   clockStyle: "digital",
   analogFace: "classic",
   playClockTick: false,
@@ -85,6 +87,7 @@ function normalize(values) {
     playAdhan: values.playAdhan === true,
     adhanRecordingId: normalizeAdhanRecordingId(values.adhanRecordingId),
     prayerCityId: getCity(values.prayerCityId)?.id ?? DEFAULTS.prayerCityId,
+    prayerAdjustments: normalizePrayerAdjustments(values.prayerAdjustments),
     clockStyle: values.clockStyle === "analog" ? "analog" : DEFAULTS.clockStyle,
     analogFace: ANALOG_FACES.includes(values.analogFace) ? values.analogFace : DEFAULTS.analogFace,
     playClockTick: values.playClockTick === true,
@@ -149,6 +152,7 @@ export function createPreferences(storage) {
       playAdhan: saved?.calendar?.playAdhan,
       adhanRecordingId: savedAdhanId,
       prayerCityId: saved?.calendar?.prayerCityId,
+      prayerAdjustments: saved?.calendar?.prayerAdjustments,
       clockStyle: saved?.display?.clockStyle,
       analogFace: saved?.display?.analogFace,
       playClockTick: saved?.display?.playClockTick,
@@ -178,7 +182,7 @@ export function createPreferences(storage) {
     try {
       const {
         locale, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
-        showPrayerTimes, showPrayerCountdown, playAdhan, adhanRecordingId, prayerCityId,
+        showPrayerTimes, showPrayerCountdown, playAdhan, adhanRecordingId, prayerCityId, prayerAdjustments,
         clockStyle, analogFace, playClockTick, showAstronomy, theme, fontScale, fontFamily, autoDim,
         nightThemeEnabled, nightThemeMode, nightThemeStart, nightThemeEnd,
         photoScreensaver, guidedAccessReminder, alarms, ...clock
@@ -198,7 +202,7 @@ export function createPreferences(storage) {
         clock: { ...record.clock, ...clock },
         calendar: {
           ...record.calendar, calendarSystem, hijriAdjustment, firstWeekday, showWeekNumbers, showDuror,
-          showPrayerTimes, showPrayerCountdown, playAdhan, adhanRecordingId, prayerCityId,
+          showPrayerTimes, showPrayerCountdown, playAdhan, adhanRecordingId, prayerCityId, prayerAdjustments,
         },
         display,
         alarms,
@@ -251,6 +255,11 @@ export function createPreferences(storage) {
       updateMany({ [name]: value });
     },
     updateMany,
+    updatePrayerAdjustment(name, value) {
+      if (!Object.hasOwn(DEFAULTS.prayerAdjustments, name)) return;
+      synchronize();
+      updateMany({ prayerAdjustments: { ...preferences.prayerAdjustments, [name]: value } });
+    },
     updateAlarms(edit) {
       synchronize();
       pending.alarms = edit(preferences.alarms);

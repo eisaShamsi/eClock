@@ -8,6 +8,7 @@ Developed in the United Arab Emirates by Eisa Rashid ALSHAMSI.
 
 ### Added
 
+- Candidate `1.2.0 (22)` shows the local prayer calculation method, saves corrections for the five daily prayers, and lets each alarm follow an adjusted prayer time with a separate offset. [Prayer settings acceptance](docs/TEST-PLAN.md#t-cal-020) · [Alarm acceptance](docs/TEST-PLAN.md#t-clk-006)
 - Candidate `1.1.0 (21)` adds Wall Clock, Bedside Clock, and Calendar presets. Apply a preset in Display settings to configure the dashboard, then customize individual settings. [Preset acceptance](docs/TEST-PLAN.md#t-ui-013)
 - An optional schedule uses the dark theme during fixed hours or from local sunset to sunrise. Both modes run offline and retain the selected theme for use outside scheduled hours. [Schedule acceptance](docs/TEST-PLAN.md#t-ui-014)
 - An optional one-line countdown shows the next prayer and remaining time from the live schedule, including the following day's Fajr after Isha. Enable it separately in Prayer times settings. [Countdown design](docs/SDD.md#next-prayer-countdown)

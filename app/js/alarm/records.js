@@ -1,9 +1,10 @@
 import { DEFAULT_ALARM_TIME, normalizeAlarmDate, normalizeAlarmTime } from "./timing.js";
 import { ALARM_TONES, DEFAULT_ALARM_TONE } from "./tones.js";
+import { DEFAULT_ALARM_PRAYER, isAlarmPrayer, isPrayerAlarmOffset } from "./prayer-relative.js";
 
 export const MAX_ALARMS = 4;
 export const MAX_ALARM_NAME_LENGTH = 40;
-export const ALARM_REPEAT_MODES = Object.freeze(["once", "daily", "weekly"]);
+export const ALARM_REPEAT_MODES = Object.freeze(["once", "daily", "weekly", "prayer"]);
 const ID_PATTERN = /^[a-z0-9-]{1,48}$/;
 
 export function normalizeAlarmWeekdays(value) {
@@ -16,15 +17,22 @@ export function normalizeAlarmRecord(record) {
   const repeat = ALARM_REPEAT_MODES.includes(record.repeat) ? record.repeat : "daily";
   const date = repeat === "once" ? normalizeAlarmDate(record.date) : null;
   const weekdays = normalizeAlarmWeekdays(record.weekdays);
+  const validPrayer = isAlarmPrayer(record.prayer);
+  const validOffset = isPrayerAlarmOffset(record.prayerOffset);
   return {
     id: record.id,
-    enabled: record.enabled === true && (repeat !== "once" || date !== null) && (repeat !== "weekly" || weekdays.length > 0),
+    enabled: record.enabled === true && (repeat !== "once" || date !== null)
+      && (repeat !== "weekly" || weekdays.length > 0) && (repeat !== "prayer" || (validPrayer && validOffset)),
     time: normalizeAlarmTime(record.time) ?? DEFAULT_ALARM_TIME,
     tone: Object.hasOwn(ALARM_TONES, record.tone) ? record.tone : DEFAULT_ALARM_TONE,
     name: typeof record.name === "string" ? Array.from(record.name.trim()).slice(0, MAX_ALARM_NAME_LENGTH).join("") : "",
     repeat,
     weekdays,
     date,
+    ...(repeat === "prayer" && {
+      prayer: validPrayer ? record.prayer : DEFAULT_ALARM_PRAYER,
+      prayerOffset: validOffset ? record.prayerOffset : 0,
+    }),
   };
 }
 

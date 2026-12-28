@@ -35,7 +35,7 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
     }
 
     private enum Recurrence: String {
-        case once, daily, weekly
+        case once, daily, weekly, prayer
     }
 
     private struct Configuration {
@@ -44,6 +44,7 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
         let dateComponents: DateComponents
         let recurrence: Recurrence
         let weekdays: [Int]
+        let prayerInstants: [Int]
         let tone: Tone
         let title: String
         let body: String
@@ -77,6 +78,13 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                 }
             }
             if recurrence == .weekly && enabled && weekdays.isEmpty { return nil }
+            let prayerInstants: [Int]
+            if recurrence == .prayer {
+                guard let instants = Self.prayerInstants(message["prayerInstants"]) else { return nil }
+                prayerInstants = instants
+            } else {
+                prayerInstants = []
+            }
             if recurrence != .daily {
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = timeZone ?? .autoupdatingCurrent
@@ -88,6 +96,7 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
             self.dateComponents = components
             self.recurrence = recurrence
             self.weekdays = weekdays
+            self.prayerInstants = prayerInstants
             self.tone = tone
             self.title = String(title.prefix(120))
             self.body = String(body.prefix(240))
@@ -107,6 +116,20 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                       number.doubleValue == Double(day), weekdays.insert(day).inserted else { return nil }
             }
             return weekdays.sorted()
+        }
+
+        private static func prayerInstants(_ value: Any?) -> [Int]? {
+            guard let values = value as? [NSNumber], values.count <= 3 else { return nil }
+            // Bound the timestamp to Gregorian years 1970–9999.
+            let latest = 253_402_300_740_000
+            var instants: [Int] = []
+            for number in values {
+                guard CFGetTypeID(number) != CFBooleanGetTypeID(), let instant = Int(exactly: number.doubleValue),
+                      (0...latest).contains(instant), instant % 60_000 == 0,
+                      instants.last.map({ instant > $0 }) ?? true else { return nil }
+                instants.append(instant)
+            }
+            return instants
         }
 
         private static func gregorianDate(_ value: String) -> DateComponents? {
@@ -154,6 +177,17 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                 }
             case .once:
                 return onceIsUpcoming(at: now) ? [request(dateComponents, suffix: ".once", repeats: false)] : []
+            case .prayer:
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = .gmt
+                return prayerInstants.compactMap { instant in
+                    let date = Date(timeIntervalSince1970: Double(instant) / 1_000)
+                    guard date > now else { return nil }
+                    var components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+                    components.calendar = calendar
+                    components.timeZone = .gmt
+                    return request(components, suffix: ".prayer-\(instant)", repeats: false)
+                }
             }
         }
     }
@@ -252,10 +286,17 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
         return enabled
     }
 
+    private static func notificationPrayerInstant(_ identifier: String) -> Int? {
+        let parts = identifier.dropFirst(alarmNotificationPrefix.count).split(separator: ".", maxSplits: 1)
+        let prefix = "prayer-"
+        guard parts.count == 2, parts[1].hasPrefix(prefix) else { return nil }
+        return Int(parts[1].dropFirst(prefix.count))
+    }
+
     #if DEBUG
     private func pendingAlarms() async -> [[String: Any]] {
         let pending = await notifications.pendingNotificationRequests()
-        let alarms: [(id: String, weekday: Int?, row: [String: Any])] = pending.compactMap { request in
+        let alarms: [(id: String, order: Int, row: [String: Any])] = pending.compactMap { request in
             guard request.identifier.hasPrefix(alarmNotificationPrefix),
                   let id = request.identifier.dropFirst(alarmNotificationPrefix.count).split(separator: ".").first,
                   let trigger = request.trigger as? UNCalendarNotificationTrigger,
@@ -263,12 +304,14 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                   let tone = request.content.userInfo["eClockAlarmTone"] as? String else { return nil }
             let components = trigger.dateComponents
             let weekday = components.weekday.map { $0 - 1 }
-            let recurrence: Recurrence = trigger.repeats ? (weekday == nil ? .daily : .weekly) : .once
+            let instant = Self.notificationPrayerInstant(request.identifier)
+            let recurrence: Recurrence = trigger.repeats ? (weekday == nil ? .daily : .weekly)
+                : (instant == nil ? .once : .prayer)
             var date: String?
-            if recurrence == .once, let year = components.year, let month = components.month, let day = components.day {
+            if !trigger.repeats, let year = components.year, let month = components.month, let day = components.day {
                 date = String(format: "%04d-%02d-%02d", year, month, day)
             }
-            let row: [String: Any] = [
+            var row: [String: Any] = [
                 "id": String(id),
                 "time": String(format: "%02d:%02d", hour, minute),
                 "timeZone": components.timeZone?.identifier ?? "device",
@@ -277,9 +320,10 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                 "weekday": weekday.map { $0 as Any } ?? NSNull(),
                 "date": date.map { $0 as Any } ?? NSNull(),
             ]
-            return (String(id), weekday, row)
+            if let instant { row["instantMs"] = instant }
+            return (String(id), instant ?? weekday ?? -1, row)
         }
-        return alarms.sorted { ($0.id, $0.weekday ?? -1) < ($1.id, $1.weekday ?? -1) }.map { $0.row }
+        return alarms.sorted { ($0.id, $0.order) < ($1.id, $1.order) }.map { $0.row }
     }
     #endif
 
@@ -384,10 +428,15 @@ final class AlarmBridge: NSObject, WKScriptMessageHandlerWithReply, UNUserNotifi
                 guard revision == latestRevision else { return result }
                 if let previous = pending.first(where: { $0.identifier == request.identifier }),
                    matches(previous, request) { continue }
+                let prayerDate = Self.notificationPrayerInstant(request.identifier).map {
+                    Date(timeIntervalSince1970: Double($0) / 1_000)
+                }
+                if let prayerDate, prayerDate <= Date() { continue }
                 do {
                     try await notifications.add(request)
                 } catch {
                     guard revision == latestRevision else { return result }
+                    if let prayerDate, prayerDate <= Date() { continue }
                     _ = await removeRequests([request.identifier])
                     result = .unavailable
                 }

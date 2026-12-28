@@ -1,4 +1,7 @@
 import { alarmMessagesFor } from "../../locales/alarm.js";
+import { prayerMessagesFor } from "../../locales/prayer.js";
+import { prayerSettingsMessagesFor } from "../../locales/prayer-settings.js";
+import { PRAYER_ALARM_OFFSET_LIMIT } from "../alarm/prayer-relative.js";
 import { MAX_ALARM_NAME_LENGTH, MAX_ALARMS } from "../alarm/records.js";
 import { getLocale } from "../i18n/locales.js";
 
@@ -36,6 +39,8 @@ export function createAlarmView(document, callbacks) {
     [find("ringing-label"), "ringing"], [stop, "stop"],
   ];
   let messages = alarmMessagesFor();
+  let prayerNames = prayerMessagesFor();
+  let prayerMessages = prayerSettingsMessagesFor();
   let localeMessages = getLocale();
   let status;
   let ringing = false;
@@ -66,6 +71,8 @@ export function createAlarmView(document, callbacks) {
 
   function localizeRow(row) {
     for (const [element, key] of row.labels) writeText(element, messages[key]);
+    for (const label of row.prayerLabels) writeText(label, prayerMessages[label.dataset.alarmPrayerLabel]);
+    for (const option of row.controls.prayer.options) writeText(option, prayerNames[option.value]);
     writeText(row.caption, row.record.name || messages.title);
     for (const { day, input, text } of row.weekdays) {
       input.setAttribute("aria-label", localeMessages.weekdays[day]);
@@ -80,6 +87,11 @@ export function createAlarmView(document, callbacks) {
       Array.from(element.querySelectorAll("[data-alarm-field]"), (input) => [input.dataset.alarmField, input]),
     );
     controls.name.maxLength = MAX_ALARM_NAME_LENGTH;
+    controls.prayerOffset.min = -PRAYER_ALARM_OFFSET_LIMIT;
+    controls.prayerOffset.max = PRAYER_ALARM_OFFSET_LIMIT;
+    const offsetNote = element.querySelector("[data-alarm-offset-note]");
+    offsetNote.id = `${record.id}-prayer-offset-note`;
+    controls.prayerOffset.setAttribute("aria-describedby", offsetNote.id);
     const preview = element.querySelector("[data-alarm-preview]");
     const remove = element.querySelector("[data-alarm-delete]");
     const caption = element.querySelector("[data-alarm-caption]");
@@ -101,6 +113,11 @@ export function createAlarmView(document, callbacks) {
     summary.dataset.alarmSummaryId = record.id;
     const row = {
       element, record, controls, caption, preview, onceNote, weekdaysGroup, weekdaysOptions, weekdays,
+      fixedField: element.querySelector("[data-alarm-fixed-field]"),
+      prayerFields: element.querySelector("[data-alarm-prayer-fields]"),
+      prayerLabels: element.querySelectorAll("[data-alarm-prayer-label]"),
+      prayerSummary: element.querySelector("[data-alarm-prayer-summary]"),
+      prayerMissing: element.querySelector("[data-alarm-prayer-missing]"),
       summary,
       summaryName: summary.querySelector(".alarm-roster-name"),
       summaryTime: summary.querySelector(".alarm-roster-time"),
@@ -117,7 +134,11 @@ export function createAlarmView(document, callbacks) {
           input.value = row.record.time;
           return;
         }
-        const value = field === "enabled" ? input.checked : input.value;
+        if (field === "prayerOffset" && (!input.validity.valid || !input.value)) {
+          input.value = row.record.prayerOffset;
+          return;
+        }
+        const value = field === "enabled" ? input.checked : field === "prayerOffset" ? input.valueAsNumber : input.value;
         callbacks.change(record.id, field, value, field === "enabled" && value === true && event.isTrusted);
       });
     }
@@ -137,7 +158,13 @@ export function createAlarmView(document, callbacks) {
     return row;
   }
 
-  function updateRows(alarms, formatTime, firstWeekday) {
+  function describePrayerAlarm({ prayer, prayerOffset }, formatMinutes) {
+    const pattern = prayerOffset < 0 ? prayerMessages.alarmPrayerBefore
+      : prayerOffset > 0 ? prayerMessages.alarmPrayerAfter : prayerMessages.alarmPrayerAt;
+    return pattern.replace("{prayer}", prayerNames[prayer]).replace("{minutes}", formatMinutes(Math.abs(prayerOffset)));
+  }
+
+  function updateRows(alarms, formatTime, formatMinutes, firstWeekday, prayerSchedules) {
     const activeIds = new Set(alarms.map(({ id }) => id));
     let removedIndex = -1;
     for (const [id, row] of rows) {
@@ -161,13 +188,32 @@ export function createAlarmView(document, callbacks) {
       }
       row.record = record;
       if (list.children[index] !== row.element) list.insertBefore(row.element, list.children[index] ?? null);
-      const { enabled, name, time, tone, repeat } = row.controls;
+      const { enabled, name, time, tone, repeat, prayer, prayerOffset } = row.controls;
       if (enabled.checked !== record.enabled) enabled.checked = record.enabled;
       if (name !== document.activeElement && name.value !== record.name) name.value = record.name;
       if (time !== document.activeElement && time.value !== record.time) time.value = record.time;
       if (tone.value !== record.tone) tone.value = record.tone;
       const repeatMode = record.repeat ?? "daily";
       if (repeat.value !== repeatMode) repeat.value = repeatMode;
+      const relative = repeatMode === "prayer";
+      row.fixedField.hidden = relative;
+      time.disabled = relative;
+      row.prayerFields.hidden = !relative;
+      prayer.disabled = !relative;
+      prayerOffset.disabled = !relative;
+      let prayerDescription;
+      let nextPrayerInstant;
+      if (relative) {
+        if (prayer.value !== record.prayer) prayer.value = record.prayer;
+        if (prayerOffset !== document.activeElement && prayerOffset.value !== String(record.prayerOffset)) {
+          prayerOffset.value = record.prayerOffset;
+        }
+        prayerDescription = describePrayerAlarm(record, formatMinutes);
+        nextPrayerInstant = record.enabled ? prayerSchedules.get(record.id)?.future[0] : undefined;
+        const nextTime = nextPrayerInstant === undefined ? "" : ` · \u2068${formatTime(nextPrayerInstant)}\u2069`;
+        writeText(row.prayerSummary, `${prayerDescription}${nextTime}`);
+        row.prayerMissing.hidden = !record.enabled || nextPrayerInstant !== undefined;
+      }
       row.onceNote.hidden = repeatMode !== "once";
       row.weekdaysGroup.hidden = repeatMode !== "weekly";
       if (row.firstWeekday !== firstWeekday) {
@@ -189,10 +235,30 @@ export function createAlarmView(document, callbacks) {
       const nextSummary = roster.children[enabledCount];
       if (nextSummary !== row.summary) roster.insertBefore(row.summary, nextSummary ?? null);
       enabledCount += 1;
-      writeText(row.summaryName, record.name || messages.title);
-      if (row.summaryTime.dateTime !== record.time) row.summaryTime.dateTime = record.time;
-      writeText(row.summaryTime, formatTime(record.time));
-      writeText(row.summaryState, messages.enabled);
+      if (relative) {
+        const summary = record.name ? `\u2068${record.name}\u2069 · ${prayerDescription}` : prayerDescription;
+        writeText(row.summaryName, summary);
+        row.summaryName.title = summary;
+        if (nextPrayerInstant === undefined) {
+          row.summaryTime.removeAttribute("datetime");
+          row.summaryTime.title = prayerMessages.alarmPrayerUnavailable;
+          writeText(row.summaryTime, "—");
+          writeText(row.summaryState, "");
+        } else {
+          const instantText = new Date(nextPrayerInstant).toISOString();
+          if (row.summaryTime.dateTime !== instantText) row.summaryTime.dateTime = instantText;
+          row.summaryTime.removeAttribute("title");
+          writeText(row.summaryTime, formatTime(nextPrayerInstant));
+          writeText(row.summaryState, messages.enabled);
+        }
+      } else {
+        writeText(row.summaryName, record.name || messages.title);
+        row.summaryName.removeAttribute("title");
+        row.summaryTime.removeAttribute("title");
+        if (row.summaryTime.dateTime !== record.time) row.summaryTime.dateTime = record.time;
+        writeText(row.summaryTime, formatTime(record.time));
+        writeText(row.summaryState, messages.enabled);
+      }
     }
     roster.hidden = enabledCount === 0;
     const rosterSize = String(enabledCount);
@@ -228,6 +294,8 @@ export function createAlarmView(document, callbacks) {
   return {
     applyLanguage(locale) {
       messages = alarmMessagesFor(locale);
+      prayerNames = prayerMessagesFor(locale);
+      prayerMessages = prayerSettingsMessagesFor(locale);
       localeMessages = getLocale(locale);
       roster.setAttribute("aria-label", messages.listTitle);
       for (const [element, key] of labels) writeText(element, messages[key]);
@@ -236,9 +304,9 @@ export function createAlarmView(document, callbacks) {
       updateAnnouncement();
     },
     render({ alarms, ringing: currentAlarm, notificationStatus: nextStatus, native,
-      formatTime = (time) => time, firstWeekday = 6 }) {
+      formatTime = (time) => time, formatMinutes = String, firstWeekday = 6, prayerSchedules = new Map() }) {
       ringing = currentAlarm;
-      updateRows(alarms, formatTime, firstWeekday);
+      updateRows(alarms, formatTime, formatMinutes, firstWeekday, prayerSchedules);
       const showNotifications = native && alarms.some(({ enabled }) => enabled);
       if ((!showNotifications || nextStatus !== "notDetermined") && document.activeElement === notifications) {
         close.focus({ preventScroll: true });

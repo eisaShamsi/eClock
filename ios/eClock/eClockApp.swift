@@ -966,7 +966,7 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         }
         const repeat = rows[0].querySelector('[data-alarm-field="repeat"]');
         const repeats = Array.from(repeat.options, ({ value }) => value);
-        if (repeats.length !== 3 || !["once", "daily", "weekly"].every(value => repeats.includes(value))) {
+        if (repeats.length !== 4 || !["once", "daily", "weekly", "prayer"].every(value => repeats.includes(value))) {
           throw new Error("The alarm repeat options were missing");
         }
         repeat.value = "weekly";
@@ -974,6 +974,13 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
         const weekly = JSON.parse(localStorage.getItem(settingsKey)).alarms[0];
         if (weekly.repeat !== "weekly" || weekly.weekdays.length !== 1) {
           throw new Error("The iPad failed to persist the repeat schedule");
+        }
+        change(repeat, "prayer");
+        change(rows[0].querySelector('[data-alarm-field="prayer"]'), "maghrib");
+        change(rows[0].querySelector('[data-alarm-field="prayerOffset"]'), "-20");
+        const relative = JSON.parse(localStorage.getItem(settingsKey)).alarms[0];
+        if (relative.repeat !== "prayer" || relative.prayer !== "maghrib" || relative.prayerOffset !== -20) {
+          throw new Error("The iPad failed to persist a prayer-linked alarm");
         }
       } finally {
         if (alarmDialog.open) alarmDialog.close();
@@ -992,11 +999,18 @@ private final class ClockCoordinator: NSObject, WKNavigationDelegate, WKUIDelega
       const repeatProbe = await bounded(alarm.postMessage({ action: "configure", timeZone: "Asia/Dubai",
         alarms: [{ ...disabledAlarm, repeat: "weekly", weekdays: [0, 6] },
           { ...disabledAlarm, id: "smoke-once", repeat: "once", date: "2099-03-01" }] }));
+      const futurePrayer = Date.UTC(2099, 2, 1, 18, 22);
+      const prayerProbe = { ...disabledAlarm, repeat: "prayer", prayerInstants: [futurePrayer] };
+      const prayerAccepted = await bounded(alarm.postMessage({ action: "configure", timeZone: "Asia/Dubai",
+        alarms: [prayerProbe] }));
+      const prayerRejected = await bounded(alarm.postMessage({ action: "configure", timeZone: "Asia/Dubai",
+        alarms: [{ ...prayerProbe, prayerInstants: [futurePrayer, futurePrayer] }] }));
       const cleanup = await bounded(alarm.postMessage({ action: "configure", timeZone: "Asia/Dubai",
         alarms: [disabledAlarm] }));
       const pending = await bounded(alarm.postMessage({ action: "pending" }));
       if (invalid.status !== "unavailable" || !["notDetermined", "authorized", "denied"].includes(cleanup.status)
-          || repeatProbe.status === "unavailable" || pending.alarms.length !== 0) {
+          || repeatProbe.status === "unavailable" || prayerAccepted.status === "unavailable"
+          || prayerRejected.status !== "unavailable" || pending.alarms.length !== 0) {
         throw new Error("The alarm bridge accepted a duplicate or scheduled a disabled alarm");
       }
       for (const tone of alarmTones) {

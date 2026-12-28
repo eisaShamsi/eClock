@@ -1,4 +1,7 @@
 import { alarmMessagesFor } from "../../locales/alarm.js";
+import {
+  DEFAULT_ALARM_PRAYER, isAlarmPrayer, isPrayerAlarmOffset, projectPrayerAlarmInstants,
+} from "../alarm/prayer-relative.js";
 import { ALARM_REPEAT_MODES, MAX_ALARMS, normalizeAlarmRecord, normalizeAlarmWeekdays } from "../alarm/records.js";
 import {
   alarmScheduleKey, createAlarmTiming, hasMissedOneTimeAlarm, nextOneTimeAlarmDate, normalizeAlarmTime, zonedAlarmMinute,
@@ -8,9 +11,13 @@ import { gregorianCivilOrdinal } from "../calendar/gregorian.js";
 import { weekdayFromOrdinal } from "../calendar/shared.js";
 import { createClockProjector } from "../clock/format.js";
 import { getSelectableTimeZones, timeZoneForChoice } from "../clock/time-zones.js";
+import { convertDigits } from "../i18n/numerals.js";
 import { createAlarmView } from "./alarm-view.js";
 
 const RING_DURATION = 60_000;
+const MILLISECONDS_PER_MINUTE = 60_000;
+const MAX_PRAYER_NOTIFICATIONS = 3;
+const EMPTY_PRAYER_EVENTS = Object.freeze([]);
 const NOTIFICATION_STATES = new Set(["authorized", "denied", "notDetermined"]);
 
 export function createAlarmController(document, host, platform, storage, updateAlarms) {
@@ -31,6 +38,11 @@ export function createAlarmController(document, host, platform, storage, updateA
   let suspended = false;
   let ringing = null;
   let ringTimer;
+  let prayerSchedules = new Map();
+  let prayerProjection;
+  let pendingPrayerConfiguration = false;
+  let pendingPermission = false;
+  let refreshNotificationStatus = false;
 
   const view = createAlarmView(document, {
     add() {
@@ -38,10 +50,12 @@ export function createAlarmController(document, host, platform, storage, updateA
       updateAlarms(records => records.length < MAX_ALARMS ? [...records, normalizeAlarmRecord({ id })] : records);
     },
     change(id, field, value, requestPermission = false) {
-      if (!["enabled", "name", "time", "tone", "repeat", "weekdays"].includes(field)
+      if (!["enabled", "name", "time", "tone", "repeat", "weekdays", "prayer", "prayerOffset"].includes(field)
           || (field === "time" && !normalizeAlarmTime(value))
           || (field === "repeat" && !ALARM_REPEAT_MODES.includes(value))
-          || (field === "weekdays" && normalizeAlarmWeekdays(value).length === 0)) {
+          || (field === "weekdays" && normalizeAlarmWeekdays(value).length === 0)
+          || (field === "prayer" && !isAlarmPrayer(value))
+          || (field === "prayerOffset" && !isPrayerAlarmOffset(value))) {
         render();
         return;
       }
@@ -55,6 +69,10 @@ export function createAlarmController(document, host, platform, storage, updateA
         }
         if (updated.repeat === "once" && ["enabled", "time", "repeat"].includes(field)) {
           updated.date = updated.enabled ? nextOneTimeAlarmDate(now, timeZone, updated.time) : null;
+        }
+        if (updated.repeat === "prayer" && field === "repeat") {
+          updated.prayer = DEFAULT_ALARM_PRAYER;
+          updated.prayerOffset = 0;
         }
         return updated;
       }), requestPermission);
@@ -84,12 +102,17 @@ export function createAlarmController(document, host, platform, storage, updateA
   }
 
   function render() {
-    if (locale) view.render({ alarms, native, ringing, notificationStatus, formatTime, firstWeekday });
+    if (locale) view.render({
+      alarms, native, ringing, notificationStatus, formatTime, firstWeekday, prayerSchedules,
+      formatMinutes: minutes => convertDigits(String(minutes), timeFormat.numberingSystem),
+    });
   }
 
   function formatTime(time) {
-    const instant = Date.parse(`2000-01-01T${time}:00Z`);
-    return projectAlarmTime(instant, timeFormat).timeParts.map(({ value }) => value).join("");
+    const relative = typeof time === "number";
+    const instant = relative ? time : Date.parse(`2000-01-01T${time}:00Z`);
+    const format = relative ? { ...timeFormat, timeZoneChoice: timeZone } : timeFormat;
+    return projectAlarmTime(instant, format).timeParts.map(({ value }) => value).join("");
   }
 
   function disableOneTimeAlarms(occurrences) {
@@ -104,7 +127,12 @@ export function createAlarmController(document, host, platform, storage, updateA
     const { title, notificationBody } = alarmMessagesFor(locale);
     const configuration = {
       timeZone,
-      alarms: alarms.map(alarm => ({ ...alarm, title: alarm.name || title, body: notificationBody })),
+      alarms: alarms.map(alarm => ({
+        ...alarm,
+        ...(alarm.repeat === "prayer" && { prayerInstants: prayerSchedules.get(alarm.id)?.future ?? [] }),
+        title: alarm.name || title,
+        body: notificationBody,
+      })),
     };
     const key = JSON.stringify(configuration);
     if (key === configureKey && !requestPermission && (!refresh || configuring)) return;
@@ -118,9 +146,50 @@ export function createAlarmController(document, host, platform, storage, updateA
     render();
   }
 
+  function hasPrayerAlarms() {
+    return alarms.some(alarm => alarm.enabled && alarm.repeat === "prayer");
+  }
+
+  function refreshPrayerSchedules(instantMs, prayerEvents) {
+    const minute = Math.floor(instantMs / MILLISECONDS_PER_MINUTE) * MILLISECONDS_PER_MINUTE;
+    if (prayerProjection?.alarms === alarms && prayerProjection?.events === prayerEvents
+        && prayerProjection?.minute === minute) return;
+    prayerProjection = { alarms, events: prayerEvents, minute };
+
+    const previous = prayerSchedules;
+    prayerSchedules = new Map();
+    let changed = false;
+    for (const alarm of alarms) {
+      if (!alarm.enabled || alarm.repeat !== "prayer") continue;
+      const instants = projectPrayerAlarmInstants(alarm, prayerEvents);
+      const future = instants.filter(instant => instant > minute).slice(0, MAX_PRAYER_NOTIFICATIONS);
+      const previousFuture = previous.get(alarm.id)?.future;
+      if (previousFuture?.length !== future.length || future.some((instant, index) => instant !== previousFuture[index])) {
+        changed = true;
+      }
+      prayerSchedules.set(alarm.id, { instants, future });
+    }
+    queue = queue.filter(({ alarm, prayerInstant }) => prayerInstant === null
+      || prayerSchedules.get(alarm.id)?.instants.includes(prayerInstant));
+
+    if (changed || previous.size !== prayerSchedules.size) {
+      pendingPrayerConfiguration = true;
+      render();
+    }
+  }
+
+  function flushPrayerConfiguration(requestPermission = false) {
+    const request = requestPermission || pendingPermission;
+    const refresh = refreshNotificationStatus;
+    pendingPrayerConfiguration = false;
+    pendingPermission = false;
+    refreshNotificationStatus = false;
+    void configureNotifications(request, refresh);
+  }
+
   function startNextRing() {
     if (suspended || document.hidden || ringing || !queue.length) return;
-    ringing = queue.shift();
+    ringing = queue.shift().alarm;
     if (native) void sendNative({ action: "ring", tone: ringing.tone });
     else void webAudio.play(ringing.tone);
     ringTimer = host.setTimeout(() => finishRing(true), RING_DURATION);
@@ -138,6 +207,7 @@ export function createAlarmController(document, host, platform, storage, updateA
 
   return {
     get ringing() { return ringing !== null; },
+    get hasPrayerAlarms() { return hasPrayerAlarms(); },
     applySettings(preferences, requestPermission = false) {
       const { timeZoneChoice } = preferences;
       const { locale: nextLocale, hourCycle, numberingSystem, dayPeriods } = preferences;
@@ -146,9 +216,10 @@ export function createAlarmController(document, host, platform, storage, updateA
       const nextTimeZone = getSelectableTimeZones().includes(timeZoneChoice) ? timeZoneForChoice(timeZoneChoice) : "device";
       alarms = preferences.alarms;
       const enabled = new Map(alarms.filter(alarm => alarm.enabled).map(alarm => [alarm.id, alarm]));
-      queue = nextTimeZone !== timeZone ? [] : queue.flatMap(alarm => {
+      queue = nextTimeZone !== timeZone ? [] : queue.flatMap(queued => {
+        const { alarm, prayerInstant } = queued;
         const current = enabled.get(alarm.id);
-        return current && alarmScheduleKey(current) === alarmScheduleKey(alarm) ? [current] : [];
+        return current && alarmScheduleKey(current) === alarmScheduleKey(alarm) ? [{ alarm: current, prayerInstant }] : [];
       });
       timeZone = nextTimeZone;
       for (const [id, timing] of timings) {
@@ -163,24 +234,41 @@ export function createAlarmController(document, host, platform, storage, updateA
       }
       if (ringing && !enabled.has(ringing.id)) finishRing(false, null);
       else render();
-      void configureNotifications(requestPermission);
+      if (hasPrayerAlarms()) {
+        // The next live clock sample carries the current location and prayer settings.
+        pendingPrayerConfiguration = true;
+        pendingPermission ||= requestPermission;
+      } else {
+        prayerProjection = undefined;
+        prayerSchedules.clear();
+        flushPrayerConfiguration(requestPermission);
+      }
     },
-    tick(snapshot) {
+    tick(snapshot, prayerEvents = EMPTY_PRAYER_EVENTS) {
+      const canPlay = !suspended && !document.hidden;
+      if (hasPrayerAlarms() && canPlay) {
+        refreshPrayerSchedules(snapshot.instantMs, prayerEvents);
+        if (pendingPrayerConfiguration) flushPrayerConfiguration();
+      }
       for (const alarm of alarms) {
         let timing = timings.get(alarm.id);
         if (!timing) {
           timing = createAlarmTiming({ storage, alarmId: alarm.id });
           timings.set(alarm.id, timing);
         }
-        if (timing.isDue(snapshot, alarm, !suspended && !document.hidden)) queue.push(alarm);
+        if (timing.isDue(snapshot, alarm, canPlay, prayerSchedules.get(alarm.id)?.instants)) {
+          const prayerInstant = alarm.repeat === "prayer"
+            ? Math.floor(snapshot.instantMs / MILLISECONDS_PER_MINUTE) * MILLISECONDS_PER_MINUTE : null;
+          queue.push({ alarm, prayerInstant });
+        }
       }
       if (!ringing && queue.length) {
         startNextRing();
         render();
       }
-      if (!suspended && !document.hidden) {
+      if (canPlay) {
         const dueOnce = alarms.filter(alarm => alarm.enabled && alarm.repeat === "once"
-          && alarm.id !== ringing?.id && !queue.some(queued => queued.id === alarm.id));
+          && alarm.id !== ringing?.id && !queue.some(queued => queued.alarm.id === alarm.id));
         if (dueOnce.length) {
           const minute = zonedAlarmMinute(snapshot.instantMs, snapshot.effectiveTimeZone);
           disableOneTimeAlarms(dueOnce.filter(alarm => hasMissedOneTimeAlarm(alarm, minute)));
@@ -190,7 +278,12 @@ export function createAlarmController(document, host, platform, storage, updateA
     resume() {
       if (!suspended) return;
       suspended = false;
-      void configureNotifications(false, true);
+      if (hasPrayerAlarms()) {
+        pendingPrayerConfiguration = true;
+        refreshNotificationStatus = true;
+      } else {
+        void configureNotifications(false, true);
+      }
     },
     suspend() {
       if (suspended) return;
